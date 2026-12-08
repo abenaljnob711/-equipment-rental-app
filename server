@@ -1,0 +1,289 @@
+{
+  "name": "rental-central-server",
+  "version": "1.0.0",
+  "description": "Central license, device activation, and password recovery server",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1"
+  }
+}
+const express = require('express');
+const cors = require('cors');
+const crypto = require('crypto');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+const ADMIN_SECRET = process.env.ADMIN_SECRET || 'CHANGE_THIS_ADMIN_SECRET';
+
+app.use(cors());
+app.use(express.json());
+
+// تخزين مبدئي في الذاكرة (نربطه بقاعدة بيانات دائمة لاحقاً لضمان بقاء البيانات بعد إعادة التشغيل)
+const db = {
+  shops: [],            // { shopId, shopName, maxDevices, active, createdAt }
+  licenses: [],         // { code, shopId, role, deviceId, active, createdAt, activatedAt }
+  recoveryRequests: []  // { requestId, shopId, deviceId, role, otpCode, status, createdAt, verifiedAt }
+};
+
+function generateSixDigitCode() {
+  return String(crypto.randomInt(100000, 999999));
+}
+
+function generateId(prefix) {
+  return `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
+}
+
+// التحقق من صلاحية الإدارة الرسمية
+function requireAdmin(req, res, next) {
+  const key = req.headers['x-admin-key'];
+  if (!key || key !== ADMIN_SECRET) {
+    return res.status(401).json({ ok: false, message: 'غير مصرّح لك بالدخول كإدارة رسمية' });
+  }
+  next();
+}
+
+// فحص جاهزية السيرفر
+app.get('/health', (req, res) => {
+  res.json({ ok: true, service: 'central-license-server', status: 'running' });
+});
+
+// ==========================================
+// مسارات الإدارة الرسمية (توليد الأكواد والاستعادة فقط - بدون مبيعات)
+// ==========================================
+
+// 1. إنشاء محل جديد وتوليد أول كود تحقق
+app.post('/admin/shops', requireAdmin, (req, res) => {
+  const { shopName, maxDevices = 2, role = 'manager' } = req.body;
+  if (!shopName || !shopName.trim()) {
+    return res.status(400).json({ ok: false, message: 'اسم المحل مطلوب' });
+  }
+
+  const shop = {
+    shopId: generateId('shop'),
+    shopName: shopName.trim(),
+    maxDevices: Number(maxDevices) || 2,
+    active: true,
+    createdAt: new Date().toISOString()
+  };
+  db.shops.push(shop);
+
+  const code = generateSixDigitCode();
+  const license = {
+    code,
+    shopId: shop.shopId,
+    role: role === 'worker' ? 'worker' : 'manager',
+    deviceId: null,
+    active: true,
+    createdAt: new Date().toISOString(),
+    activatedAt: null
+  };
+  db.licenses.push(license);
+
+  res.status(201).json({
+    ok: true,
+    shop,
+    verificationCode: code,
+    role: license.role
+  });
+});
+
+// 2. إضافة جهاز / توليد كود تحقق جديد لمحل موجود
+app.post('/admin/licenses', requireAdmin, (req, res) => {
+  const { shopId, role = 'worker' } = req.body;
+  const shop = db.shops.find(s => s.shopId === shopId);
+  if (!shop) {
+    return res.status(404).json({ ok: false, message: 'المحل غير موجود' });
+  }
+
+  const activeBoundCount = db.licenses.filter(l => l.shopId === shopId && l.active && l.deviceId).length;
+  if (activeBoundCount >= shop.maxDevices) {
+    return res.status(400).json({ ok: false, message: 'تم الوصول للحد الأقصى للأجهزة المسموحة لهذا المحل' });
+  }
+
+  const code = generateSixDigitCode();
+  const license = {
+    code,
+    shopId: shop.shopId,
+    role: role === 'manager' ? 'manager' : 'worker',
+    deviceId: null,
+    active: true,
+    createdAt: new Date().toISOString(),
+    activatedAt: null
+  };
+  db.licenses.push(license);
+
+  res.status(201).json({
+    ok: true,
+    shopName: shop.shopName,
+    shopId: shop.shopId,
+    verificationCode: code,
+    role: license.role
+  });
+});
+
+// 3. عرض المحلات والأكواد (للتراخيص فقط - بدون مبيعات)
+app.get('/admin/overview', requireAdmin, (req, res) => {
+  const totalSoldShops = db.shops.length;
+  const data = db.shops.map(shop => ({
+    ...shop,
+    licenses: db.licenses.filter(l => l.shopId === shop.shopId)
+  }));
+
+  res.json({
+    ok: true,
+    totalSoldShops,
+    shops: data,
+    pendingRecoveryRequests: db.recoveryRequests.filter(r => r.status === 'pending_admin_code')
+  });
+});
+
+// 4. إيقاف أو تفعيل جهاز/كود
+app.post('/admin/licenses/toggle', requireAdmin, (req, res) => {
+  const { code, active } = req.body;
+  const license = db.licenses.find(l => l.code === code);
+  if (!license) {
+    return res.status(404).json({ ok: false, message: 'كود التحقق غير موجود' });
+  }
+  license.active = Boolean(active);
+  res.json({ ok: true, license });
+});
+
+// 5. توليد رمز جديد لطلب "نسيت كلمة المرور" (بأسلوب واتساب)
+app.post('/admin/recovery/issue', requireAdmin, (req, res) => {
+  const { requestId } = req.body;
+  const reqItem = db.recoveryRequests.find(r => r.requestId === requestId);
+  if (!reqItem) {
+    return res.status(404).json({ ok: false, message: 'طلب الاستعادة غير موجود' });
+  }
+
+  const newOtp = generateSixDigitCode();
+  reqItem.otpCode = newOtp;
+  reqItem.status = 'code_issued';
+  reqItem.issuedAt = new Date().toISOString();
+
+  res.json({
+    ok: true,
+    requestId: reqItem.requestId,
+    recoveryCode: newOtp,
+    status: reqItem.status
+  });
+});
+
+// ==========================================
+// مسارات التطبيقات (التفعيل + فحص الجهاز + نسيت كلمة المرور)
+// ==========================================
+
+// 1. تفعيل التطبيق وربطه بالجهاز عند أول تشغيل
+app.post('/auth/activate', (req, res) => {
+  const { code, deviceId } = req.body;
+  if (!code || !deviceId) {
+    return res.status(400).json({ ok: false, message: 'كود التحقق ومعرّف الجهاز مطلوبان' });
+  }
+
+  const license = db.licenses.find(l => l.code === String(code).trim());
+  if (!license || !license.active) {
+    return res.status(403).json({ ok: false, message: 'كود التحقق غير صحيح أو موقوف' });
+  }
+
+  const shop = db.shops.find(s => s.shopId === license.shopId);
+  if (!shop || !shop.active) {
+    return res.status(403).json({ ok: false, message: 'حساب المحل غير نشط' });
+  }
+
+  // إذا كان الكود مرتبطاً بجهاز آخر مسبقاً، نرفض تشغيله على جهاز غريب
+  if (license.deviceId && license.deviceId !== deviceId) {
+    return res.status(403).json({ ok: false, message: 'هذا الكود مرتبط بجهاز آخر ولا يمكن نقله' });
+  }
+
+  if (!license.deviceId) {
+    license.deviceId = deviceId;
+    license.activatedAt = new Date().toISOString();
+  }
+
+  res.json({
+    ok: true,
+    activated: true,
+    shopId: shop.shopId,
+    shopName: shop.shopName,
+    role: license.role,
+    deviceId: license.deviceId
+  });
+});
+
+// 2. التحقق السريع من حالة الجهاز (عند الحاجة للاتصال)
+app.post('/auth/verify-device', (req, res) => {
+  const { deviceId, shopId } = req.body;
+  const license = db.licenses.find(l => l.deviceId === deviceId && (!shopId || l.shopId === shopId));
+  const shop = license ? db.shops.find(s => s.shopId === license.shopId) : null;
+
+  if (!license || !license.active || !shop || !shop.active) {
+    return res.status(403).json({ ok: false, valid: false, message: 'الجهاز غير مفعّل أو تم إيقاف الترخيص' });
+  }
+
+  res.json({
+    ok: true,
+    valid: true,
+    shopId: shop.shopId,
+    shopName: shop.shopName,
+    role: license.role
+  });
+});
+
+// 3. طلب "نسيت كلمة المرور" من التطبيق
+app.post('/auth/forgot-password/request', (req, res) => {
+  const { shopId, deviceId, role = 'manager' } = req.body;
+  if (!deviceId) {
+    return res.status(400).json({ ok: false, message: 'معرّف الجهاز مطلوب' });
+  }
+
+  const requestItem = {
+    requestId: generateId('rec'),
+    shopId: shopId || null,
+    deviceId,
+    role,
+    otpCode: null,
+    status: 'pending_admin_code',
+    createdAt: new Date().toISOString(),
+    verifiedAt: null
+  };
+  db.recoveryRequests.push(requestItem);
+
+  res.status(201).json({
+    ok: true,
+    requestId: requestItem.requestId,
+    status: requestItem.status,
+    message: 'تم إرسال طلب الاستعادة للإدارة الرسمية بانتظار إصدار الرمز الجديد'
+  });
+});
+
+// 4. تأكيد رمز الاستعادة الصادر من الإدارة لإعادة ضبط كلمة السر/القفل
+app.post('/auth/forgot-password/verify', (req, res) => {
+  const { requestId, recoveryCode, deviceId } = req.body;
+  const reqItem = db.recoveryRequests.find(r => r.requestId === requestId);
+
+  if (!reqItem || reqItem.status !== 'code_issued') {
+    return res.status(400).json({ ok: false, message: 'لم يتم إصدار رمز استعادة لهذا الطلب بعد' });
+  }
+
+  if (reqItem.deviceId !== deviceId || reqItem.otpCode !== String(recoveryCode).trim()) {
+    return res.status(403).json({ ok: false, message: 'رمز الاستعادة أو بيانات الجهاز غير صحيحة' });
+  }
+
+  reqItem.status = 'verified';
+  reqItem.verifiedAt = new Date().toISOString();
+
+  res.json({
+    ok: true,
+    verified: true,
+    message: 'تم التحقق بنجاح، يمكنك الآن تعيين كلمة مرور/قفل جديد'
+  });
+});
+
+app.listen(PORT, () => {
+  console.log(`Server running on port ${PORT}`);
+});
