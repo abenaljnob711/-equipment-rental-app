@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>الإدارة الأساسية - الهوية وتوليد الأكواد</title>
+  <title>مُستأجر - الإدارة الأساسية (متصل بالسيرفر)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -22,7 +22,10 @@
       --danger: #dc2626;
       --danger-hover: #b91c1c;
       --danger-soft: rgba(220, 38, 38, 0.16);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.16);
       --radius: 16px;
+      --radius-sm: 12px;
       --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
     }
 
@@ -37,7 +40,7 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 20px 16px 48px;
+      padding: 20px 16px 52px;
       line-height: 1.6;
     }
 
@@ -49,7 +52,7 @@
     }
 
     .wrapper {
-      max-width: 780px;
+      max-width: 920px;
       margin: 0 auto;
     }
 
@@ -84,13 +87,13 @@
       font-weight: 700;
     }
 
-    .pill-active {
+    .pill-ok {
       background: var(--success-soft);
       color: #86efac;
       border: 1px solid var(--success);
     }
 
-    .pill-expired {
+    .pill-err {
       background: var(--danger-soft);
       color: #fca5a5;
       border: 1px solid var(--danger);
@@ -109,11 +112,22 @@
       font-size: 1.05rem;
       font-weight: 800;
       margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
     }
 
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
       gap: 12px;
     }
 
@@ -123,14 +137,13 @@
 
     .field label {
       display: block;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 700;
       color: #e2e8f0;
       margin-bottom: 6px;
     }
 
-    .field input,
-    .field select {
+    .field input {
       width: 100%;
       padding: 11px 12px;
       border-radius: 10px;
@@ -141,8 +154,7 @@
       outline: none;
     }
 
-    .field input:focus,
-    .field select:focus {
+    .field input:focus {
       border-color: var(--primary);
     }
 
@@ -188,28 +200,6 @@
       border: 1px solid var(--border);
     }
 
-    .code-box {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      margin-top: 10px;
-      word-break: break-all;
-      font-size: 0.84rem;
-      color: #93c5fd;
-    }
-
-    .sub-summary {
-      background: var(--input-bg);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      font-size: 0.88rem;
-      line-height: 1.9;
-      color: #cbd5e1;
-      margin-bottom: 14px;
-    }
-
     .btn-row {
       display: flex;
       gap: 10px;
@@ -218,20 +208,17 @@
     }
 
     .btn {
-      padding: 11px 16px;
+      padding: 10px 15px;
       border: none;
       border-radius: 10px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 700;
       color: #fff;
       cursor: pointer;
       transition: background 0.15s, transform 0.1s;
     }
 
-    .btn:active {
-      transform: scale(0.98);
-    }
-
+    .btn:active { transform: scale(0.98); }
     .btn-primary { background: var(--primary); }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: var(--secondary); }
@@ -240,6 +227,7 @@
     .btn-success:hover { background: var(--success-hover); }
     .btn-danger { background: var(--danger); }
     .btn-danger:hover { background: var(--danger-hover); }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
 
     .msg {
       margin-top: 12px;
@@ -261,8 +249,54 @@
       color: #fca5a5;
     }
 
-    @media (max-width: 640px) {
-      .grid-2 { grid-template-columns: 1fr; }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--input-bg);
+    }
+
+    table.shops-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    table.shops-table th,
+    table.shops-table td {
+      padding: 11px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.84rem;
+    }
+
+    table.shops-table th {
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    table.shops-table tr:last-child td { border-bottom: none; }
+
+    .actions-cell {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 720px) {
+      .grid-2,
+      .grid-3 {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -271,78 +305,104 @@
     <div class="top-bar">
       <div>
         <div class="top-title">لوحة الإدارة الأساسية (Master Admin)</div>
-        <div class="top-sub">حفظ هوية المحل وتوليد وتفعيل أكواد الاشتراكات المربوطة بالجهاز</div>
+        <div class="top-sub">إدارة اشتراكات المحلات وربط الأجهزة وبيانات المحل عبر السيرفر (SQLite)</div>
       </div>
-      <span id="subHeaderBadge" class="status-pill pill-expired">غير مفعل</span>
+      <span id="serverConnBadge" class="status-pill pill-err">غير متصل</span>
     </div>
 
+    <!-- 1. إعدادات الاتصال بالسيرفر -->
     <section class="card">
-      <div class="card-title">حالة الاشتراك الموحد (المدير + المحل/العامل)</div>
-      <div id="subCurrentSummary" class="sub-summary">جاري فحص حالة الاشتراك...</div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-danger" id="suspendSubBtn">إيقاف الاشتراك فوراً</button>
-        <button type="button" class="btn btn-secondary" id="clearSubBtn">مسح سجل الاشتراك</button>
+      <div class="card-title">إعدادات الاتصال بالسيرفر</div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="serverUrlInput">رابط السيرفر (API Base URL) *</label>
+          <input type="text" id="serverUrlInput" class="num-en" placeholder="http://localhost:3000" />
+        </div>
+        <div class="field">
+          <label for="adminSecretInput">مفتاح الإدارة السري (ADMIN_SECRET) *</label>
+          <input type="password" id="adminSecretInput" class="num-en" placeholder="أدخل مفتاح الإدارة..." />
+        </div>
       </div>
-      <div id="subActionMsg"></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="connectServerBtn">حفظ الاتصال وجلب المحلات</button>
+      </div>
+      <div id="connFeedbackBox"></div>
     </section>
 
+    <!-- 2. إنشاء أو تجديد اشتراك محل -->
     <section class="card">
-      <div class="card-title">توليد وتفعيل كود اشتراك مربوط بالجهاز</div>
+      <div class="card-title">إنشاء أو تجديد اشتراك محل (المدير + العامل معاً)</div>
+
+      <form id="createShopForm">
+        <div class="grid-3">
+          <div class="field">
+            <label for="shopIdInput">معرّف المحل (اختياري للتوليد التلقائي)</label>
+            <input type="text" id="shopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
+          </div>
+
+          <div class="field">
+            <label for="shopNameInput">اسم المحل *</label>
+            <input type="text" id="shopNameInput" placeholder="مثال: حماس لتأجير المعدات" required />
+          </div>
+
+          <div class="field">
+            <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
+            <input type="text" id="deviceIdInput" class="num-en" placeholder="DEV-XXXX (يُربط تلقائياً عند أول دخول)" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label>مدة الاشتراك (بالأشهر)</label>
+          <div class="duration-presets" id="durationPresets">
+            <button type="button" class="preset-btn active" data-months="1">شهر (1)</button>
+            <button type="button" class="preset-btn" data-months="2">شهرين (2)</button>
+            <button type="button" class="preset-btn" data-months="3">3 أشهر</button>
+            <button type="button" class="preset-btn" data-months="6">6 أشهر</button>
+            <button type="button" class="preset-btn" data-months="8">8 أشهر</button>
+            <button type="button" class="preset-btn" data-months="12">سنوي (12)</button>
+          </div>
+          <input type="number" id="monthsInput" class="num-en" min="1" max="120" step="1" value="1" required />
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-success">حفظ وتفعيل الاشتراك في السيرفر</button>
+          <button type="button" class="btn btn-secondary" id="refreshShopsBtn">تحديث قائمة المحلات</button>
+        </div>
+      </form>
+
+      <div id="shopFormFeedbackBox"></div>
+    </section>
+
+    <!-- 3. قائمة المحلات المسجلة في السيرفر -->
+    <section class="card">
+      <div class="card-title">
+        <span>المحلات والاشتراكات (<span class="num-en" id="shopsCountBadge">0</span>)</span>
+      </div>
+      <div id="shopsTableContainer">
+        <div class="empty-box">اضغط "حفظ الاتصال وجلب المحلات" لعرض المحلات من السيرفر.</div>
+      </div>
+      <div id="shopsActionFeedbackBox"></div>
+    </section>
+
+    <!-- 4. حفظ هوية المحل والشعار في السيرفر -->
+    <section class="card">
+      <div class="card-title">تحديث هوية المحل والشعار على السيرفر</div>
 
       <div class="grid-2">
         <div class="field">
-          <label for="subShopNameInput">اسم المحل المرتبط بالاشتراك *</label>
-          <input type="text" id="subShopNameInput" placeholder="مثال: حماس لتأجير المعدات" />
+          <label for="brandTargetShopIdInput">معرّف المحل المستهدف (shopId) *</label>
+          <input type="text" id="brandTargetShopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
         </div>
 
         <div class="field">
-          <label for="subDeviceIdInput">معرّف الجهاز (Device ID) *</label>
-          <input type="text" id="subDeviceIdInput" class="num-en" placeholder="DEV-XXXX" />
+          <label for="brandShopNameInput">اسم المحل المعتمد</label>
+          <input type="text" id="brandShopNameInput" placeholder="مثال: حماس لتأجير المعدات" />
         </div>
       </div>
 
       <div class="field">
-        <label>مدة الاشتراك (بالأشهر)</label>
-        <div class="duration-presets" id="durationPresets">
-          <button type="button" class="preset-btn active" data-months="1">شهر (1)</button>
-          <button type="button" class="preset-btn" data-months="2">شهرين (2)</button>
-          <button type="button" class="preset-btn" data-months="3">3 أشهر</button>
-          <button type="button" class="preset-btn" data-months="6">6 أشهر</button>
-          <button type="button" class="preset-btn" data-months="8">8 أشهر</button>
-          <button type="button" class="preset-btn" data-months="12">سنوي (12)</button>
-        </div>
-        <input type="number" id="subMonthsInput" class="num-en" min="1" max="120" step="1" value="1" />
-      </div>
-
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="generateCodeBtn">توليد كود الاشتراك</button>
-        <button type="button" class="btn btn-success" id="activateGeneratedBtn">تفعيل الاشتراك مباشرة</button>
-      </div>
-
-      <div class="field" style="margin-top: 14px;">
-        <label for="activationCodeInput">كود الاشتراك (للتفعيل أو الاستعادة بعد المسح)</label>
-        <input type="text" id="activationCodeInput" class="num-en" placeholder="الصق أو ولّد كود الاشتراك هنا..." />
-        <div class="btn-row">
-          <button type="button" class="btn btn-secondary" id="copyCodeBtn">نسخ الكود</button>
-          <button type="button" class="btn btn-success" id="applyCodeBtn">تفعيل الكود المدخل</button>
-        </div>
-      </div>
-
-      <div id="generatedCodePreview" class="code-box" style="display: none;"></div>
-      <div id="codeFeedbackBox"></div>
-    </section>
-
-    <section class="card">
-      <div class="card-title">تخصيص هوية المحل والشعار (Base64)</div>
-
-      <div class="field">
-        <label for="adminShopNameInput">اسم المحل</label>
-        <input type="text" id="adminShopNameInput" placeholder="مثال: حماس لتأجير المعدات" />
-      </div>
-
-      <div class="field">
-        <label for="adminShopLogoInput">صورة الشعار</label>
-        <input type="file" id="adminShopLogoInput" accept="image/*" />
+        <label for="brandLogoFileInput">صورة الشعار (Base64)</label>
+        <input type="file" id="brandLogoFileInput" accept="image/*" />
       </div>
 
       <div id="adminLogoPreviewWrap">
@@ -350,27 +410,21 @@
       </div>
 
       <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="adminSaveBrandingBtn">حفظ اسم المحل والشعار</button>
-        <button type="button" class="btn btn-danger" id="adminClearBrandingBtn">مسح الهوية</button>
+        <button type="button" class="btn btn-primary" id="saveServerBrandingBtn">حفظ الهوية والشعار في السيرفر</button>
       </div>
 
-      <div id="adminBrandingMsg"></div>
+      <div id="brandFeedbackBox"></div>
     </section>
   </div>
 
   <script>
-    const BRANDING_STORAGE_KEY = 'mustajer_branding_v1';
-    const SUBSCRIPTION_STORAGE_KEY = 'mustajer_subscription_v1';
-    const DEVICE_ID_STORAGE_KEY = 'mustajer_device_id_v1';
-    const LOCK_SECRET_KEY = 'MUSTAJER_2026_PRIVATE_SIGN_KEY';
-    const USED_CODES_KEY = 'mustajer_used_activation_codes_v1';
-    const DEFAULT_APP_NAME = 'مُستأجر';
+    const SERVER_URL_KEY = 'mustajer_admin_server_url_v1';
+    const ADMIN_SECRET_KEY = 'mustajer_admin_secret_v1';
 
     let pendingLogoBase64 = '';
-    let lastGeneratedCode = '';
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -378,154 +432,30 @@
         .replace(/'/g, '&#39;');
     }
 
-    function normalizeDeviceId(id) {
-      return String(id || '').trim().toUpperCase();
+    function showMsg(boxId, text, ok = true) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
     }
 
-    function getOrCreateDeviceId() {
-      let id = normalizeDeviceId(localStorage.getItem(DEVICE_ID_STORAGE_KEY));
-      if (!id) {
-        const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
-        const stamp = Date.now().toString(36).slice(-4).toUpperCase();
-        id = `DEV-${stamp}-${rand}`;
-        localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
-      }
-      return id;
+    function getServerConfig() {
+      const rawUrl = (document.getElementById('serverUrlInput').value || localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000').trim();
+      const secret = (document.getElementById('adminSecretInput').value || localStorage.getItem(ADMIN_SECRET_KEY) || '').trim();
+      const baseUrl = rawUrl.replace(/\/+$/, '');
+      return { baseUrl, secret };
     }
 
-    function computeCodeSignature(rawPayloadStr) {
-      const input = `${LOCK_SECRET_KEY}|${rawPayloadStr}`;
-      let h1 = 0x811c9dc5;
-      let h2 = 0x01000193;
-      for (let i = 0; i < input.length; i++) {
-        const c = input.charCodeAt(i);
-        h1 ^= c;
-        h1 = Math.imul(h1, 0x01000193);
-        h2 ^= (c + i);
-        h2 = Math.imul(h2, 0x85ebca6b);
-      }
-      return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).toUpperCase();
+    function saveServerConfig() {
+      const { baseUrl, secret } = getServerConfig();
+      localStorage.setItem(SERVER_URL_KEY, baseUrl);
+      localStorage.setItem(ADMIN_SECRET_KEY, secret);
     }
 
-    function generateDeviceBoundActivationCode({ deviceId, shopName = '', months = 1 }) {
-      const normDev = normalizeDeviceId(deviceId) || getOrCreateDeviceId();
-      const cleanMonths = Math.max(1, Math.min(120, Math.floor(Number(months) || 1)));
-      const payload = {
-        deviceId: normDev,
-        shopName: String(shopName || '').trim(),
-        months: cleanMonths,
-        nonce: Math.random().toString(36).slice(2, 8).toUpperCase()
-      };
-
-      const jsonStr = JSON.stringify(payload);
-      const bytes = new TextEncoder().encode(jsonStr);
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      const b64Part = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const sigPart = computeCodeSignature(jsonStr);
-      return `${b64Part}.${sigPart}`;
-    }
-
-    function parseAndVerifyDeviceCode(codeStr, expectedDeviceId) {
-      const clean = String(codeStr || '').trim();
-      const parts = clean.split('.');
-      if (parts.length !== 2) return { ok: false, error: 'صيغة الكود غير صحيحة.' };
-
-      const [b64Part, sigPart] = parts;
-      let jsonStr = '';
-      try {
-        let b64 = b64Part.replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        jsonStr = new TextDecoder().decode(bytes);
-      } catch (e) {
-        return { ok: false, error: 'تعذر قراءة بيانات الكود.' };
-      }
-
-      const expectedSig = computeCodeSignature(jsonStr);
-      if (String(sigPart || '').toUpperCase() !== expectedSig) {
-        return { ok: false, error: 'الكود غير صالح أو تم التلاعب به.' };
-      }
-
-      let data = null;
-      try {
-        data = JSON.parse(jsonStr);
-      } catch (e) {
-        return { ok: false, error: 'محتوى الكود تالف.' };
-      }
-
-      const codeDev = normalizeDeviceId(data.deviceId);
-      const currentDev = normalizeDeviceId(expectedDeviceId);
-      if (!codeDev || codeDev !== currentDev) {
-        return { ok: false, error: 'هذا الكود مخصص لجهاز آخر ولا يعمل على هذا الجهاز.' };
-      }
-
-      const months = Math.floor(Number(data.months) || 0);
-      if (months < 1 || months > 120) {
-        return { ok: false, error: 'مدة الاشتراك في الكود غير صحيحة.' };
-      }
-
-      let usedCodes = [];
-      try {
-        usedCodes = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
-      } catch (e) {
-        usedCodes = [];
-      }
-      if (Array.isArray(usedCodes) && usedCodes.includes(clean)) {
-        return { ok: false, error: 'تم استخدام هذا الكود مسبقاً.' };
-      }
-
-      return {
-        ok: true,
-        code: clean,
-        payload: {
-          deviceId: codeDev,
-          shopName: String(data.shopName || '').trim(),
-          months
-        }
-      };
-    }
-
-    function markActivationCodeUsed(codeStr) {
-      const clean = String(codeStr || '').trim();
-      if (!clean) return;
-      try {
-        const list = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
-        const safe = Array.isArray(list) ? list : [];
-        if (!safe.includes(clean)) {
-          safe.push(clean);
-          localStorage.setItem(USED_CODES_KEY, JSON.stringify(safe.slice(-200)));
-        }
-      } catch (e) {}
-    }
-
-    function buildSubscriptionRecord({ shopName, deviceId, months, code = '' }) {
-      const cleanMonths = Math.max(1, Math.min(120, Math.floor(Number(months) || 1)));
-      const normDev = normalizeDeviceId(deviceId) || getOrCreateDeviceId();
-      const now = new Date();
-      const expiry = new Date(now);
-      expiry.setMonth(expiry.getMonth() + cleanMonths);
-
-      return {
-        shopName: String(shopName || '').trim() || DEFAULT_APP_NAME,
-        deviceId: normDev,
-        months: cleanMonths,
-        startAt: now.toISOString(),
-        expiresAt: expiry.toISOString(),
-        active: true,
-        code,
-        updatedAt: now.toISOString()
-      };
-    }
-
-    function saveSubscriptionRecord(record) {
-      if (record && record.deviceId) {
-        localStorage.setItem(DEVICE_ID_STORAGE_KEY, normalizeDeviceId(record.deviceId));
-      }
-      localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(record));
-      renderSubscriptionStatus();
+    function setConnectionBadge(connected, labelText) {
+      const badge = document.getElementById('serverConnBadge');
+      if (!badge) return;
+      badge.className = `status-pill ${connected ? 'pill-ok' : 'pill-err'}`;
+      badge.textContent = labelText || (connected ? 'متصل بالسيرفر' : 'غير متصل');
     }
 
     function formatDateAr(isoStr) {
@@ -541,63 +471,147 @@
       });
     }
 
-    function renderSubscriptionStatus() {
-      const badge = document.getElementById('subHeaderBadge');
-      const summary = document.getElementById('subCurrentSummary');
-      if (!badge || !summary) return;
+    async function adminApiRequest(endpoint, options = {}) {
+      const { baseUrl, secret } = getServerConfig();
+      if (!baseUrl) throw new Error('يرجى إدخال رابط السيرفر.');
+      if (!secret) throw new Error('يرجى إدخال مفتاح الإدارة (ADMIN_SECRET).');
 
-      let rec = null;
-      try {
-        rec = JSON.parse(localStorage.getItem(SUBSCRIPTION_STORAGE_KEY) || 'null');
-      } catch (e) {
-        rec = null;
+      const headers = {
+        'Content-Type': 'application/json',
+        'x-admin-secret': secret,
+        ...(options.headers || {})
+      };
+
+      const res = await fetch(`${baseUrl}${endpoint}`, {
+        ...options,
+        headers
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `خطأ من السيرفر (${res.status})`);
       }
+      return data;
+    }
 
-      if (!rec || !rec.expiresAt) {
-        badge.className = 'status-pill pill-expired';
-        badge.textContent = 'غير مفعل';
-        summary.innerHTML = 'لا يوجد اشتراك نشط حالياً. سيتم إيقاف واجهة المدير والمحل/العامل حتى يتم التفعيل.';
+    async function loadShopsList() {
+      try {
+        const data = await adminApiRequest('/api/admin/shops', { method: 'GET' });
+        setConnectionBadge(true, 'متصل بالسيرفر');
+        renderShopsTable(data.shops || []);
+      } catch (err) {
+        setConnectionBadge(false, 'فشل الاتصال');
+        showMsg('connFeedbackBox', err.message, false);
+      }
+    }
+
+    function renderShopsTable(shops) {
+      const badge = document.getElementById('shopsCountBadge');
+      const container = document.getElementById('shopsTableContainer');
+      if (badge) badge.textContent = String(shops.length);
+
+      if (!shops.length) {
+        container.innerHTML = `<div class="empty-box">لا توجد محلات مسجلة بعد. أضف أول محل من النموذج بالأعلى.</div>`;
         return;
       }
 
-      const now = Date.now();
-      const exp = new Date(rec.expiresAt).getTime();
-      const isValid = rec.active !== false && !isNaN(exp) && now <= exp;
-      const remainingDays = Math.max(0, Math.ceil((exp - now) / (1000 * 60 * 60 * 24)));
+      const rows = shops.map(shop => {
+        const statusText = !shop.active
+          ? 'موقوف'
+          : (shop.valid ? `ساري (${shop.remainingDays} يوم)` : 'منتهي');
 
-      if (isValid) {
-        badge.className = 'status-pill pill-active';
-        badge.textContent = `ساري (${remainingDays} يوم متبقية)`;
-      } else {
-        badge.className = 'status-pill pill-expired';
-        badge.textContent = rec.active === false ? 'موقوف' : 'منتهي';
-      }
+        return `
+          <tr>
+            <td><strong class="num-en">${escapeHtml(shop.shopId)}</strong></td>
+            <td><strong>${escapeHtml(shop.shopName)}</strong></td>
+            <td class="num-en">${escapeHtml(shop.deviceId || 'غير مربوط')}</td>
+            <td class="num-en">${escapeHtml(shop.months)} شهر</td>
+            <td class="num-en">${escapeHtml(formatDateAr(shop.expiresAt))}</td>
+            <td><strong>${escapeHtml(statusText)}</strong></td>
+            <td>
+              <div class="actions-cell">
+                <button type="button" class="btn btn-success btn-sm" onclick="renewShopSubscription('${escapeHtml(shop.shopId)}', '${escapeHtml(shop.shopName)}', '${escapeHtml(shop.deviceId || '')}')">
+                  تجديد
+                </button>
+                <button type="button" class="btn ${shop.active ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleShopActive('${escapeHtml(shop.shopId)}', ${!shop.active})">
+                  ${shop.active ? 'إيقاف' : 'تفعيل'}
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="resetShopDevice('${escapeHtml(shop.shopId)}')">
+                  فك الجهاز
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="selectShopForBranding('${escapeHtml(shop.shopId)}', '${escapeHtml(shop.shopName)}')">
+                  الهوية
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
 
-      summary.innerHTML = `
-        <div><strong>المحل المرتبط:</strong> ${escapeHtml(rec.shopName || DEFAULT_APP_NAME)}</div>
-        <div><strong>معرّف الجهاز:</strong> <span class="num-en">${escapeHtml(rec.deviceId || '-')}</span></div>
-        <div><strong>المدة:</strong> <span class="num-en">${rec.months}</span> شهر</div>
-        <div><strong>تاريخ البدء:</strong> <span class="num-en">${escapeHtml(formatDateAr(rec.startAt))}</span></div>
-        <div><strong>تاريخ الانتهاء:</strong> <span class="num-en">${escapeHtml(formatDateAr(rec.expiresAt))}</span></div>
-        <div><strong>الحالة المشتركة (المدير + المحل):</strong> <strong>${isValid ? 'مفعل ويعمل' : 'متوقف'}</strong></div>
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table class="shops-table">
+            <thead>
+              <tr>
+                <th>معرّف المحل</th>
+                <th>اسم المحل</th>
+                <th>معرّف الجهاز</th>
+                <th>المدة</th>
+                <th>تاريخ الانتهاء</th>
+                <th>الحالة</th>
+                <th>التحكم</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
       `;
     }
 
-    function showMsg(elId, text, ok = true) {
-      const el = document.getElementById(elId);
-      if (!el) return;
-      el.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
+    async function renewShopSubscription(shopId, shopName, deviceId) {
+      const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('monthsInput').value) || 1)));
+      try {
+        await adminApiRequest('/api/admin/shops', {
+          method: 'POST',
+          body: JSON.stringify({ shopId, shopName, deviceId, months })
+        });
+        showMsg('shopsActionFeedbackBox', `تم تجديد اشتراك "${shopName}" لمدة (${months}) شهر.`);
+        await loadShopsList();
+      } catch (err) {
+        showMsg('shopsActionFeedbackBox', err.message, false);
+      }
     }
 
-    function readBranding() {
+    async function toggleShopActive(shopId, nextActive) {
       try {
-        return JSON.parse(localStorage.getItem(BRANDING_STORAGE_KEY) || 'null') || {
-          shopName: '',
-          logoBase64: ''
-        };
-      } catch (e) {
-        return { shopName: '', logoBase64: '' };
+        await adminApiRequest(`/api/admin/shops/${encodeURIComponent(shopId)}/status`, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: Boolean(nextActive) })
+        });
+        showMsg('shopsActionFeedbackBox', nextActive ? 'تم تفعيل الاشتراك للمدير والعامل.' : 'تم إيقاف الاشتراك على المدير والعامل معاً.');
+        await loadShopsList();
+      } catch (err) {
+        showMsg('shopsActionFeedbackBox', err.message, false);
       }
+    }
+
+    async function resetShopDevice(shopId) {
+      try {
+        await adminApiRequest(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`, {
+          method: 'PATCH',
+          body: JSON.stringify({ newDeviceId: '' })
+        });
+        showMsg('shopsActionFeedbackBox', 'تم فك ارتباط الجهاز بنجاح. سيتم ربطه بأول جهاز يدخل لاحقاً.');
+        await loadShopsList();
+      } catch (err) {
+        showMsg('shopsActionFeedbackBox', err.message, false);
+      }
+    }
+
+    function selectShopForBranding(shopId, shopName) {
+      document.getElementById('brandTargetShopIdInput').value = shopId;
+      document.getElementById('brandShopNameInput').value = shopName;
+      document.getElementById('brandTargetShopIdInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
     function fileToBase64(file) {
@@ -623,161 +637,104 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      const defaultDevId = getOrCreateDeviceId();
-      document.getElementById('subDeviceIdInput').value = defaultDevId;
-
-      const branding = readBranding();
-      document.getElementById('adminShopNameInput').value = branding.shopName || '';
-      document.getElementById('subShopNameInput').value = branding.shopName || '';
-      pendingLogoBase64 = branding.logoBase64 || '';
-      updateLogoPreview(pendingLogoBase64);
-      renderSubscriptionStatus();
+      document.getElementById('serverUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      document.getElementById('adminSecretInput').value = localStorage.getItem(ADMIN_SECRET_KEY) || '';
 
       document.querySelectorAll('#durationPresets .preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#durationPresets .preset-btn').forEach(b => b.classList.remove('active'));
           btn.classList.add('active');
-          document.getElementById('subMonthsInput').value = btn.dataset.months;
+          document.getElementById('monthsInput').value = btn.dataset.months;
         });
       });
 
-      document.getElementById('subMonthsInput').addEventListener('input', (e) => {
+      document.getElementById('monthsInput').addEventListener('input', (e) => {
         const val = String(e.target.value);
         document.querySelectorAll('#durationPresets .preset-btn').forEach(b => {
           b.classList.toggle('active', b.dataset.months === val);
         });
       });
 
-      document.getElementById('generateCodeBtn').addEventListener('click', () => {
-        const shopName = document.getElementById('subShopNameInput').value.trim();
-        const deviceId = normalizeDeviceId(document.getElementById('subDeviceIdInput').value) || getOrCreateDeviceId();
-        const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('subMonthsInput').value) || 1)));
-
-        if (!shopName) {
-          return showMsg('codeFeedbackBox', 'يرجى إدخال اسم المحل أولاً.', false);
-        }
-
-        const code = generateDeviceBoundActivationCode({ deviceId, shopName, months });
-        lastGeneratedCode = code;
-        document.getElementById('activationCodeInput').value = code;
-
-        const preview = document.getElementById('generatedCodePreview');
-        preview.style.display = 'block';
-        preview.innerHTML = `
-          <div><strong>الكود المولّد:</strong> <span class="num-en">${escapeHtml(code)}</span></div>
-          <div style="margin-top:4px; color:#cbd5e1;">المحل: ${escapeHtml(shopName)} | الجهاز: <span class="num-en">${escapeHtml(deviceId)}</span> | المدة: <span class="num-en">${months}</span> شهر</div>
-        `;
-        showMsg('codeFeedbackBox', 'تم توليد كود الاشتراك المرتبط بالجهاز بنجاح.');
+      document.getElementById('connectServerBtn').addEventListener('click', async () => {
+        saveServerConfig();
+        await loadShopsList();
       });
 
-      document.getElementById('activateGeneratedBtn').addEventListener('click', () => {
-        const shopName = document.getElementById('subShopNameInput').value.trim();
-        const deviceId = normalizeDeviceId(document.getElementById('subDeviceIdInput').value) || getOrCreateDeviceId();
-        const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('subMonthsInput').value) || 1)));
-
-        if (!shopName) {
-          return showMsg('codeFeedbackBox', 'يرجى إدخال اسم المحل قبل التفعيل.', false);
-        }
-
-        const code = lastGeneratedCode || generateDeviceBoundActivationCode({ deviceId, shopName, months });
-        const rec = buildSubscriptionRecord({ shopName, deviceId, months, code });
-        saveSubscriptionRecord(rec);
-        markActivationCodeUsed(code);
-        document.getElementById('activationCodeInput').value = code;
-        lastGeneratedCode = '';
-        showMsg('codeFeedbackBox', `تم تفعيل الاشتراك الموحد لمدة (${months}) شهر للمدير والمحل معاً.`);
+      document.getElementById('refreshShopsBtn').addEventListener('click', async () => {
+        saveServerConfig();
+        await loadShopsList();
       });
 
-      document.getElementById('copyCodeBtn').addEventListener('click', () => {
-        const code = document.getElementById('activationCodeInput').value.trim();
-        if (!code) return showMsg('codeFeedbackBox', 'لا يوجد كود لنسخه.', false);
-        if (navigator.clipboard) {
-          navigator.clipboard.writeText(code).then(() => {
-            showMsg('codeFeedbackBox', 'تم نسخ كود الاشتراك.');
-          }).catch(() => {});
-        }
-      });
+      document.getElementById('createShopForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        saveServerConfig();
 
-      document.getElementById('applyCodeBtn').addEventListener('click', () => {
-        const code = document.getElementById('activationCodeInput').value.trim();
-        const currentDev = normalizeDeviceId(document.getElementById('subDeviceIdInput').value) || getOrCreateDeviceId();
-        const verified = parseAndVerifyDeviceCode(code, currentDev);
-        if (!verified.ok) {
-          return showMsg('codeFeedbackBox', verified.error, false);
-        }
+        const shopId = document.getElementById('shopIdInput').value.trim();
+        const shopName = document.getElementById('shopNameInput').value.trim();
+        const deviceId = document.getElementById('deviceIdInput').value.trim().toUpperCase();
+        const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('monthsInput').value) || 1)));
 
-        const rec = buildSubscriptionRecord({
-          shopName: verified.payload.shopName || document.getElementById('subShopNameInput').value.trim(),
-          deviceId: verified.payload.deviceId,
-          months: verified.payload.months,
-          code: verified.code
-        });
-        saveSubscriptionRecord(rec);
-        markActivationCodeUsed(verified.code);
-        showMsg('codeFeedbackBox', `تم تفعيل الكود بنجاح لمدة (${rec.months}) شهر.`);
-      });
-
-      document.getElementById('suspendSubBtn').addEventListener('click', () => {
         try {
-          const current = JSON.parse(localStorage.getItem(SUBSCRIPTION_STORAGE_KEY) || 'null');
-          if (!current) {
-            return showMsg('subActionMsg', 'لا يوجد اشتراك مسجل لإيقافه.', false);
-          }
-          current.active = false;
-          current.suspendedAt = new Date().toISOString();
-          saveSubscriptionRecord(current);
-          showMsg('subActionMsg', 'تم إيقاف الاشتراك على المدير والمحل معاً.');
-        } catch (e) {
-          showMsg('subActionMsg', 'تعذر تحديث حالة الاشتراك.', false);
+          const result = await adminApiRequest('/api/admin/shops', {
+            method: 'POST',
+            body: JSON.stringify({ shopId, shopName, deviceId, months })
+          });
+          showMsg('shopFormFeedbackBox', `تم حفظ الاشتراك بنجاح — معرّف المحل: ${result.shopId} | المدة: ${months} شهر.`);
+          document.getElementById('brandTargetShopIdInput').value = result.shopId;
+          document.getElementById('brandShopNameInput').value = shopName;
+          await loadShopsList();
+        } catch (err) {
+          showMsg('shopFormFeedbackBox', err.message, false);
         }
       });
 
-      document.getElementById('clearSubBtn').addEventListener('click', () => {
-        localStorage.removeItem(SUBSCRIPTION_STORAGE_KEY);
-        renderSubscriptionStatus();
-        showMsg('subActionMsg', 'تم مسح سجل الاشتراك. سيتوقف المدير والمحل حتى إعادة التفعيل.', false);
-      });
-
-      document.getElementById('adminShopLogoInput').addEventListener('change', async (e) => {
+      document.getElementById('brandLogoFileInput').addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         try {
           pendingLogoBase64 = await fileToBase64(file);
           updateLogoPreview(pendingLogoBase64);
-          showMsg('adminBrandingMsg', 'تم تحميل الشعار، اضغط "حفظ اسم المحل والشعار" لتثبيته.');
+          showMsg('brandFeedbackBox', 'تم تحميل الشعار، اضغط "حفظ الهوية والشعار في السيرفر" لتثبيته.');
         } catch (err) {
-          showMsg('adminBrandingMsg', err.message, false);
+          showMsg('brandFeedbackBox', err.message, false);
         }
       });
 
-      document.getElementById('adminSaveBrandingBtn').addEventListener('click', () => {
-        const shopName = document.getElementById('adminShopNameInput').value.trim();
-        const payload = {
-          shopName,
-          logoBase64: pendingLogoBase64 || '',
-          updatedAt: new Date().toISOString()
-        };
-        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(payload));
-        if (shopName) {
-          document.getElementById('subShopNameInput').value = shopName;
+      document.getElementById('saveServerBrandingBtn').addEventListener('click', async () => {
+        saveServerConfig();
+        const { baseUrl, secret } = getServerConfig();
+        const shopId = document.getElementById('brandTargetShopIdInput').value.trim();
+        const shopName = document.getElementById('brandShopNameInput').value.trim();
+
+        if (!shopId) {
+          return showMsg('brandFeedbackBox', 'يرجى إدخال معرّف المحل المستهدف (shopId).', false);
         }
-        showMsg('adminBrandingMsg', 'تم حفظ اسم المحل والشعار محلياً، وسيظهر في الهيدر فوراً.');
-      });
 
-      document.getElementById('adminClearBrandingBtn').addEventListener('click', () => {
-        localStorage.removeItem(BRANDING_STORAGE_KEY);
-        document.getElementById('adminShopNameInput').value = '';
-        document.getElementById('adminShopLogoInput').value = '';
-        pendingLogoBase64 = '';
-        updateLogoPreview('');
-        showMsg('adminBrandingMsg', 'تم مسح الهوية المحفوظة.', false);
-      });
-    });
+        try {
+          const bodyPayload = {};
+          if (shopName) bodyPayload.shopName = shopName;
+          if (pendingLogoBase64) bodyPayload.logoBase64 = pendingLogoBase64;
 
-    window.addEventListener('storage', (event) => {
-      if (event.key === SUBSCRIPTION_STORAGE_KEY) {
-        renderSubscriptionStatus();
-      }
+          const res = await fetch(`${baseUrl}/api/shop/${encodeURIComponent(shopId)}/settings`, {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-admin-secret': secret
+            },
+            body: JSON.stringify(bodyPayload)
+          });
+
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || data.ok === false) {
+            throw new Error(data.error || 'تعذر تحديث الهوية في السيرفر.');
+          }
+
+          showMsg('brandFeedbackBox', `تم حفظ الهوية في السيرفر للمحل (${shopId}).`);
+          await loadShopsList();
+        } catch (err) {
+          showMsg('brandFeedbackBox', err.message, false);
+        }
+      });
     });
   </script>
 </body>
