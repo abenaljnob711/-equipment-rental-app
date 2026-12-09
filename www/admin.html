@@ -2,451 +2,269 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>الإدارة الرسمية - التراخيص والأكواد</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>لوحة الإدارة - تخصيص الهوية والشعار</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --input-bg: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --danger: #dc2626;
+      --success: #16a34a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
       font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-      background-color: #0f172a;
-      color: #f8fafc;
-      line-height: 1.5;
-      padding-bottom: 40px;
     }
-    .num-en {
-      font-variant-numeric: tabular-nums;
-      unicode-bidi: embed;
-      direction: ltr;
-      display: inline-block;
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 16px;
+      line-height: 1.6;
     }
-    header {
-      background-color: #1e293b;
-      border-bottom: 1px solid #334155;
-      padding: 14px 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+
+    .admin-wrapper {
+      max-width: 540px;
+      margin: 0 auto;
     }
-    header h1 { font-size: 1.1rem; font-weight: 700; }
-    .tag {
-      font-size: 0.75rem;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: #0f172a;
-      border: 1px solid #38bdf8;
-      color: #38bdf8;
-    }
-    main { max-width: 760px; margin: 0 auto; padding: 16px; }
+
     .card {
-      background-color: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
     }
-    .card h2 {
-      font-size: 1rem;
-      margin-bottom: 12px;
-      color: #e2e8f0;
-      border-bottom: 1px solid #293548;
-      padding-bottom: 8px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-    }
-    .field { margin-bottom: 12px; }
-    .field label {
-      display: block;
-      font-size: 0.85rem;
-      color: #cbd5e1;
+
+    .card-title {
+      font-size: 1.15rem;
+      font-weight: 800;
       margin-bottom: 6px;
     }
-    .field input, .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid #475569;
-      background-color: #0f172a;
-      color: #f8fafc;
-      font-size: 0.92rem;
-    }
-    .btn {
-      padding: 10px 14px;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      cursor: pointer;
-      width: 100%;
-      margin-top: 4px;
-    }
-    .btn-sm { width: auto; padding: 6px 10px; font-size: 0.8rem; margin-top: 0; }
-    .btn-primary { background: #0284c7; color: #fff; }
-    .btn-secondary { background: #334155; color: #f8fafc; }
-    .btn-warn { background: #b45309; color: #fff; }
-    .msg {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 8px;
+
+    .card-sub {
       font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 18px;
     }
-    .msg-ok { background: rgba(22, 163, 74, 0.18); border: 1px solid #22c55e; color: #86efac; }
-    .msg-err { background: rgba(220, 38, 38, 0.18); border: 1px solid #ef4444; color: #fca5a5; }
-    .shop-item {
-      background: #0f172a;
-      border: 1px solid #334155;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 10px;
+
+    .field {
+      margin-bottom: 14px;
     }
-    .shop-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 8px;
-    }
-    .shop-brand { display: flex; align-items: center; gap: 10px; }
-    .shop-logo-preview {
-      width: 38px;
-      height: 38px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid #475569;
-      background: #1e293b;
-    }
-    .code-pill {
-      background: #1e293b;
-      border: 1px solid #38bdf8;
-      color: #7dd3fc;
-      padding: 3px 8px;
-      border-radius: 6px;
+
+    .field label {
+      display: block;
+      font-size: 0.88rem;
       font-weight: 700;
-      margin-left: 6px;
+      margin-bottom: 6px;
+      color: #e2e8f0;
     }
-    .row-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-    .muted { color: #94a3b8; font-size: 0.82rem; }
+
+    .field input[type="text"],
+    .field input[type="file"] {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    #adminLogoPreviewWrap {
+      display: none;
+      margin: 12px 0 16px;
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--input-bg);
+      border: 1px dashed var(--border);
+      text-align: center;
+    }
+
+    #adminLogoPreview {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .btn-save {
+      background: var(--primary);
+    }
+
+    .btn-save:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-clear {
+      background: var(--danger);
+    }
+
+    #adminBrandingMsg {
+      margin-top: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #86efac;
+      min-height: 20px;
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>الإدارة الرسمية</h1>
-    <span class="tag">إدارة التراخيص والأكواد</span>
-  </header>
-
-  <main>
+  <div class="admin-wrapper">
     <div class="card">
-      <h2>1. اتصال السيرفر وصلاحية الإدارة</h2>
-      <div class="grid-2">
-        <div class="field">
-          <label>رابط السيرفر</label>
-          <input id="adminServerUrl" type="text" class="num-en" value="http://localhost:3000" />
-        </div>
-        <div class="field">
-          <label>مفتاح الإدارة السري (ADMIN_SECRET)</label>
-          <input id="adminSecretInput" type="password" class="num-en" placeholder="أدخل مفتاح الإدارة" />
-        </div>
+      <div class="card-title">تخصيص هوية المحل للهيدر</div>
+      <div class="card-sub">يُحفظ اسم المحل والشعار محلياً بصيغة Base64 للعمل بدون إنترنت.</div>
+
+      <div class="field">
+        <label for="adminShopNameInput">اسم المحل</label>
+        <input
+          type="text"
+          id="adminShopNameInput"
+          placeholder="مثال: حماس لتأجير المعدات"
+        />
       </div>
-      <button id="saveAdminConnBtn" class="btn btn-secondary">حفظ الاتصال وتحديث البيانات</button>
-      <div id="globalMsg"></div>
+
+      <div class="field">
+        <label for="adminShopLogoInput">صورة الشعار</label>
+        <input
+          type="file"
+          id="adminShopLogoInput"
+          accept="image/*"
+        />
+      </div>
+
+      <div id="adminLogoPreviewWrap">
+        <img id="adminLogoPreview" src="" alt="معاينة الشعار" />
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn btn-save" id="adminSaveBrandingBtn">
+          حفظ اسم المحل والشعار
+        </button>
+        <button type="button" class="btn btn-clear" id="adminClearBrandingBtn">
+          مسح التخصيص
+        </button>
+      </div>
+
+      <p id="adminBrandingMsg"></p>
     </div>
-
-    <div class="card">
-      <h2>2. إضافة محل جديد وتوليد كود التحقق</h2>
-      <div class="grid-2">
-        <div class="field">
-          <label>اسم المحل</label>
-          <input id="newShopName" type="text" placeholder="مثال: محلات الأسطورة لتأجير المعدات" />
-        </div>
-        <div class="field">
-          <label>صورة / شعار المحل (اختياري)</label>
-          <input id="newShopLogoFile" type="file" accept="image/*" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>نوع الاشتراك</label>
-          <select id="newPlanType">
-            <option value="months">بالأشهر (حسب طلب الزبون)</option>
-            <option value="days">بالأيام (مدة مخصصة)</option>
-            <option value="free">مجاني</option>
-          </select>
-        </div>
-        <div class="field" id="monthsField">
-          <label>عدد الأشهر (مثلاً: 1، 2، 3، 6، 12)</label>
-          <input id="newMonths" type="number" class="num-en" min="1" value="1" />
-        </div>
-        <div class="field" id="daysField" style="display:none;">
-          <label>عدد الأيام</label>
-          <input id="newDays" type="number" class="num-en" min="1" placeholder="30" />
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label>الحد الأقصى للأجهزة</label>
-          <input id="newMaxDevices" type="number" class="num-en" min="1" value="2" />
-        </div>
-        <div class="field">
-          <label>دور الكود الأول</label>
-          <select id="newFirstRole">
-            <option value="manager">مدير المحل</option>
-            <option value="worker">المحل / العامل</option>
-          </select>
-        </div>
-      </div>
-
-      <button id="createShopBtn" class="btn btn-primary">إضافة المحل وتوليد كود التحقق</button>
-      <div id="createResultBox"></div>
-    </div>
-
-    <div class="card">
-      <h2>3. طلبات "نسيت كلمة المرور" وتوليد رمز جديد</h2>
-      <div id="recoveryList">
-        <p class="muted">لا توجد طلبات استعادة معلقة حالياً.</p>
-      </div>
-    </div>
-
-    <div class="card">
-      <h2>4. المحلات المسجلة والأكواد والاشتراكات (<span id="soldShopsCount" class="num-en">0</span>)</h2>
-      <div id="shopsList">
-        <p class="muted">اضغط "حفظ الاتصال وتحديث البيانات" لعرض المحلات.</p>
-      </div>
-    </div>
-  </main>
+  </div>
 
   <script>
-    const ADMIN_KEYS = {
-      URL: 'eq_admin_server_url_v1',
-      SECRET: 'eq_admin_secret_v1'
-    };
+    const BRANDING_STORAGE_KEY = 'mustajer_branding_v1';
+    let pendingLogoBase64 = '';
 
-    let uploadedLogoBase64 = null;
-
-    document.getElementById('adminServerUrl').value =
-      localStorage.getItem(ADMIN_KEYS.URL) || 'http://localhost:3000';
-    document.getElementById('adminSecretInput').value =
-      localStorage.getItem(ADMIN_KEYS.SECRET) || '';
-
-    function showMsg(containerId, text, ok = true) {
-      const el = document.getElementById(containerId);
-      el.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${text}</div>`;
-    }
-
-    function getConn() {
-      const url = document.getElementById('adminServerUrl').value.trim().replace(/\/+$/, '');
-      const secret = document.getElementById('adminSecretInput').value.trim();
-      localStorage.setItem(ADMIN_KEYS.URL, url);
-      localStorage.setItem(ADMIN_KEYS.SECRET, secret);
-      return { url, secret };
-    }
-
-    async function adminFetch(path, method = 'GET', body = null) {
-      const { url, secret } = getConn();
-      const opts = {
-        method,
-        headers: {
-          'Content-Type': 'application/json',
-          'x-admin-key': secret
-        }
-      };
-      if (body) opts.body = JSON.stringify(body);
-      const res = await fetch(`${url}${path}`, opts);
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || 'حدث خطأ أثناء الاتصال بالسيرفر');
+    function readBrandingStorage() {
+      try {
+        return JSON.parse(localStorage.getItem(BRANDING_STORAGE_KEY) || 'null') || {
+          shopName: '',
+          logoBase64: ''
+        };
+      } catch (e) {
+        return { shopName: '', logoBase64: '' };
       }
-      return data;
     }
 
-    document.getElementById('newPlanType').addEventListener('change', (e) => {
-      const val = e.target.value;
-      document.getElementById('monthsField').style.display = val === 'months' ? 'block' : 'none';
-      document.getElementById('daysField').style.display = val === 'days' ? 'block' : 'none';
-    });
-
-    document.getElementById('newShopLogoFile').addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) {
-        uploadedLogoBase64 = null;
-        return;
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        uploadedLogoBase64 = reader.result;
-      };
-      reader.readAsDataURL(file);
-    });
-
-    function formatPlanLabel(shop) {
-      if (shop.planType === 'free') return 'مجاني';
-      if (shop.planType === 'days') return `مخصص (${shop.days || 0} يوم)`;
-      return `بالأشهر (${shop.months || 1} شهر)`;
+    function fileToBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
+        reader.readAsDataURL(file);
+      });
     }
 
-    function renderOverview(data) {
-      document.getElementById('soldShopsCount').textContent = data.totalSoldShops || 0;
+    function updatePreview(base64) {
+      const wrap = document.getElementById('adminLogoPreviewWrap');
+      const img = document.getElementById('adminLogoPreview');
+      if (!wrap || !img) return;
 
-      const recEl = document.getElementById('recoveryList');
-      const pending = data.pendingRecoveryRequests || [];
-      if (!pending.length) {
-        recEl.innerHTML = '<p class="muted">لا توجد طلبات استعادة معلقة حالياً.</p>';
+      if (base64) {
+        img.src = base64;
+        wrap.style.display = 'block';
       } else {
-        recEl.innerHTML = pending.map(r => `
-          <div class="shop-item">
-            <div><strong>طلب:</strong> <span class="num-en">${r.requestId}</span> | <strong>الجهاز:</strong> <span class="num-en">${r.deviceId}</span></div>
-            <div class="row-actions">
-              <button class="btn btn-sm btn-warn" onclick="issueRecoveryCode('${r.requestId}')">توليد رمز استعادة جديد</button>
-            </div>
-          </div>
-        `).join('');
-      }
-
-      const shopsEl = document.getElementById('shopsList');
-      const shops = data.shops || [];
-      if (!shops.length) {
-        shopsEl.innerHTML = '<p class="muted">لم يتم إضافة أي محل بعد.</p>';
-        return;
-      }
-
-      shopsEl.innerHTML = shops.map(shop => {
-        const logoHtml = shop.logoData
-          ? `<img src="${shop.logoData}" alt="${shop.shopName}" class="shop-logo-preview" />`
-          : '';
-        const licHtml = (shop.licenses || []).map(l => `
-          <span class="code-pill num-en">${l.code}</span>
-          <span class="muted">(${l.role === 'manager' ? 'مدير' : 'محل'} - ${l.active ? 'مفعّل' : 'موقوف'}${l.deviceId ? ' - مرتبط' : ' - غير مرتبط'})</span>
-          <button class="btn btn-sm btn-secondary" onclick="toggleLicense('${l.code}', ${!l.active})">${l.active ? 'إيقاف' : 'تفعيل'}</button>
-        `).join(' <br/> ');
-
-        return `
-          <div class="shop-item">
-            <div class="shop-head">
-              <div class="shop-brand">
-                ${logoHtml}
-                <div>
-                  <strong>${shop.shopName}</strong>
-                  <div class="muted">الاشتراك: ${formatPlanLabel(shop)} ${shop.expired ? '(منتهي)' : ''} | الأجهزة: <span class="num-en">${shop.maxDevices}</span></div>
-                </div>
-              </div>
-              <span class="tag">${shop.active ? 'نشط' : 'موقوف'}</span>
-            </div>
-            <div style="margin-top:6px;">${licHtml || '<span class="muted">لا توجد أكواد</span>'}</div>
-            <div class="row-actions">
-              <button class="btn btn-sm btn-primary" onclick="addLicenseForShop('${shop.shopId}', 'manager')">+ كود مدير</button>
-              <button class="btn btn-sm btn-primary" onclick="addLicenseForShop('${shop.shopId}', 'worker')">+ كود محل</button>
-              <button class="btn btn-sm btn-secondary" onclick="renewShopMonths('${shop.shopId}')">تمديد أشهر</button>
-              <button class="btn btn-sm btn-secondary" onclick="editShopBranding('${shop.shopId}', '${shop.shopName.replace(/'/g, "\\'")}')">تعديل الاسم والشعار</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    async function loadOverview() {
-      try {
-        const data = await adminFetch('/admin/overview');
-        renderOverview(data);
-        showMsg('globalMsg', 'تم تحديث بيانات التراخيص بنجاح.', true);
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
+        img.removeAttribute('src');
+        wrap.style.display = 'none';
       }
     }
 
-    window.issueRecoveryCode = async function(requestId) {
-      try {
-        const res = await adminFetch('/admin/recovery/issue', 'POST', { requestId });
-        showMsg('globalMsg', `تم توليد رمز الاستعادة الجديد للطلب <span class="num-en">${requestId}</span>: <strong class="num-en">${res.recoveryCode}</strong>`, true);
-        await loadOverview();
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
-      }
-    };
+    document.addEventListener('DOMContentLoaded', () => {
+      const nameInput = document.getElementById('adminShopNameInput');
+      const fileInput = document.getElementById('adminShopLogoInput');
+      const saveBtn = document.getElementById('adminSaveBrandingBtn');
+      const clearBtn = document.getElementById('adminClearBrandingBtn');
+      const msgEl = document.getElementById('adminBrandingMsg');
 
-    window.toggleLicense = async function(code, active) {
-      try {
-        await adminFetch('/admin/licenses/toggle', 'POST', { code, active });
-        await loadOverview();
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
-      }
-    };
+      const saved = readBrandingStorage();
+      nameInput.value = saved.shopName || '';
+      pendingLogoBase64 = saved.logoBase64 || '';
+      updatePreview(pendingLogoBase64);
 
-    window.addLicenseForShop = async function(shopId, role) {
-      try {
-        const res = await adminFetch('/admin/licenses', 'POST', { shopId, role });
-        showMsg('globalMsg', `تم توليد كود تحقق جديد (${role === 'manager' ? 'مدير' : 'محل'}): <strong class="num-en">${res.verificationCode}</strong>`, true);
-        await loadOverview();
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
-      }
-    };
-
-    window.renewShopMonths = async function(shopId) {
-      const m = prompt('أدخل عدد الأشهر المطلوب (مثلاً 1، 2، 3، 6، 12) أو اكتب 0 للمجاني:');
-      if (m === null) return;
-      const num = Number(m);
-      try {
-        if (num === 0) {
-          await adminFetch('/admin/subscriptions/set', 'POST', { shopId, planType: 'free', active: true });
-        } else {
-          await adminFetch('/admin/subscriptions/set', 'POST', { shopId, planType: 'months', months: Math.max(1, num), active: true });
+      fileInput.addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          pendingLogoBase64 = await fileToBase64(file);
+          updatePreview(pendingLogoBase64);
+          msgEl.style.color = '#86efac';
+          msgEl.textContent = 'تم تحميل الصورة، اضغط "حفظ اسم المحل والشعار" لتثبيتها.';
+        } catch (err) {
+          msgEl.style.color = '#fca5a5';
+          msgEl.textContent = err.message;
         }
-        await loadOverview();
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
-      }
-    };
+      });
 
-    window.editShopBranding = async function(shopId, currentName) {
-      const nextName = prompt('أدخل اسم المحل الجديد (أو اتركه كما هو):', currentName);
-      if (nextName === null) return;
-      try {
-        await adminFetch('/admin/shops/branding', 'POST', {
-          shopId,
-          shopName: nextName.trim() || currentName
-        });
-        await loadOverview();
-      } catch (err) {
-        showMsg('globalMsg', err.message, false);
-      }
-    };
-
-    document.getElementById('saveAdminConnBtn').addEventListener('click', loadOverview);
-
-    document.getElementById('createShopBtn').addEventListener('click', async () => {
-      const shopName = document.getElementById('newShopName').value.trim();
-      const planType = document.getElementById('newPlanType').value;
-      const months = Number(document.getElementById('newMonths').value || 1);
-      const days = document.getElementById('newDays').value ? Number(document.getElementById('newDays').value) : null;
-      const maxDevices = Number(document.getElementById('newMaxDevices').value || 2);
-      const role = document.getElementById('newFirstRole').value;
-
-      try {
-        const res = await adminFetch('/admin/shops', 'POST', {
+      saveBtn.addEventListener('click', () => {
+        const shopName = nameInput.value.trim();
+        const payload = {
           shopName,
-          logoData: uploadedLogoBase64,
-          planType,
-          months,
-          days,
-          maxDevices,
-          role
-        });
-        showMsg(
-          'createResultBox',
-          `تم إنشاء المحل (${res.shop.shopName}) — كود التحقق: <strong class="num-en">${res.verificationCode}</strong>`,
-          true
-        );
-        document.getElementById('newShopName').value = '';
-        document.getElementById('newShopLogoFile').value = '';
-        uploadedLogoBase64 = null;
-        await loadOverview();
-      } catch (err) {
-        showMsg('createResultBox', err.message, false);
-      }
+          logoBase64: pendingLogoBase64 || '',
+          updatedAt: new Date().toISOString()
+        };
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify(payload));
+        msgEl.style.color = '#86efac';
+        msgEl.textContent = 'تم حفظ اسم المحل والشعار محلياً بنجاح.';
+      });
+
+      clearBtn.addEventListener('click', () => {
+        localStorage.removeItem(BRANDING_STORAGE_KEY);
+        nameInput.value = '';
+        fileInput.value = '';
+        pendingLogoBase64 = '';
+        updatePreview('');
+        msgEl.style.color = '#fca5a5';
+        msgEl.textContent = 'تم مسح التخصيص، سيعود الهيدر للاسم الافتراضي.';
+      });
     });
   </script>
 </body>
