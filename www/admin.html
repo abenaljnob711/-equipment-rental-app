@@ -34,7 +34,7 @@
     }
 
     .container {
-      max-width: 1100px;
+      max-width: 1120px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -53,7 +53,7 @@
     }
 
     .header h1 {
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 700;
     }
 
@@ -64,6 +64,7 @@
       background: var(--card-2);
       border: 1px solid var(--border);
       color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
     .status-badge.ok {
@@ -100,7 +101,7 @@
 
     .grid-3 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
       gap: 12px;
     }
 
@@ -115,7 +116,7 @@
       color: var(--muted);
     }
 
-    input, select {
+    input {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
@@ -126,7 +127,7 @@
       width: 100%;
     }
 
-    input:focus, select:focus {
+    input:focus {
       border-color: var(--accent);
     }
 
@@ -196,7 +197,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 720px;
+      min-width: 760px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -246,7 +247,7 @@
       bottom: 18px;
       left: 18px;
       right: 18px;
-      max-width: 520px;
+      max-width: 540px;
       margin: 0 auto;
       padding: 12px 16px;
       border-radius: 10px;
@@ -296,7 +297,7 @@
         </div>
       </div>
       <div class="actions">
-        <button id="saveAndLoadBtn" class="btn-primary">حفظ وجلب المحلات</button>
+        <button id="saveAndLoadBtn" class="btn-primary" type="button">حفظ وجلب المحلات</button>
         <button id="toggleSecretBtn" class="btn-ghost" type="button">إظهار / إخفاء المفتاح</button>
       </div>
     </div>
@@ -307,16 +308,34 @@
       <form id="addShopForm">
         <div class="grid-3">
           <div class="field">
-            <label for="shopName">اسم المحل</label>
-            <input type="text" id="shopName" placeholder="مثال: حماس لتأجير المعدات" required />
+            <label for="shopNameInput">اسم المحل (shopName)</label>
+            <input
+              type="text"
+              id="shopNameInput"
+              placeholder="مثال: حماس لتأجير المعدات"
+              required
+            />
           </div>
           <div class="field">
-            <label for="shopOwner">اسم المالك / المسؤول</label>
-            <input type="text" id="shopOwner" placeholder="اختياري" />
+            <label for="monthsInput">مدة الاشتراك بالشهور (months)</label>
+            <input
+              type="number"
+              id="monthsInput"
+              class="ltr-input"
+              min="1"
+              step="1"
+              value="1"
+              required
+            />
           </div>
           <div class="field">
-            <label for="shopPhone">رقم الهاتف</label>
-            <input type="text" id="shopPhone" class="ltr-input" placeholder="7xxxxxxxx" />
+            <label for="deviceIdInput">معرف الجهاز (deviceId - اختياري)</label>
+            <input
+              type="text"
+              id="deviceIdInput"
+              class="ltr-input"
+              placeholder="اتركه فارغاً إذا لم يرتبط بجهاز"
+            />
           </div>
         </div>
         <div class="actions">
@@ -334,15 +353,16 @@
             <tr>
               <th>#</th>
               <th>اسم المحل</th>
-              <th>كود التفعيل / المعرف</th>
-              <th>الجهاز المرتبط</th>
+              <th>معرف المحل (shopId)</th>
+              <th>الشهور / الانتهاء</th>
+              <th>الجهاز (deviceId)</th>
               <th>الحالة</th>
               <th>التحكم</th>
             </tr>
           </thead>
           <tbody id="shopsTableBody">
             <tr>
-              <td colspan="6" style="text-align: center; color: var(--muted);">
+              <td colspan="7" style="text-align: center; color: var(--muted);">
                 أدخل رابط السيرفر ومفتاح الإدارة ثم اضغط "حفظ وجلب المحلات".
               </td>
             </tr>
@@ -382,7 +402,7 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => {
         toastEl.classList.remove("show");
-      }, 3500);
+      }, 3800);
     }
 
     function setStatus(text, type = "neutral") {
@@ -416,33 +436,49 @@
       return { apiUrl, secret };
     }
 
-    // طلب fetch موحد يضيف x-admin-secret تلقائياً
+    // طلب fetch موحد يرسل x-admin-secret في كل طلب إداري
     async function adminFetch(endpoint, options = {}) {
       const { apiUrl, secret } = saveConfig();
-      const url = `${apiUrl}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
+      const cleanEndpoint = endpoint.startsWith("/") ? endpoint : "/" + endpoint;
+      const url = `${apiUrl}${cleanEndpoint}`;
 
       const headers = {
-        "Content-Type": "application/json",
         "x-admin-secret": secret,
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
         ...(options.headers || {})
       };
 
-      const response = await fetch(url, {
-        ...options,
-        headers
-      });
+      let response;
+      try {
+        response = await fetch(url, {
+          ...options,
+          headers
+        });
+      } catch (networkErr) {
+        throw new Error(
+          "تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."
+        );
+      }
 
       const contentType = response.headers.get("content-type") || "";
-      const data = contentType.includes("application/json")
-        ? await response.json()
-        : await response.text();
+      let data;
+      if (contentType.includes("application/json")) {
+        data = await response.json();
+      } else {
+        const text = await response.text();
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+      }
 
       if (!response.ok) {
-        const errMsg =
-          (typeof data === "object" && (data.message || data.error)) ||
-          (typeof data === "string" && data) ||
-          `فشل الطلب برمز حالة ${response.status}`;
-        throw new Error(errMsg);
+        const msg =
+          (data && typeof data === "object" && (data.message || data.error)) ||
+          (typeof data === "string" && data.trim()) ||
+          `فشل الطلب برمز HTTP ${response.status}`;
+        throw new Error(msg);
       }
 
       return data;
@@ -455,6 +491,33 @@
       return [];
     }
 
+    function getShopId(shop) {
+      return shop.shopId ?? shop.id ?? shop._id ?? shop.code ?? "";
+    }
+
+    function getShopName(shop) {
+      return shop.shopName ?? shop.name ?? "بدون اسم";
+    }
+
+    function getDeviceId(shop) {
+      const val = shop.deviceId ?? shop.device_id ?? "";
+      return val ? String(val) : "غير مرتبط";
+    }
+
+    function getSubscriptionInfo(shop) {
+      if (shop.months !== undefined && shop.months !== null && shop.months !== "") {
+        return `${shop.months} شهر`;
+      }
+      if (shop.expiresAt || shop.expiryDate) {
+        const rawDate = shop.expiresAt || shop.expiryDate;
+        const parsed = new Date(rawDate);
+        return Number.isNaN(parsed.getTime())
+          ? String(rawDate)
+          : parsed.toLocaleDateString("en-GB");
+      }
+      return "-";
+    }
+
     function isShopActive(shop) {
       if (typeof shop.active === "boolean") return shop.active;
       if (typeof shop.isActive === "boolean") return shop.isActive;
@@ -463,20 +526,6 @@
         return ["active", "enabled", "open", "true"].includes(shop.status.toLowerCase());
       }
       return true;
-    }
-
-    function getShopId(shop) {
-      return shop.id ?? shop._id ?? shop.shopId ?? shop.code ?? "";
-    }
-
-    function getDeviceInfo(shop) {
-      const device =
-        shop.deviceId ||
-        shop.device_id ||
-        shop.deviceName ||
-        shop.device ||
-        (shop.deviceInfo && (shop.deviceInfo.id || shop.deviceInfo.name));
-      return device ? String(device) : "غير مرتبط";
     }
 
     function escapeHtml(value) {
@@ -491,7 +540,7 @@
       if (!shops.length) {
         shopsTableBody.innerHTML = `
           <tr>
-            <td colspan="6" style="text-align: center; color: var(--muted);">
+            <td colspan="7" style="text-align: center; color: var(--muted);">
               لا توجد محلات مسجلة حالياً.
             </td>
           </tr>
@@ -501,19 +550,20 @@
 
       shopsTableBody.innerHTML = shops
         .map((shop, index) => {
-          const id = getShopId(shop);
-          const name = shop.name || shop.shopName || "بدون اسم";
-          const codeOrKey = shop.activationCode || shop.code || shop.licenseKey || id || "-";
-          const device = getDeviceInfo(shop);
+          const shopId = getShopId(shop);
+          const shopName = getShopName(shop);
+          const subInfo = getSubscriptionInfo(shop);
+          const deviceId = getDeviceId(shop);
           const active = isShopActive(shop);
           const nextActive = !active;
 
           return `
             <tr>
               <td>${index + 1}</td>
-              <td><strong>${escapeHtml(name)}</strong></td>
-              <td class="ltr-input">${escapeHtml(codeOrKey)}</td>
-              <td class="ltr-input">${escapeHtml(device)}</td>
+              <td><strong>${escapeHtml(shopName)}</strong></td>
+              <td class="ltr-input">${escapeHtml(shopId || "-")}</td>
+              <td class="ltr-input">${escapeHtml(subInfo)}</td>
+              <td class="ltr-input">${escapeHtml(deviceId)}</td>
               <td>
                 <span class="pill ${active ? "pill-active" : "pill-inactive"}">
                   ${active ? "نشط" : "متوقف"}
@@ -524,14 +574,14 @@
                   <button
                     type="button"
                     class="${active ? "btn-warning" : "btn-success"}"
-                    onclick="handleToggleShop('${encodeURIComponent(String(id))}', ${nextActive})"
+                    onclick="handleStatusChange('${encodeURIComponent(String(shopId))}', ${nextActive})"
                   >
                     ${active ? "إيقاف" : "تفعيل"}
                   </button>
                   <button
                     type="button"
                     class="btn-danger"
-                    onclick="handleUnbindDevice('${encodeURIComponent(String(id))}')"
+                    onclick="handleResetDevice('${encodeURIComponent(String(shopId))}')"
                   >
                     فك ارتباط الجهاز
                   </button>
@@ -543,6 +593,7 @@
         .join("");
     }
 
+    // 1. جلب المحلات: GET /api/admin/shops
     async function loadShops() {
       try {
         saveAndLoadBtn.disabled = true;
@@ -550,7 +601,7 @@
         const payload = await adminFetch("/api/admin/shops", { method: "GET" });
         const shops = normalizeShopsList(payload);
         renderShops(shops);
-        setStatus(`متصل (${shops.length} محل)`, "ok");
+        setStatus(`متصل (${shops.length})`, "ok");
       } catch (err) {
         setStatus("خطأ في الاتصال", "err");
         showToast(err.message || "تعذر جلب المحلات", true);
@@ -559,62 +610,39 @@
       }
     }
 
-    async function handleToggleShop(encodedId, nextActive) {
-      const id = decodeURIComponent(encodedId);
-      try {
-        await adminFetch(`/api/admin/shops/${encodeURIComponent(id)}/status`, {
-          method: "PATCH",
-          body: JSON.stringify({ active: nextActive, isActive: nextActive })
-        });
-        showToast(nextActive ? "تم تفعيل المحل بنجاح" : "تم إيقاف المحل بنجاح");
-        await loadShops();
-      } catch (err) {
-        showToast(err.message || "تعذر تحديث حالة المحل", true);
-      }
-    }
-
-    async function handleUnbindDevice(encodedId) {
-      const id = decodeURIComponent(encodedId);
-      if (!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return;
-
-      try {
-        await adminFetch(`/api/admin/shops/${encodeURIComponent(id)}/unbind-device`, {
-          method: "POST",
-          body: JSON.stringify({})
-        });
-        showToast("تم فك ارتباط الجهاز بنجاح");
-        await loadShops();
-      } catch (err) {
-        showToast(err.message || "تعذر فك ارتباط الجهاز", true);
-      }
-    }
-
-    window.handleToggleShop = handleToggleShop;
-    window.handleUnbindDevice = handleUnbindDevice;
-
+    // 2. إضافة محل: POST /api/admin/shops (مع إرسال shopName, months, deviceId)
     addShopForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const name = document.getElementById("shopName").value.trim();
-      const owner = document.getElementById("shopOwner").value.trim();
-      const phone = document.getElementById("shopPhone").value.trim();
 
-      if (!name) {
-        showToast("يرجى إدخال اسم المحل", true);
+      const shopName = document.getElementById("shopNameInput").value.trim();
+      const monthsRaw = document.getElementById("monthsInput").value.trim();
+      const deviceIdRaw = document.getElementById("deviceIdInput").value.trim();
+
+      const months = Number.parseInt(monthsRaw, 10);
+      if (!shopName) {
+        showToast("يرجى إدخال اسم المحل (shopName).", true);
+        return;
+      }
+      if (!Number.isFinite(months) || months < 1) {
+        showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).", true);
         return;
       }
 
+      const bodyPayload = {
+        shopName,
+        months,
+        deviceId: deviceIdRaw ? deviceIdRaw : null
+      };
+
       try {
         addShopBtn.disabled = true;
-        const body = { name };
-        if (owner) body.owner = owner;
-        if (phone) body.phone = phone;
-
         await adminFetch("/api/admin/shops", {
           method: "POST",
-          body: JSON.stringify(body)
+          body: JSON.stringify(bodyPayload)
         });
 
         addShopForm.reset();
+        document.getElementById("monthsInput").value = "1";
         showToast("تمت إضافة المحل بنجاح");
         await loadShops();
       } catch (err) {
@@ -624,6 +652,49 @@
       }
     });
 
+    // 3. تغيير الحالة: PATCH /api/admin/shops/:shopId/status (مع إرسال active)
+    async function handleStatusChange(encodedShopId, nextActive) {
+      const shopId = decodeURIComponent(encodedShopId);
+      if (!shopId) {
+        showToast("معرف المحل غير متوفر.", true);
+        return;
+      }
+
+      try {
+        await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ active: Boolean(nextActive) })
+        });
+        showToast(nextActive ? "تم تفعيل المحل بنجاح" : "تم إيقاف المحل بنجاح");
+        await loadShops();
+      } catch (err) {
+        showToast(err.message || "تعذر تحديث حالة المحل", true);
+      }
+    }
+
+    // 4. فك ارتباط الجهاز: PATCH /api/admin/shops/:shopId/reset-device
+    async function handleResetDevice(encodedShopId) {
+      const shopId = decodeURIComponent(encodedShopId);
+      if (!shopId) {
+        showToast("معرف المحل غير متوفر.", true);
+        return;
+      }
+      if (!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return;
+
+      try {
+        await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`, {
+          method: "PATCH"
+        });
+        showToast("تم فك ارتباط الجهاز بنجاح");
+        await loadShops();
+      } catch (err) {
+        showToast(err.message || "تعذر فك ارتباط الجهاز", true);
+      }
+    }
+
+    window.handleStatusChange = handleStatusChange;
+    window.handleResetDevice = handleResetDevice;
+
     saveAndLoadBtn.addEventListener("click", loadShops);
 
     toggleSecretBtn.addEventListener("click", () => {
@@ -631,7 +702,6 @@
         adminSecretInput.type === "password" ? "text" : "password";
     });
 
-    // استرجاع الإعدادات المحفوظة تلقائياً عند فتح الصفحة
     (function init() {
       const savedUrl = localStorage.getItem(STORAGE_KEYS.apiUrl);
       const savedSecret = localStorage.getItem(STORAGE_KEYS.secret);
