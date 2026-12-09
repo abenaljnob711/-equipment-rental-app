@@ -34,7 +34,7 @@
     }
 
     .container {
-      max-width: 1140px;
+      max-width: 1160px;
       margin: 0 auto;
       display: grid;
       gap: 16px;
@@ -60,7 +60,7 @@
     }
 
     .header h1 {
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       font-weight: 700;
     }
 
@@ -105,6 +105,7 @@
       margin-bottom: 12px;
       color: var(--text);
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
@@ -112,7 +113,7 @@
 
     .grid-2 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 12px;
     }
 
@@ -124,7 +125,7 @@
 
     .grid-4 {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
       gap: 12px;
     }
 
@@ -224,6 +225,17 @@
       color: var(--text);
     }
 
+    .calc-preview {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px dashed rgba(59, 130, 246, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #bfdbfe;
+      font-variant-numeric: tabular-nums;
+    }
+
     .table-wrap {
       width: 100%;
       overflow-x: auto;
@@ -234,7 +246,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 740px;
+      min-width: 780px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -283,6 +295,154 @@
       color: #6ee7b7;
     }
 
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* نافذة تسجيل اسم العامل للوردية */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1200;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+
+    /* شاشة القفل عند HTTP 403 أو locked: true */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 16, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+      text-align: center;
+    }
+
+    .lock-screen.active {
+      display: flex;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .lock-card h2 {
+      color: #fca5a5;
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+
+    /* نافذة الفاتورة ووضع الطباعة */
+    .invoice-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1500;
+    }
+
+    .invoice-backdrop.show {
+      display: flex;
+    }
+
+    .invoice-box {
+      width: 100%;
+      max-width: 500px;
+      background: #ffffff;
+      color: #111827;
+      border-radius: 12px;
+      padding: 20px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .invoice-header {
+      border-bottom: 2px dashed #d1d5db;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      text-align: center;
+    }
+
+    .invoice-header h3 {
+      font-size: 1.15rem;
+      margin-bottom: 4px;
+    }
+
+    .invoice-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 6px 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 0.9rem;
+    }
+
+    .invoice-total {
+      display: flex;
+      justify-content: space-between;
+      padding-top: 10px;
+      margin-top: 6px;
+      font-weight: 700;
+      font-size: 1rem;
+      border-top: 2px solid #111827;
+    }
+
+    .invoice-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    @media print {
+      body > *:not(#invoiceBackdrop) {
+        display: none !important;
+      }
+      #invoiceBackdrop {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      .invoice-box {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .invoice-actions {
+        display: none !important;
+      }
+    }
+
     .toast {
       position: fixed;
       bottom: 18px;
@@ -296,7 +456,7 @@
       border: 1px solid var(--border);
       color: var(--text);
       font-size: 0.9rem;
-      z-index: 999;
+      z-index: 2500;
       display: none;
       box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
     }
@@ -317,14 +477,15 @@
         </div>
       </div>
       <div class="header-meta">
+        <span id="shiftPeriodBadge" class="badge">الفترة: --</span>
         <span id="shiftBadge" class="badge warn">الوردية: مغلقة</span>
         <span id="connBadge" class="badge">غير متصل</span>
       </div>
     </div>
 
-    <!-- 1 & 2. إعدادات الربط وجلب Bootstrap -->
+    <!-- 1 & 2. إعدادات المحل والجهاز وجلب Bootstrap -->
     <div class="card">
-      <div class="card-title">إعدادات المحل والجهاز (Bootstrap)</div>
+      <div class="card-title">إعدادات الربط والمحل (Bootstrap)</div>
       <div class="grid-3">
         <div class="field">
           <label for="apiUrlInput">رابط السيرفر (API_URL)</label>
@@ -364,45 +525,29 @@
         </button>
       </div>
 
-      <div id="permissionsBox" class="info-box" style="margin-top: 12px;">
-        <strong>الصلاحيات:</strong> لم يتم تحميلها بعد.
+      <div id="rulesBox" class="info-box" style="margin-top: 12px;">
+        <strong>القواعد والتهيئة:</strong> لم يتم تحميلها بعد.
       </div>
     </div>
 
-    <!-- 3. إدارة الوردية (محلياً في localStorage) -->
+    <!-- 3. إدارة الوردية (محلياً في localStorage) مع شرط الوردية ونافذة تسجيل اسم العامل -->
     <div class="card">
-      <div class="card-title">إدارة الوردية (محلياً على الجهاز)</div>
+      <div class="card-title">
+        <span>إدارة الوردية (محلياً على الجهاز)</span>
+        <span style="font-size: 0.8rem; color: var(--muted);">
+          الوردية الصباحية: 12:00 ص – 12:00 م | المسائية: 12:00 م – 12:00 ص
+        </span>
+      </div>
       <div id="shiftDetailsBox" class="info-box">
-        لا توجد وردية مفتوحة حالياً. افتح وردية جديدة للبدء بتسجيل عمليات التأجير والتقفيل.
+        لا توجد وردية مفتوحة حالياً. اضغط "فتح وردية" لتسجيل اسم العامل وبدء العمل.
       </div>
       <div class="actions">
-        <div class="field" style="min-width: 190px;">
-          <label for="openingCashInput">العهدة النقدية الافتتاحية</label>
-          <input
-            type="number"
-            id="openingCashInput"
-            class="ltr-input"
-            min="0"
-            step="any"
-            value="0"
-          />
-        </div>
-        <div class="field" style="min-width: 190px;">
-          <label for="workerNameInput">اسم العامل (اختياري)</label>
-          <input
-            type="text"
-            id="workerNameInput"
-            placeholder="مثال: عامل الوردية"
-          />
-        </div>
-      </div>
-      <div class="actions">
-        <button id="openShiftBtn" type="button" class="btn-success">فتح وردية</button>
+        <button id="openShiftModalBtn" type="button" class="btn-success">فتح وردية</button>
         <button id="closeShiftBtn" type="button" class="btn-warning" disabled>إغلاق الوردية</button>
       </div>
     </div>
 
-    <!-- 4 & 5. تسجيل عملية تأجير جديدة وتحديث المخزن -->
+    <!-- 4 & 5. تسجيل عملية تأجير جديدة + نظام حساب الأيام + PUT المخزن -->
     <div class="card">
       <div class="card-title">تسجيل عملية تأجير جديدة</div>
       <form id="createRentalForm">
@@ -424,16 +569,49 @@
             />
           </div>
           <div class="field">
+            <label for="billingModeSelect">نظام حساب الأيام</label>
+            <select id="billingModeSelect">
+              <option value="morning">صباحية (فترة صباحية / يومية)</option>
+              <option value="24h">24 ساعة (حسب الساعات / الأيام الكاملة)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label id="durationLabel" for="durationInput">عدد الأيام الصباحية</label>
+            <input
+              type="number"
+              id="durationInput"
+              class="ltr-input"
+              min="1"
+              step="1"
+              value="1"
+              required
+            />
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-top: 12px;">
+          <div class="field">
             <label for="rentalCustomerInput">اسم المستأجر / الهاتف</label>
             <input
               type="text"
               id="rentalCustomerInput"
-              placeholder="مثال: أحمد - 77xxxxxxx"
+              placeholder="مثال: سالم - 77xxxxxxx"
               required
             />
           </div>
           <div class="field">
-            <label for="rentalAmountInput">المبلغ / العربون</label>
+            <label for="unitPriceInput">سعر الوحدة (لليوم / للفترة)</label>
+            <input
+              type="number"
+              id="unitPriceInput"
+              class="ltr-input"
+              min="0"
+              step="any"
+              value="0"
+            />
+          </div>
+          <div class="field">
+            <label for="rentalAmountInput">الإجمالي / العربون</label>
             <input
               type="number"
               id="rentalAmountInput"
@@ -444,6 +622,11 @@
             />
           </div>
         </div>
+
+        <div id="calcPreviewBox" class="calc-preview">
+          نظام الحساب: <strong>صباحية</strong> | المدة: <strong>1</strong> يوم | الإجمالي المحسوب: <strong>0</strong>
+        </div>
+
         <div class="actions">
           <button id="createRentalBtn" type="submit" class="btn-primary">
             تسجيل التأجير وتحديث المخزن
@@ -452,7 +635,7 @@
       </form>
     </div>
 
-    <!-- جدول العمليات (تقفيل التأجير) -->
+    <!-- جدول العمليات (تقفيل + عرض/طباعة الفاتورة) -->
     <div class="card">
       <div class="card-title">
         <span>عمليات التأجير والتقفيل</span>
@@ -465,6 +648,7 @@
               <th>#</th>
               <th>المعدة / الصنف</th>
               <th>الكمية</th>
+              <th>النظام / المدة</th>
               <th>العميل</th>
               <th>المبلغ</th>
               <th>الحالة</th>
@@ -473,7 +657,7 @@
           </thead>
           <tbody id="rentalsTableBody">
             <tr>
-              <td colspan="7" style="text-align: center; color: var(--muted);">
+              <td colspan="8" style="text-align: center; color: var(--muted);">
                 لا توجد عمليات تأجير معروضة حالياً.
               </td>
             </tr>
@@ -487,7 +671,7 @@
       <div class="card-title">
         <span>المخزن الحالي</span>
         <button id="syncInventoryBtn" type="button" class="btn-ghost">
-          مزامنة المخزن يدوياً (PUT)
+          مزامنة المخزن يدوياً (PUT items)
         </button>
       </div>
       <div class="table-wrap">
@@ -513,6 +697,76 @@
     </div>
   </div>
 
+  <!-- نافذة تسجيل اسم العامل للوردية -->
+  <div id="shiftModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="font-size: 1.05rem; margin-bottom: 8px;">فتح وردية جديدة</h3>
+      <p id="shiftModalInfo" style="font-size: 0.86rem; color: var(--muted); margin-bottom: 12px;">
+        الفترة الحالية: --
+      </p>
+      <form id="shiftModalForm">
+        <div class="field">
+          <label for="modalWorkerNameInput">اسم العامل</label>
+          <input
+            type="text"
+            id="modalWorkerNameInput"
+            placeholder="أدخل اسم العامل"
+            required
+          />
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="modalOpeningCashInput">العهدة النقدية الافتتاحية</label>
+          <input
+            type="number"
+            id="modalOpeningCashInput"
+            class="ltr-input"
+            min="0"
+            step="any"
+            value="0"
+          />
+        </div>
+        <div class="actions" style="margin-top: 16px;">
+          <button type="submit" class="btn-success">تأكيد وفتح الوردية</button>
+          <button type="button" id="cancelShiftModalBtn" class="btn-ghost">إلغاء</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- شاشة القفل عند HTTP 403 أو locked: true -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <h2>تم إيقاف أو قفل الوصول للنظام</h2>
+      <p id="lockReasonText" style="font-size: 0.92rem; color: var(--muted); margin-bottom: 16px;">
+        الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).
+      </p>
+      <div class="actions" style="justify-content: center;">
+        <button type="button" id="retryBootstrapFromLockBtn" class="btn-primary">
+          إعادة التحقق من السيرفر
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الفاتورة والطباعة -->
+  <div id="invoiceBackdrop" class="invoice-backdrop">
+    <div class="invoice-box" id="invoicePrintableArea">
+      <div class="invoice-header">
+        <h3 id="invShopName">اسم المحل</h3>
+        <div id="invShopSub" style="font-size: 0.82rem; color: #4b5563;">فاتورة تأجير معدات</div>
+      </div>
+      <div id="invBody"></div>
+      <div class="invoice-actions">
+        <button type="button" class="btn-primary" style="flex: 1;" onclick="window.print()">
+          طباعة الفاتورة
+        </button>
+        <button type="button" class="btn-ghost" style="flex: 1; color: #111827; border-color: #d1d5db;" onclick="closeInvoiceModal()">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="toast"></div>
 
   <script>
@@ -522,7 +776,7 @@
       apiUrl: "mustajer_worker_api_url",
       shopId: "mustajer_worker_shop_id",
       deviceId: "mustajer_worker_device_id",
-      shift: "mustajer_worker_shift_v1"
+      shift: "mustajer_worker_shift_v2"
     };
 
     const apiUrlInput = document.getElementById("apiUrlInput");
@@ -533,33 +787,56 @@
 
     const shopHeading = document.getElementById("shopHeading");
     const shopSubtitle = document.getElementById("shopSubtitle");
+    const shiftPeriodBadge = document.getElementById("shiftPeriodBadge");
     const shiftBadge = document.getElementById("shiftBadge");
     const connBadge = document.getElementById("connBadge");
-    const permissionsBox = document.getElementById("permissionsBox");
+    const rulesBox = document.getElementById("rulesBox");
 
     const shiftDetailsBox = document.getElementById("shiftDetailsBox");
-    const openingCashInput = document.getElementById("openingCashInput");
-    const workerNameInput = document.getElementById("workerNameInput");
-    const openShiftBtn = document.getElementById("openShiftBtn");
+    const openShiftModalBtn = document.getElementById("openShiftModalBtn");
     const closeShiftBtn = document.getElementById("closeShiftBtn");
+
+    const shiftModal = document.getElementById("shiftModal");
+    const shiftModalInfo = document.getElementById("shiftModalInfo");
+    const shiftModalForm = document.getElementById("shiftModalForm");
+    const modalWorkerNameInput = document.getElementById("modalWorkerNameInput");
+    const modalOpeningCashInput = document.getElementById("modalOpeningCashInput");
+    const cancelShiftModalBtn = document.getElementById("cancelShiftModalBtn");
+
+    const lockScreen = document.getElementById("lockScreen");
+    const lockReasonText = document.getElementById("lockReasonText");
+    const retryBootstrapFromLockBtn = document.getElementById("retryBootstrapFromLockBtn");
 
     const createRentalForm = document.getElementById("createRentalForm");
     const createRentalBtn = document.getElementById("createRentalBtn");
     const rentalItemSelect = document.getElementById("rentalItemSelect");
     const rentalQtyInput = document.getElementById("rentalQtyInput");
+    const billingModeSelect = document.getElementById("billingModeSelect");
+    const durationLabel = document.getElementById("durationLabel");
+    const durationInput = document.getElementById("durationInput");
     const rentalCustomerInput = document.getElementById("rentalCustomerInput");
+    const unitPriceInput = document.getElementById("unitPriceInput");
     const rentalAmountInput = document.getElementById("rentalAmountInput");
+    const calcPreviewBox = document.getElementById("calcPreviewBox");
 
     const rentalsTableBody = document.getElementById("rentalsTableBody");
     const rentalsCountBadge = document.getElementById("rentalsCountBadge");
     const inventoryTableBody = document.getElementById("inventoryTableBody");
     const syncInventoryBtn = document.getElementById("syncInventoryBtn");
+
+    const invoiceBackdrop = document.getElementById("invoiceBackdrop");
+    const invShopName = document.getElementById("invShopName");
+    const invShopSub = document.getElementById("invShopSub");
+    const invBody = document.getElementById("invBody");
     const toastEl = document.getElementById("toast");
 
     let toastTimer = null;
+    let isLocked = false;
+    let amountManuallyEdited = false;
+
     let state = {
-      shop: null,
-      permissions: {},
+      branding: {},
+      rules: {},
       inventory: [],
       rentals: [],
       shift: null
@@ -597,6 +874,24 @@
       return `DEV-${rand}-${Date.now().toString(36).toUpperCase()}`;
     }
 
+    // 4. شاشة القفل (HTTP 403 أو locked: true)
+    function triggerLockScreen(reason) {
+      isLocked = true;
+      lockReasonText.textContent =
+        reason || "الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).";
+      lockScreen.classList.add("active");
+      setConnStatus("مقفل (403)", "err");
+    }
+
+    function clearLockScreen() {
+      isLocked = false;
+      lockScreen.classList.remove("active");
+    }
+
+    retryBootstrapFromLockBtn.addEventListener("click", () => {
+      loadBootstrap();
+    });
+
     function getConfig() {
       const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
       const shopId = (shopIdInput.value || "").trim();
@@ -613,7 +908,6 @@
       return { apiUrl, shopId, deviceId };
     }
 
-    // طلب موحد يمرر x-device-id عند توفره
     async function shopFetch(endpoint, options = {}) {
       const { apiUrl, deviceId } = getConfig();
       const url = `${apiUrl}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
@@ -628,7 +922,7 @@
       try {
         res = await fetch(url, { ...options, headers });
       } catch {
-        throw new Error("تعذر الاتصال بالسيرفر. تأكد من الرابط أو إعدادات CORS.");
+        throw new Error("تعذر الاتصال بالسيرفر. تحقق من الرابط أو إعدادات CORS.");
       }
 
       const contentType = res.headers.get("content-type") || "";
@@ -644,6 +938,15 @@
         }
       }
 
+      const isLockedPayload = Boolean(data && typeof data === "object" && data.locked === true);
+      if (res.status === 403 || isLockedPayload) {
+        const lockMsg =
+          (data && typeof data === "object" && (data.message || data.error)) ||
+          "تم قفل الوصول للنظام من السيرفر (HTTP 403).";
+        triggerLockScreen(lockMsg);
+        throw new Error(lockMsg);
+      }
+
       if (!res.ok) {
         const errMsg =
           (data && typeof data === "object" && (data.message || data.error)) ||
@@ -652,10 +955,35 @@
         throw new Error(errMsg);
       }
 
+      if (isLocked) {
+        clearLockScreen();
+      }
+
       return data;
     }
 
-    // 3. إدارة الوردية محلياً في localStorage
+    // 5. شرط الوردية: الصباحية (12:00 ص إلى 12:00 م) والمسائية (12:00 م إلى 12:00 ص)
+    function getShiftWindowInfo(dateObj = new Date()) {
+      const hours = dateObj.getHours();
+      // من 00:00 (12 ص) إلى 11:59 (قبل 12 م) => صباحية
+      // من 12:00 (12 م) إلى 23:59 (قبل 12 ص) => مسائية
+      if (hours < 12) {
+        return {
+          code: "morning",
+          label: "الوردية الصباحية (12:00 ص – 12:00 م)"
+        };
+      }
+      return {
+        code: "evening",
+        label: "الوردية المسائية (12:00 م – 12:00 ص)"
+      };
+    }
+
+    function updateShiftPeriodBadge() {
+      const win = getShiftWindowInfo(new Date());
+      shiftPeriodBadge.textContent = `الفترة الحالية: ${win.label}`;
+    }
+
     function loadShiftFromStorage() {
       try {
         const raw = localStorage.getItem(STORAGE.shift);
@@ -676,12 +1004,636 @@
     }
 
     function renderShiftUI() {
+      updateShiftPeriodBadge();
       const s = state.shift;
       if (s && s.status === "open") {
-        shiftBadge.textContent = "الوردية: مفتوحة";
+        shiftBadge.textContent = `الوردية: مفتوحة (${s.workerName || "عامل"})`;
         shiftBadge.className = "badge ok";
-        openShiftBtn.disabled = true;
+        openShiftModalBtn.disabled = true;
         closeShiftBtn.disabled = false;
 
         const openedAtStr = new Date(s.openedAt).toLocaleString("en-GB");
-        shiftDetailsBox.inner
+        shiftDetailsBox.innerHTML = `
+          <strong>العامل:</strong> ${escapeHtml(s.workerName || "غير محدد")} |
+          <strong>فترة الوردية:</strong> ${escapeHtml(s.periodLabel || "")} |
+          <strong>العهدة الافتتاحية:</strong> <span class="ltr-input">${escapeHtml(s.openingCash)}</span> |
+          <strong>بدأت:</strong> <span class="ltr-input">${escapeHtml(openedAtStr)}</span>
+        `;
+      } else {
+        shiftBadge.textContent = "الوردية: مغلقة";
+        shiftBadge.className = "badge warn";
+        openShiftModalBtn.disabled = false;
+        closeShiftBtn.disabled = true;
+
+        if (s && s.status === "closed") {
+          const closedAtStr = new Date(s.closedAt).toLocaleString("en-GB");
+          shiftDetailsBox.innerHTML = `
+            آخر وردية للعامل <strong>${escapeHtml(s.workerName || "-")}</strong> (${escapeHtml(
+              s.periodLabel || ""
+            )}) أُغلقت في <span class="ltr-input">${escapeHtml(closedAtStr)}</span>. اضغط "فتح وردية" لتسجيل اسم العامل وبدء وردية جديدة.
+          `;
+        } else {
+          shiftDetailsBox.textContent =
+            "لا توجد وردية مفتوحة حالياً. اضغط \"فتح وردية\" لتسجيل اسم العامل والبدء.";
+        }
+      }
+    }
+
+    openShiftModalBtn.addEventListener("click", () => {
+      const win = getShiftWindowInfo(new Date());
+      shiftModalInfo.textContent = `شرط الوردية الحالي: ${win.label}`;
+      modalWorkerNameInput.value = (state.shift && state.shift.workerName) || "";
+      modalOpeningCashInput.value = "0";
+      shiftModal.classList.add("show");
+      modalWorkerNameInput.focus();
+    });
+
+    cancelShiftModalBtn.addEventListener("click", () => {
+      shiftModal.classList.remove("show");
+    });
+
+    shiftModalForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const workerName = modalWorkerNameInput.value.trim();
+      if (!workerName) {
+        showToast("يرجى إدخال اسم العامل لفتح الوردية.", true);
+        return;
+      }
+
+      const openingCash = Number(modalOpeningCashInput.value || 0);
+      const now = new Date();
+      const win = getShiftWindowInfo(now);
+
+      state.shift = {
+        shiftId: `SHF-${now.getTime().toString(36).toUpperCase()}`,
+        shopId: (shopIdInput.value || "").trim() || null,
+        workerName,
+        periodCode: win.code,
+        periodLabel: win.label,
+        openingCash: Number.isFinite(openingCash) ? openingCash : 0,
+        status: "open",
+        openedAt: now.toISOString(),
+        closedAt: null
+      };
+
+      saveShiftToStorage();
+      shiftModal.classList.remove("show");
+      showToast(`تم فتح ${win.label} للعامل (${workerName})`);
+    });
+
+    closeShiftBtn.addEventListener("click", () => {
+      if (!state.shift || state.shift.status !== "open") return;
+      if (!confirm("هل تريد إغلاق الوردية الحالية؟")) return;
+
+      state.shift.status = "closed";
+      state.shift.closedAt = new Date().toISOString();
+      saveShiftToStorage();
+      showToast("تم إغلاق الوردية وحفظ حالتها محلياً");
+    });
+
+    // 5. نظام حساب الأيام (صباحية / 24 ساعة)
+    function updateBillingCalculation() {
+      const mode = billingModeSelect.value; // "morning" أو "24h"
+      const qty = Math.max(1, Number.parseInt(rentalQtyInput.value, 10) || 1);
+      const duration = Math.max(1, Number.parseInt(durationInput.value, 10) || 1);
+      const unitPrice = Math.max(0, Number(unitPriceInput.value) || 0);
+
+      if (mode === "24h") {
+        durationLabel.textContent = "عدد الأيام بنظام 24 ساعة";
+      } else {
+        durationLabel.textContent = "عدد الأيام الصباحية";
+      }
+
+      const calculatedTotal = qty * duration * unitPrice;
+      if (!amountManuallyEdited) {
+        rentalAmountInput.value = String(calculatedTotal);
+      }
+
+      const currentTotal = Number(rentalAmountInput.value || calculatedTotal);
+      const modeText = mode === "24h" ? "24 ساعة" : "صباحية";
+      const unitText = mode === "24h" ? "يوم (24 ساعة)" : "يوم صباحي";
+
+      calcPreviewBox.innerHTML = `
+        نظام الحساب: <strong>${escapeHtml(modeText)}</strong> |
+        المدة: <strong>${duration}</strong> ${escapeHtml(unitText)} |
+        الكمية: <strong>${qty}</strong> |
+        الإجمالي: <strong>${escapeHtml(String(currentTotal))}</strong>
+      `;
+    }
+
+    billingModeSelect.addEventListener("change", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    rentalQtyInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    durationInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    unitPriceInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    rentalAmountInput.addEventListener("input", () => {
+      amountManuallyEdited = true;
+      updateBillingCalculation();
+    });
+
+    // تطبيع بيانات Bootstrap
+    function normalizeInventoryItem(item, idx) {
+      const id = item.id ?? item.itemId ?? item.code ?? `ITEM-${idx + 1}`;
+      const name = item.name ?? item.itemName ?? item.title ?? `معدة ${idx + 1}`;
+      const available = Number(
+        item.available ?? item.availableQty ?? item.qty ?? item.quantity ?? item.stock ?? 0
+      );
+      const total = Number(
+        item.total ??
+          item.totalQty ??
+          item.maxQty ??
+          Math.max(available, Number(item.quantity ?? available))
+      );
+      const dailyPrice = Number(item.dailyPrice ?? item.price ?? item.rate ?? 0);
+
+      return {
+        ...item,
+        id,
+        name,
+        available: Number.isFinite(available) ? available : 0,
+        total: Number.isFinite(total) ? total : Math.max(0, available),
+        dailyPrice: Number.isFinite(dailyPrice) ? dailyPrice : 0
+      };
+    }
+
+    function normalizeRentalItem(r, idx) {
+      const base = r && typeof r === "object" && r.rental ? r.rental : r;
+      const id = base.id ?? base.rentalId ?? base._id ?? `RNT-${idx + 1}`;
+      const itemId = base.itemId ?? base.equipmentId ?? base.item_id ?? "";
+      const itemName = base.itemName ?? base.equipmentName ?? base.item ?? base.name ?? "معدة";
+      const qty = Number(base.qty ?? base.quantity ?? 1);
+      const billingMode = base.billingMode === "24h" ? "24h" : "morning";
+      const duration = Number(base.duration ?? base.days ?? 1);
+      const customer = base.customer ?? base.customerName ?? base.renter ?? "-";
+      const amount = Number(base.amount ?? base.total ?? base.deposit ?? 0);
+      const statusRaw = String(base.status ?? base.state ?? "open").toLowerCase();
+      const isClosed =
+        base.closed === true ||
+        ["closed", "returned", "completed", "done"].includes(statusRaw);
+
+      return {
+        ...base,
+        id,
+        itemId,
+        itemName,
+        qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+        billingMode,
+        duration: Number.isFinite(duration) && duration > 0 ? duration : 1,
+        customer,
+        amount: Number.isFinite(amount) ? amount : 0,
+        status: isClosed ? "closed" : "open",
+        createdAt: base.createdAt || new Date().toISOString()
+      };
+    }
+
+    function renderBrandingAndRules() {
+      const branding = state.branding || {};
+      const rules = state.rules || {};
+
+      const shopName = branding.shopName ?? branding.name ?? branding.title ?? "المحل";
+      const subtitleParts = [
+        `معرف المحل: ${shopIdInput.value.trim() || "-"}`,
+        `الجهاز: ${deviceIdInput.value.trim() || "-"}`
+      ];
+      if (branding.phone) subtitleParts.push(`هاتف: ${branding.phone}`);
+      if (branding.address) subtitleParts.push(`العنوان: ${branding.address}`);
+
+      shopHeading.textContent = shopName;
+      shopSubtitle.textContent = subtitleParts.join(" | ");
+
+      const ruleEntries = Object.entries(rules);
+      if (!ruleEntries.length) {
+        rulesBox.innerHTML =
+          `<strong>القواعد والتهيئة:</strong> لا توجد قواعد إضافية محددة من السيرفر حالياً.`;
+      } else {
+        const summary = ruleEntries
+          .map(([k, v]) => `${escapeHtml(k)}: <strong>${escapeHtml(String(v))}</strong>`)
+          .join(" • ");
+        rulesBox.innerHTML = `<strong>القواعد والتهيئة:</strong> ${summary}`;
+      }
+    }
+
+    function renderInventory() {
+      if (!state.inventory.length) {
+        inventoryTableBody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--muted);">
+              لا توجد أصناف في المخزن حالياً.
+            </td>
+          </tr>
+        `;
+        rentalItemSelect.innerHTML = `<option value="">لا توجد معدات متاحة</option>`;
+        return;
+      }
+
+      inventoryTableBody.innerHTML = state.inventory
+        .map((item, idx) => {
+          const isLow = item.available <= 0;
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(item.name)}</strong></td>
+              <td class="ltr-input">${item.available}</td>
+              <td class="ltr-input">${item.total}</td>
+              <td>
+                <span class="pill ${isLow ? "pill-low" : "pill-ok"}">
+                  ${isLow ? "نفد / غير متوفر" : "متوفر"}
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      rentalItemSelect.innerHTML = state.inventory
+        .map((item) => {
+          const disabledAttr = item.available <= 0 ? "disabled" : "";
+          const suffix = item.available <= 0 ? " (غير متوفر)" : ` (متوفر: ${item.available})`;
+          return `<option value="${escapeHtml(String(item.id))}" ${disabledAttr}>${escapeHtml(
+            item.name + suffix
+          )}</option>`;
+        })
+        .join("");
+
+      const selectedItem = state.inventory.find(
+        (x) => String(x.id) === String(rentalItemSelect.value)
+      );
+      if (selectedItem && selectedItem.dailyPrice > 0 && !amountManuallyEdited) {
+        unitPriceInput.value = String(selectedItem.dailyPrice);
+      }
+      updateBillingCalculation();
+    }
+
+    rentalItemSelect.addEventListener("change", () => {
+      const selectedItem = state.inventory.find(
+        (x) => String(x.id) === String(rentalItemSelect.value)
+      );
+      if (selectedItem && selectedItem.dailyPrice > 0) {
+        unitPriceInput.value = String(selectedItem.dailyPrice);
+        amountManuallyEdited = false;
+      }
+      updateBillingCalculation();
+    });
+
+    function renderRentals() {
+      rentalsCountBadge.textContent = `${state.rentals.length} عملية`;
+
+      if (!state.rentals.length) {
+        rentalsTableBody.innerHTML = `
+          <tr>
+            <td colspan="8" style="text-align: center; color: var(--muted);">
+              لا توجد عمليات تأجير مسجلة حالياً.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      rentalsTableBody.innerHTML = state.rentals
+        .map((r, idx) => {
+          const isClosed = r.status === "closed";
+          const modeLabel = r.billingMode === "24h" ? "24 ساعة" : "صباحية";
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(r.itemName)}</strong></td>
+              <td class="ltr-input">${r.qty}</td>
+              <td>${escapeHtml(modeLabel)} (${r.duration} ي)</td>
+              <td>${escapeHtml(r.customer)}</td>
+              <td class="ltr-input">${r.amount}</td>
+              <td>
+                <span class="pill ${isClosed ? "pill-closed" : "pill-open"}">
+                  ${isClosed ? "مقفلة" : "جارية"}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="btn-ghost"
+                    onclick="openInvoiceModal('${encodeURIComponent(String(r.id))}')"
+                  >
+                    عرض / طباعة الفاتورة
+                  </button>
+                  ${
+                    isClosed
+                      ? ""
+                      : `<button
+                          type="button"
+                          class="btn-success"
+                          onclick="handleCloseRental('${encodeURIComponent(String(r.id))}')"
+                        >
+                          تقفيل
+                        </button>`
+                  }
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // 3. قراءة Bootstrap: { branding, rules, inventory, rentals }
+    async function loadBootstrap() {
+      try {
+        bootstrapBtn.disabled = true;
+        setConnStatus("جاري الجلب...", "neutral");
+        const { shopId, deviceId } = getConfig();
+
+        const query = `?deviceId=${encodeURIComponent(deviceId)}`;
+        const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
+          method: "GET"
+        });
+
+        if (data && data.locked === true) {
+          triggerLockScreen(data.message || "النظام مقفل من السيرفر.");
+          return;
+        }
+
+        clearLockScreen();
+
+        state.branding = (data && data.branding) || {};
+        state.rules = (data && data.rules) || {};
+
+        const rawInv = Array.isArray(data && data.inventory) ? data.inventory : [];
+        state.inventory = rawInv.map(normalizeInventoryItem);
+
+        const rawRentals = Array.isArray(data && data.rentals) ? data.rentals : [];
+        state.rentals = rawRentals.map(normalizeRentalItem);
+
+        renderBrandingAndRules();
+        renderInventory();
+        renderRentals();
+        setConnStatus("متصل", "ok");
+        showToast("تم تحميل بيانات المحل بنجاح");
+      } catch (err) {
+        if (!isLocked) {
+          setConnStatus("خطأ اتصال", "err");
+        }
+        showToast(err.message || "تعذر جلب بيانات Bootstrap", true);
+      } finally {
+        bootstrapBtn.disabled = false;
+      }
+    }
+
+    // 1. مسار حفظ المخزن: PUT /api/shop/:shopId/inventory مع { items: [...] }
+    async function saveInventoryToServer() {
+      const { shopId, deviceId } = getConfig();
+      const payload = {
+        deviceId,
+        items: state.inventory
+      };
+
+      const res = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
+        method: "PUT",
+        body: JSON.stringify(payload)
+      });
+
+      const updatedItems = Array.isArray(res && res.items)
+        ? res.items
+        : Array.isArray(res && res.inventory)
+        ? res.inventory
+        : null;
+
+      if (updatedItems) {
+        state.inventory = updatedItems.map(normalizeInventoryItem);
+        renderInventory();
+      }
+    }
+
+    // 2. مسار تسجيل التأجير: POST /api/shop/:shopId/rentals مع { rental: { id, itemId, qty, ... } }
+    createRentalForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      if (isLocked) {
+        triggerLockScreen();
+        return;
+      }
+
+      if (!state.shift || state.shift.status !== "open") {
+        showToast("يرجى فتح الوردية وتسجيل اسم العامل أولاً.", true);
+        return;
+      }
+
+      const selectedId = rentalItemSelect.value;
+      const qty = Number.parseInt(rentalQtyInput.value, 10);
+      const billingMode = billingModeSelect.value === "24h" ? "24h" : "morning";
+      const duration = Math.max(1, Number.parseInt(durationInput.value, 10) || 1);
+      const customer = (rentalCustomerInput.value || "").trim();
+      const unitPrice = Math.max(0, Number(unitPriceInput.value) || 0);
+      const amount = Math.max(0, Number(rentalAmountInput.value) || 0);
+
+      const item = state.inventory.find((x) => String(x.id) === String(selectedId));
+      if (!item) {
+        showToast("يرجى اختيار معدة صحيحة من المخزن.", true);
+        return;
+      }
+      if (!Number.isFinite(qty) || qty < 1) {
+        showToast("يرجى إدخال كمية صحيحة (1 فأكثر).", true);
+        return;
+      }
+      if (qty > item.available) {
+        showToast(`الكمية المطلوبة (${qty}) تتجاوز المتوفر (${item.available}).`, true);
+        return;
+      }
+
+      try {
+        createRentalBtn.disabled = true;
+        const { shopId, deviceId } = getConfig();
+
+        const rentalObj = {
+          id: `RNT-${Date.now().toString(36).toUpperCase()}`,
+          itemId: item.id,
+          itemName: item.name,
+          qty,
+          billingMode,
+          duration,
+          unitPrice,
+          amount,
+          customer,
+          status: "open",
+          action: "create",
+          workerName: state.shift.workerName,
+          shiftId: state.shift.shiftId,
+          deviceId,
+          createdAt: new Date().toISOString()
+        };
+
+        const res = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/rentals`, {
+          method: "POST",
+          body: JSON.stringify({ rental: rentalObj })
+        });
+
+        const savedRental = normalizeRentalItem(res || rentalObj, state.rentals.length);
+        state.rentals.unshift(savedRental);
+
+        item.available = Math.max(0, item.available - qty);
+        renderInventory();
+        renderRentals();
+
+        await saveInventoryToServer();
+
+        createRentalForm.reset();
+        rentalQtyInput.value = "1";
+        durationInput.value = "1";
+        unitPriceInput.value = "0";
+        rentalAmountInput.value = "0";
+        amountManuallyEdited = false;
+        renderInventory();
+
+        showToast("تم تسجيل التأجير وحفظ المخزن بنجاح");
+      } catch (err) {
+        showToast(err.message || "تعذر تسجيل عملية التأجير", true);
+      } finally {
+        createRentalBtn.disabled = false;
+      }
+    });
+
+    // تقفيل عملية التأجير عبر POST /api/shop/:shopId/rentals مع { rental: { ... } } وتحديث المخزن
+    async function handleCloseRental(encodedRentalId) {
+      if (isLocked) {
+        triggerLockScreen();
+        return;
+      }
+
+      const rentalId = decodeURIComponent(encodedRentalId);
+      const rental = state.rentals.find((r) => String(r.id) === String(rentalId));
+      if (!rental || rental.status === "closed") return;
+
+      if (!state.shift || state.shift.status !== "open") {
+        showToast("يرجى فتح الوردية أولاً لتقفيل العملية.", true);
+        return;
+      }
+
+      if (!confirm(`تأكيد تقفيل عملية التأجير الخاصة بـ (${rental.itemName})؟`)) return;
+
+      try {
+        const { shopId, deviceId } = getConfig();
+
+        const closedRentalObj = {
+          ...rental,
+          status: "closed",
+          action: "close",
+          closedAt: new Date().toISOString(),
+          closedBy: state.shift.workerName,
+          shiftId: state.shift.shiftId,
+          deviceId
+        };
+
+        await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/rentals`, {
+          method: "POST",
+          body: JSON.stringify({ rental: closedRentalObj })
+        });
+
+        rental.status = "closed";
+
+        const targetItem = state.inventory.find(
+          (x) => String(x.id) === String(rental.itemId) || x.name === rental.itemName
+        );
+        if (targetItem) {
+          const nextAvail = targetItem.available + rental.qty;
+          targetItem.available =
+            targetItem.total > 0 ? Math.min(targetItem.total, nextAvail) : nextAvail;
+        }
+
+        renderRentals();
+        renderInventory();
+        await saveInventoryToServer();
+
+        showToast("تم تقفيل العملية وإعادة الكمية للمخزن");
+      } catch (err) {
+        showToast(err.message || "تعذر تقفيل العملية", true);
+      }
+    }
+
+    // 5. عرض وطباعة الفاتورة
+    function openInvoiceModal(encodedRentalId) {
+      const rentalId = decodeURIComponent(encodedRentalId);
+      const r = state.rentals.find((x) => String(x.id) === String(rentalId));
+      if (!r) return;
+
+      const shopName = (state.branding && (state.branding.shopName || state.branding.name)) || "المحل";
+      const modeLabel = r.billingMode === "24h" ? "24 ساعة" : "صباحية";
+      const statusLabel = r.status === "closed" ? "مقفلة" : "جارية";
+      const dateStr = new Date(r.createdAt || Date.now()).toLocaleString("en-GB");
+
+      invShopName.textContent = shopName;
+      invShopSub.textContent = `رقم الفاتورة: ${r.id} | التاريخ: ${dateStr}`;
+
+      invBody.innerHTML = `
+        <div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(r.itemName)}</strong></div>
+        <div class="invoice-row"><span>العميل</span><strong>${escapeHtml(r.customer)}</strong></div>
+        <div class="invoice-row"><span>الكمية</span><strong>${r.qty}</strong></div>
+        <div class="invoice-row"><span>نظام الحساب</span><strong>${escapeHtml(modeLabel)}</strong></div>
+        <div class="invoice-row"><span>المدة</span><strong>${r.duration} يوم</strong></div>
+        <div class="invoice-row"><span>العامل</span><strong>${escapeHtml(r.workerName || (state.shift && state.shift.workerName) || "-")}</strong></div>
+        <div class="invoice-row"><span>حالة العملية</span><strong>${escapeHtml(statusLabel)}</strong></div>
+        <div class="invoice-total"><span>الإجمالي</span><span>${escapeHtml(String(r.amount))}</span></div>
+      `;
+
+      invoiceBackdrop.classList.add("show");
+    }
+
+    function closeInvoiceModal() {
+      invoiceBackdrop.classList.remove("show");
+    }
+
+    window.handleCloseRental = handleCloseRental;
+    window.openInvoiceModal = openInvoiceModal;
+    window.closeInvoiceModal = closeInvoiceModal;
+
+    syncInventoryBtn.addEventListener("click", async () => {
+      try {
+        syncInventoryBtn.disabled = true;
+        await saveInventoryToServer();
+        showToast("تمت مزامنة المخزن مع السيرفر بنجاح");
+      } catch (err) {
+        showToast(err.message || "تعذر مزامنة المخزن", true);
+      } finally {
+        syncInventoryBtn.disabled = false;
+      }
+    });
+
+    regenDeviceBtn.addEventListener("click", () => {
+      deviceIdInput.value = generateDeviceId();
+      localStorage.setItem(STORAGE.deviceId, deviceIdInput.value);
+      renderBrandingAndRules();
+      showToast("تم توليد معرف جهاز جديد");
+    });
+
+    bootstrapBtn.addEventListener("click", loadBootstrap);
+
+    (function init() {
+      apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
+      shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
+
+      const savedDev = localStorage.getItem(STORAGE.deviceId);
+      if (savedDev) {
+        deviceIdInput.value = savedDev;
+      } else {
+        const generated = generateDeviceId();
+        deviceIdInput.value = generated;
+        localStorage.setItem(STORAGE.deviceId, generated);
+      }
+
+      loadShiftFromStorage();
+      renderBrandingAndRules();
+      renderInventory();
+      renderRentals();
+      updateBillingCalculation();
+    })();
+  </script>
+</body>
+</html>
