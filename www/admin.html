@@ -2,31 +2,21 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>مُستأجر - الإدارة الأساسية (متصل بالسيرفر)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة المحلات - نظام تأجير المعدات</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --input-bg: #0b1220;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --border: #334155;
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --secondary: #334155;
-      --secondary-hover: #475569;
-      --success: #16a34a;
-      --success-hover: #15803d;
-      --success-soft: rgba(22, 163, 74, 0.16);
-      --danger: #dc2626;
-      --danger-hover: #b91c1c;
-      --danger-soft: rgba(220, 38, 38, 0.16);
-      --warning: #d97706;
-      --warning-soft: rgba(217, 119, 6, 0.16);
-      --radius: 16px;
-      --radius-sm: 12px;
-      --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      --bg: #0f1117;
+      --card: #181b24;
+      --card-2: #202430;
+      --border: #2c3142;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
     }
 
     * {
@@ -39,703 +29,617 @@
     body {
       background: var(--bg);
       color: var(--text);
-      min-height: 100vh;
-      padding: 20px 16px 52px;
-      line-height: 1.6;
+      padding: 16px;
+      line-height: 1.5;
     }
 
-    .num-en {
-      font-variant-numeric: tabular-nums;
-      unicode-bidi: isolate;
-      direction: ltr;
-      display: inline-block;
-    }
-
-    .wrapper {
-      max-width: 920px;
+    .container {
+      max-width: 1100px;
       margin: 0 auto;
+      display: grid;
+      gap: 16px;
     }
 
-    .top-bar {
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 16px 18px;
-      margin-bottom: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      flex-wrap: wrap;
-      box-shadow: var(--shadow);
+      padding: 16px;
+      border-radius: 12px;
     }
 
-    .top-title {
-      font-size: 1.15rem;
-      font-weight: 800;
-    }
-
-    .top-sub {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-
-    .status-pill {
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
+    .header h1 {
+      font-size: 1.25rem;
       font-weight: 700;
     }
 
-    .pill-ok {
-      background: var(--success-soft);
-      color: #86efac;
-      border: 1px solid var(--success);
+    .status-badge {
+      font-size: 0.85rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
     }
 
-    .pill-err {
-      background: var(--danger-soft);
+    .status-badge.ok {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .status-badge.err {
       color: #fca5a5;
-      border: 1px solid var(--danger);
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 20px;
-      margin-bottom: 18px;
-      box-shadow: var(--shadow);
+      border-radius: 12px;
+      padding: 16px;
     }
 
     .card-title {
-      font-size: 1.05rem;
-      font-weight: 800;
-      margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      flex-wrap: wrap;
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
     }
 
     .grid-2 {
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
     }
 
     .grid-3 {
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 12px;
     }
 
     .field {
-      margin-bottom: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
 
-    .field label {
-      display: block;
+    label {
       font-size: 0.85rem;
-      font-weight: 700;
-      color: #e2e8f0;
-      margin-bottom: 6px;
+      color: var(--muted);
     }
 
-    .field input {
-      width: 100%;
-      padding: 11px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--input-bg);
+    input, select {
+      background: var(--card-2);
       color: var(--text);
-      font-size: 0.94rem;
-      outline: none;
-    }
-
-    .field input:focus {
-      border-color: var(--primary);
-    }
-
-    .duration-presets {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-bottom: 10px;
-    }
-
-    .preset-btn {
-      padding: 7px 12px;
-      border-radius: 9px;
       border: 1px solid var(--border);
-      background: var(--input-bg);
-      color: #e2e8f0;
-      font-size: 0.82rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .preset-btn.active {
-      background: var(--primary);
-      border-color: var(--primary);
-      color: #fff;
-    }
-
-    #adminLogoPreviewWrap {
-      display: none;
-      margin: 10px 0 14px;
-      padding: 12px;
-      border-radius: 12px;
-      background: var(--input-bg);
-      border: 1px dashed var(--border);
-      text-align: center;
-    }
-
-    #adminLogoPreview {
-      width: 68px;
-      height: 68px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-    }
-
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-      margin-top: 8px;
-    }
-
-    .btn {
-      padding: 10px 15px;
-      border: none;
-      border-radius: 10px;
-      font-size: 0.88rem;
-      font-weight: 700;
-      color: #fff;
-      cursor: pointer;
-      transition: background 0.15s, transform 0.1s;
-    }
-
-    .btn:active { transform: scale(0.98); }
-    .btn-primary { background: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: var(--secondary); }
-    .btn-secondary:hover { background: var(--secondary-hover); }
-    .btn-success { background: var(--success); }
-    .btn-success:hover { background: var(--success-hover); }
-    .btn-danger { background: var(--danger); }
-    .btn-danger:hover { background: var(--danger-hover); }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
-
-    .msg {
-      margin-top: 12px;
+      border-radius: 8px;
       padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 0.85rem;
+      font-size: 0.95rem;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
       font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+      color: #fff;
     }
 
-    .msg-ok {
-      background: var(--success-soft);
-      border: 1px solid var(--success);
-      color: #86efac;
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
-    .msg-err {
-      background: var(--danger-soft);
-      border: 1px solid var(--danger);
-      color: #fca5a5;
+    .btn-primary {
+      background: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #06281e;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #271802;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-ghost {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
     }
 
     .table-wrap {
       width: 100%;
       overflow-x: auto;
+      border-radius: 10px;
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      background: var(--input-bg);
     }
 
-    table.shops-table {
+    table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 680px;
+      min-width: 720px;
+      font-variant-numeric: tabular-nums;
     }
 
-    table.shops-table th,
-    table.shops-table td {
+    th, td {
       padding: 11px 12px;
       text-align: right;
       border-bottom: 1px solid var(--border);
-      font-size: 0.84rem;
+      font-size: 0.9rem;
     }
 
-    table.shops-table th {
-      background: rgba(15, 23, 42, 0.85);
-      color: #cbd5e1;
+    th {
+      background: var(--card-2);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
       font-weight: 700;
     }
 
-    table.shops-table tr:last-child td { border-bottom: none; }
+    .pill-active {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+    }
 
-    .actions-cell {
+    .pill-inactive {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+    }
+
+    .row-actions {
       display: flex;
-      gap: 6px;
       flex-wrap: wrap;
+      gap: 6px;
     }
 
-    .empty-box {
-      text-align: center;
-      padding: 24px 14px;
-      color: var(--muted);
-      font-size: 0.88rem;
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      right: 18px;
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+      z-index: 999;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
     }
 
-    @media (max-width: 720px) {
-      .grid-2,
-      .grid-3 {
-        grid-template-columns: 1fr;
-      }
+    .toast.show {
+      display: block;
     }
   </style>
 </head>
 <body>
-  <div class="wrapper">
-    <div class="top-bar">
-      <div>
-        <div class="top-title">لوحة الإدارة الأساسية (Master Admin)</div>
-        <div class="top-sub">إدارة اشتراكات المحلات وربط الأجهزة وبيانات المحل عبر السيرفر (SQLite)</div>
-      </div>
-      <span id="serverConnBadge" class="status-pill pill-err">غير متصل</span>
+  <div class="container">
+    <!-- الشريط العلوي -->
+    <div class="header">
+      <h1>لوحة الإدارة - المحلات والأجهزة</h1>
+      <div id="connectionStatus" class="status-badge">غير متصل</div>
     </div>
 
-    <!-- 1. إعدادات الاتصال بالسيرفر -->
-    <section class="card">
-      <div class="card-title">إعدادات الاتصال بالسيرفر</div>
+    <!-- 1. إعدادات الاتصال ومفتاح الإدارة -->
+    <div class="card">
+      <div class="card-title">إعدادات السيرفر والمصادقة</div>
       <div class="grid-2">
         <div class="field">
-          <label for="serverUrlInput">رابط السيرفر (API Base URL) *</label>
-          <input type="text" id="serverUrlInput" class="num-en" placeholder="http://localhost:3000" />
+          <label for="apiUrlInput">رابط السيرفر (API_URL)</label>
+          <input
+            type="url"
+            id="apiUrlInput"
+            class="ltr-input"
+            placeholder="https://equipment-rental-app-4zpm.onrender.com"
+          />
         </div>
         <div class="field">
-          <label for="adminSecretInput">مفتاح الإدارة السري (ADMIN_SECRET) *</label>
-          <input type="password" id="adminSecretInput" class="num-en" placeholder="أدخل مفتاح الإدارة..." />
+          <label for="adminSecretInput">مفتاح الإدارة (ADMIN_SECRET)</label>
+          <input
+            type="password"
+            id="adminSecretInput"
+            class="ltr-input"
+            placeholder="أدخل ADMIN_SECRET"
+          />
         </div>
       </div>
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="connectServerBtn">حفظ الاتصال وجلب المحلات</button>
+      <div class="actions">
+        <button id="saveAndLoadBtn" class="btn-primary">حفظ وجلب المحلات</button>
+        <button id="toggleSecretBtn" class="btn-ghost" type="button">إظهار / إخفاء المفتاح</button>
       </div>
-      <div id="connFeedbackBox"></div>
-    </section>
+    </div>
 
-    <!-- 2. إنشاء أو تجديد اشتراك محل -->
-    <section class="card">
-      <div class="card-title">إنشاء أو تجديد اشتراك محل (المدير + العامل معاً)</div>
-
-      <form id="createShopForm">
+    <!-- 3. نموذج إضافة محل جديد -->
+    <div class="card">
+      <div class="card-title">إضافة محل جديد</div>
+      <form id="addShopForm">
         <div class="grid-3">
           <div class="field">
-            <label for="shopIdInput">معرّف المحل (اختياري للتوليد التلقائي)</label>
-            <input type="text" id="shopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
+            <label for="shopName">اسم المحل</label>
+            <input type="text" id="shopName" placeholder="مثال: حماس لتأجير المعدات" required />
           </div>
-
           <div class="field">
-            <label for="shopNameInput">اسم المحل *</label>
-            <input type="text" id="shopNameInput" placeholder="مثال: حماس لتأجير المعدات" required />
+            <label for="shopOwner">اسم المالك / المسؤول</label>
+            <input type="text" id="shopOwner" placeholder="اختياري" />
           </div>
-
           <div class="field">
-            <label for="deviceIdInput">معرّف الجهاز (Device ID)</label>
-            <input type="text" id="deviceIdInput" class="num-en" placeholder="DEV-XXXX (يُربط تلقائياً عند أول دخول)" />
+            <label for="shopPhone">رقم الهاتف</label>
+            <input type="text" id="shopPhone" class="ltr-input" placeholder="7xxxxxxxx" />
           </div>
         </div>
-
-        <div class="field">
-          <label>مدة الاشتراك (بالأشهر)</label>
-          <div class="duration-presets" id="durationPresets">
-            <button type="button" class="preset-btn active" data-months="1">شهر (1)</button>
-            <button type="button" class="preset-btn" data-months="2">شهرين (2)</button>
-            <button type="button" class="preset-btn" data-months="3">3 أشهر</button>
-            <button type="button" class="preset-btn" data-months="6">6 أشهر</button>
-            <button type="button" class="preset-btn" data-months="8">8 أشهر</button>
-            <button type="button" class="preset-btn" data-months="12">سنوي (12)</button>
-          </div>
-          <input type="number" id="monthsInput" class="num-en" min="1" max="120" step="1" value="1" required />
-        </div>
-
-        <div class="btn-row">
-          <button type="submit" class="btn btn-success">حفظ وتفعيل الاشتراك في السيرفر</button>
-          <button type="button" class="btn btn-secondary" id="refreshShopsBtn">تحديث قائمة المحلات</button>
+        <div class="actions">
+          <button type="submit" id="addShopBtn" class="btn-success">إضافة المحل</button>
         </div>
       </form>
+    </div>
 
-      <div id="shopFormFeedbackBox"></div>
-    </section>
-
-    <!-- 3. قائمة المحلات المسجلة في السيرفر -->
-    <section class="card">
-      <div class="card-title">
-        <span>المحلات والاشتراكات (<span class="num-en" id="shopsCountBadge">0</span>)</span>
+    <!-- 2 & 4. جدول المحلات وأزرار التحكم -->
+    <div class="card">
+      <div class="card-title">قائمة المحلات</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم المحل</th>
+              <th>كود التفعيل / المعرف</th>
+              <th>الجهاز المرتبط</th>
+              <th>الحالة</th>
+              <th>التحكم</th>
+            </tr>
+          </thead>
+          <tbody id="shopsTableBody">
+            <tr>
+              <td colspan="6" style="text-align: center; color: var(--muted);">
+                أدخل رابط السيرفر ومفتاح الإدارة ثم اضغط "حفظ وجلب المحلات".
+              </td>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <div id="shopsTableContainer">
-        <div class="empty-box">اضغط "حفظ الاتصال وجلب المحلات" لعرض المحلات من السيرفر.</div>
-      </div>
-      <div id="shopsActionFeedbackBox"></div>
-    </section>
-
-    <!-- 4. حفظ هوية المحل والشعار في السيرفر -->
-    <section class="card">
-      <div class="card-title">تحديث هوية المحل والشعار على السيرفر</div>
-
-      <div class="grid-2">
-        <div class="field">
-          <label for="brandTargetShopIdInput">معرّف المحل المستهدف (shopId) *</label>
-          <input type="text" id="brandTargetShopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
-        </div>
-
-        <div class="field">
-          <label for="brandShopNameInput">اسم المحل المعتمد</label>
-          <input type="text" id="brandShopNameInput" placeholder="مثال: حماس لتأجير المعدات" />
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="brandLogoFileInput">صورة الشعار (Base64)</label>
-        <input type="file" id="brandLogoFileInput" accept="image/*" />
-      </div>
-
-      <div id="adminLogoPreviewWrap">
-        <img id="adminLogoPreview" src="" alt="معاينة الشعار" />
-      </div>
-
-      <div class="btn-row">
-        <button type="button" class="btn btn-primary" id="saveServerBrandingBtn">حفظ الهوية والشعار في السيرفر</button>
-      </div>
-
-      <div id="brandFeedbackBox"></div>
-    </section>
+    </div>
   </div>
 
+  <div id="toast" class="toast"></div>
+
   <script>
-    const SERVER_URL_KEY = 'mustajer_admin_server_url_v1';
-    const ADMIN_SECRET_KEY = 'mustajer_admin_secret_v1';
+    const DEFAULT_API_URL = "https://equipment-rental-app-4zpm.onrender.com";
+    const STORAGE_KEYS = {
+      apiUrl: "mustajer_admin_api_url",
+      secret: "mustajer_admin_secret"
+    };
 
-    let pendingLogoBase64 = '';
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const adminSecretInput = document.getElementById("adminSecretInput");
+    const saveAndLoadBtn = document.getElementById("saveAndLoadBtn");
+    const toggleSecretBtn = document.getElementById("toggleSecretBtn");
+    const addShopForm = document.getElementById("addShopForm");
+    const addShopBtn = document.getElementById("addShopBtn");
+    const shopsTableBody = document.getElementById("shopsTableBody");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const toastEl = document.getElementById("toast");
 
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+    let toastTimer = null;
+
+    function showToast(message, isError = false) {
+      toastEl.textContent = message;
+      toastEl.style.borderColor = isError
+        ? "rgba(239, 68, 68, 0.6)"
+        : "rgba(16, 185, 129, 0.6)";
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 3500);
     }
 
-    function showMsg(boxId, text, ok = true) {
-      const box = document.getElementById(boxId);
-      if (!box) return;
-      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
+    function setStatus(text, type = "neutral") {
+      connectionStatus.textContent = text;
+      connectionStatus.className = "status-badge";
+      if (type === "ok") connectionStatus.classList.add("ok");
+      if (type === "err") connectionStatus.classList.add("err");
     }
 
-    function getServerConfig() {
-      const rawUrl = (document.getElementById('serverUrlInput').value || localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000').trim();
-      const secret = (document.getElementById('adminSecretInput').value || localStorage.getItem(ADMIN_SECRET_KEY) || '').trim();
-      const baseUrl = rawUrl.replace(/\/+$/, '');
-      return { baseUrl, secret };
+    function getCleanApiUrl() {
+      const raw = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
+      if (!raw) {
+        throw new Error("يرجى إدخال رابط السيرفر (API_URL).");
+      }
+      return raw;
     }
 
-    function saveServerConfig() {
-      const { baseUrl, secret } = getServerConfig();
-      localStorage.setItem(SERVER_URL_KEY, baseUrl);
-      localStorage.setItem(ADMIN_SECRET_KEY, secret);
+    function getAdminSecret() {
+      const secret = (adminSecretInput.value || "").trim();
+      if (!secret) {
+        throw new Error("يرجى إدخال مفتاح الإدارة (ADMIN_SECRET).");
+      }
+      return secret;
     }
 
-    function setConnectionBadge(connected, labelText) {
-      const badge = document.getElementById('serverConnBadge');
-      if (!badge) return;
-      badge.className = `status-pill ${connected ? 'pill-ok' : 'pill-err'}`;
-      badge.textContent = labelText || (connected ? 'متصل بالسيرفر' : 'غير متصل');
+    function saveConfig() {
+      const apiUrl = getCleanApiUrl();
+      const secret = getAdminSecret();
+      localStorage.setItem(STORAGE_KEYS.apiUrl, apiUrl);
+      localStorage.setItem(STORAGE_KEYS.secret, secret);
+      return { apiUrl, secret };
     }
 
-    function formatDateAr(isoStr) {
-      if (!isoStr) return '-';
-      const d = new Date(isoStr);
-      if (isNaN(d.getTime())) return '-';
-      return d.toLocaleString('ar-EG', {
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-        hour: '2-digit',
-        minute: '2-digit'
-      });
-    }
-
-    async function adminApiRequest(endpoint, options = {}) {
-      const { baseUrl, secret } = getServerConfig();
-      if (!baseUrl) throw new Error('يرجى إدخال رابط السيرفر.');
-      if (!secret) throw new Error('يرجى إدخال مفتاح الإدارة (ADMIN_SECRET).');
+    // طلب fetch موحد يضيف x-admin-secret تلقائياً
+    async function adminFetch(endpoint, options = {}) {
+      const { apiUrl, secret } = saveConfig();
+      const url = `${apiUrl}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
 
       const headers = {
-        'Content-Type': 'application/json',
-        'x-admin-secret': secret,
+        "Content-Type": "application/json",
+        "x-admin-secret": secret,
         ...(options.headers || {})
       };
 
-      const res = await fetch(`${baseUrl}${endpoint}`, {
+      const response = await fetch(url, {
         ...options,
         headers
       });
 
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.error || `خطأ من السيرفر (${res.status})`);
+      const contentType = response.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await response.json()
+        : await response.text();
+
+      if (!response.ok) {
+        const errMsg =
+          (typeof data === "object" && (data.message || data.error)) ||
+          (typeof data === "string" && data) ||
+          `فشل الطلب برمز حالة ${response.status}`;
+        throw new Error(errMsg);
       }
+
       return data;
     }
 
-    async function loadShopsList() {
-      try {
-        const data = await adminApiRequest('/api/admin/shops', { method: 'GET' });
-        setConnectionBadge(true, 'متصل بالسيرفر');
-        renderShopsTable(data.shops || []);
-      } catch (err) {
-        setConnectionBadge(false, 'فشل الاتصال');
-        showMsg('connFeedbackBox', err.message, false);
-      }
+    function normalizeShopsList(payload) {
+      if (Array.isArray(payload)) return payload;
+      if (payload && Array.isArray(payload.shops)) return payload.shops;
+      if (payload && Array.isArray(payload.data)) return payload.data;
+      return [];
     }
 
-    function renderShopsTable(shops) {
-      const badge = document.getElementById('shopsCountBadge');
-      const container = document.getElementById('shopsTableContainer');
-      if (badge) badge.textContent = String(shops.length);
-
-      if (!shops.length) {
-        container.innerHTML = `<div class="empty-box">لا توجد محلات مسجلة بعد. أضف أول محل من النموذج بالأعلى.</div>`;
-        return;
+    function isShopActive(shop) {
+      if (typeof shop.active === "boolean") return shop.active;
+      if (typeof shop.isActive === "boolean") return shop.isActive;
+      if (typeof shop.enabled === "boolean") return shop.enabled;
+      if (typeof shop.status === "string") {
+        return ["active", "enabled", "open", "true"].includes(shop.status.toLowerCase());
       }
+      return true;
+    }
 
-      const rows = shops.map(shop => {
-        const statusText = !shop.active
-          ? 'موقوف'
-          : (shop.valid ? `ساري (${shop.remainingDays} يوم)` : 'منتهي');
+    function getShopId(shop) {
+      return shop.id ?? shop._id ?? shop.shopId ?? shop.code ?? "";
+    }
 
-        return `
+    function getDeviceInfo(shop) {
+      const device =
+        shop.deviceId ||
+        shop.device_id ||
+        shop.deviceName ||
+        shop.device ||
+        (shop.deviceInfo && (shop.deviceInfo.id || shop.deviceInfo.name));
+      return device ? String(device) : "غير مرتبط";
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderShops(shops) {
+      if (!shops.length) {
+        shopsTableBody.innerHTML = `
           <tr>
-            <td><strong class="num-en">${escapeHtml(shop.shopId)}</strong></td>
-            <td><strong>${escapeHtml(shop.shopName)}</strong></td>
-            <td class="num-en">${escapeHtml(shop.deviceId || 'غير مربوط')}</td>
-            <td class="num-en">${escapeHtml(shop.months)} شهر</td>
-            <td class="num-en">${escapeHtml(formatDateAr(shop.expiresAt))}</td>
-            <td><strong>${escapeHtml(statusText)}</strong></td>
-            <td>
-              <div class="actions-cell">
-                <button type="button" class="btn btn-success btn-sm" onclick="renewShopSubscription('${escapeHtml(shop.shopId)}', '${escapeHtml(shop.shopName)}', '${escapeHtml(shop.deviceId || '')}')">
-                  تجديد
-                </button>
-                <button type="button" class="btn ${shop.active ? 'btn-danger' : 'btn-primary'} btn-sm" onclick="toggleShopActive('${escapeHtml(shop.shopId)}', ${!shop.active})">
-                  ${shop.active ? 'إيقاف' : 'تفعيل'}
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="resetShopDevice('${escapeHtml(shop.shopId)}')">
-                  فك الجهاز
-                </button>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="selectShopForBranding('${escapeHtml(shop.shopId)}', '${escapeHtml(shop.shopName)}')">
-                  الهوية
-                </button>
-              </div>
+            <td colspan="6" style="text-align: center; color: var(--muted);">
+              لا توجد محلات مسجلة حالياً.
             </td>
           </tr>
         `;
-      }).join('');
+        return;
+      }
 
-      container.innerHTML = `
-        <div class="table-wrap">
-          <table class="shops-table">
-            <thead>
-              <tr>
-                <th>معرّف المحل</th>
-                <th>اسم المحل</th>
-                <th>معرّف الجهاز</th>
-                <th>المدة</th>
-                <th>تاريخ الانتهاء</th>
-                <th>الحالة</th>
-                <th>التحكم</th>
-              </tr>
-            </thead>
-            <tbody>${rows}</tbody>
-          </table>
-        </div>
-      `;
+      shopsTableBody.innerHTML = shops
+        .map((shop, index) => {
+          const id = getShopId(shop);
+          const name = shop.name || shop.shopName || "بدون اسم";
+          const codeOrKey = shop.activationCode || shop.code || shop.licenseKey || id || "-";
+          const device = getDeviceInfo(shop);
+          const active = isShopActive(shop);
+          const nextActive = !active;
+
+          return `
+            <tr>
+              <td>${index + 1}</td>
+              <td><strong>${escapeHtml(name)}</strong></td>
+              <td class="ltr-input">${escapeHtml(codeOrKey)}</td>
+              <td class="ltr-input">${escapeHtml(device)}</td>
+              <td>
+                <span class="pill ${active ? "pill-active" : "pill-inactive"}">
+                  ${active ? "نشط" : "متوقف"}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button
+                    type="button"
+                    class="${active ? "btn-warning" : "btn-success"}"
+                    onclick="handleToggleShop('${encodeURIComponent(String(id))}', ${nextActive})"
+                  >
+                    ${active ? "إيقاف" : "تفعيل"}
+                  </button>
+                  <button
+                    type="button"
+                    class="btn-danger"
+                    onclick="handleUnbindDevice('${encodeURIComponent(String(id))}')"
+                  >
+                    فك ارتباط الجهاز
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
     }
 
-    async function renewShopSubscription(shopId, shopName, deviceId) {
-      const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('monthsInput').value) || 1)));
+    async function loadShops() {
       try {
-        await adminApiRequest('/api/admin/shops', {
-          method: 'POST',
-          body: JSON.stringify({ shopId, shopName, deviceId, months })
-        });
-        showMsg('shopsActionFeedbackBox', `تم تجديد اشتراك "${shopName}" لمدة (${months}) شهر.`);
-        await loadShopsList();
+        saveAndLoadBtn.disabled = true;
+        setStatus("جاري الاتصال...", "neutral");
+        const payload = await adminFetch("/api/admin/shops", { method: "GET" });
+        const shops = normalizeShopsList(payload);
+        renderShops(shops);
+        setStatus(`متصل (${shops.length} محل)`, "ok");
       } catch (err) {
-        showMsg('shopsActionFeedbackBox', err.message, false);
+        setStatus("خطأ في الاتصال", "err");
+        showToast(err.message || "تعذر جلب المحلات", true);
+      } finally {
+        saveAndLoadBtn.disabled = false;
       }
     }
 
-    async function toggleShopActive(shopId, nextActive) {
+    async function handleToggleShop(encodedId, nextActive) {
+      const id = decodeURIComponent(encodedId);
       try {
-        await adminApiRequest(`/api/admin/shops/${encodeURIComponent(shopId)}/status`, {
-          method: 'PATCH',
-          body: JSON.stringify({ active: Boolean(nextActive) })
+        await adminFetch(`/api/admin/shops/${encodeURIComponent(id)}/status`, {
+          method: "PATCH",
+          body: JSON.stringify({ active: nextActive, isActive: nextActive })
         });
-        showMsg('shopsActionFeedbackBox', nextActive ? 'تم تفعيل الاشتراك للمدير والعامل.' : 'تم إيقاف الاشتراك على المدير والعامل معاً.');
-        await loadShopsList();
+        showToast(nextActive ? "تم تفعيل المحل بنجاح" : "تم إيقاف المحل بنجاح");
+        await loadShops();
       } catch (err) {
-        showMsg('shopsActionFeedbackBox', err.message, false);
+        showToast(err.message || "تعذر تحديث حالة المحل", true);
       }
     }
 
-    async function resetShopDevice(shopId) {
+    async function handleUnbindDevice(encodedId) {
+      const id = decodeURIComponent(encodedId);
+      if (!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return;
+
       try {
-        await adminApiRequest(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`, {
-          method: 'PATCH',
-          body: JSON.stringify({ newDeviceId: '' })
+        await adminFetch(`/api/admin/shops/${encodeURIComponent(id)}/unbind-device`, {
+          method: "POST",
+          body: JSON.stringify({})
         });
-        showMsg('shopsActionFeedbackBox', 'تم فك ارتباط الجهاز بنجاح. سيتم ربطه بأول جهاز يدخل لاحقاً.');
-        await loadShopsList();
+        showToast("تم فك ارتباط الجهاز بنجاح");
+        await loadShops();
       } catch (err) {
-        showMsg('shopsActionFeedbackBox', err.message, false);
+        showToast(err.message || "تعذر فك ارتباط الجهاز", true);
       }
     }
 
-    function selectShopForBranding(shopId, shopName) {
-      document.getElementById('brandTargetShopIdInput').value = shopId;
-      document.getElementById('brandShopNameInput').value = shopName;
-      document.getElementById('brandTargetShopIdInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+    window.handleToggleShop = handleToggleShop;
+    window.handleUnbindDevice = handleUnbindDevice;
 
-    function fileToBase64(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result || ''));
-        reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
-        reader.readAsDataURL(file);
-      });
-    }
+    addShopForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("shopName").value.trim();
+      const owner = document.getElementById("shopOwner").value.trim();
+      const phone = document.getElementById("shopPhone").value.trim();
 
-    function updateLogoPreview(b64) {
-      const wrap = document.getElementById('adminLogoPreviewWrap');
-      const img = document.getElementById('adminLogoPreview');
-      if (!wrap || !img) return;
-      if (b64) {
-        img.src = b64;
-        wrap.style.display = 'block';
-      } else {
-        img.removeAttribute('src');
-        wrap.style.display = 'none';
+      if (!name) {
+        showToast("يرجى إدخال اسم المحل", true);
+        return;
       }
-    }
 
-    document.addEventListener('DOMContentLoaded', () => {
-      document.getElementById('serverUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
-      document.getElementById('adminSecretInput').value = localStorage.getItem(ADMIN_SECRET_KEY) || '';
+      try {
+        addShopBtn.disabled = true;
+        const body = { name };
+        if (owner) body.owner = owner;
+        if (phone) body.phone = phone;
 
-      document.querySelectorAll('#durationPresets .preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('#durationPresets .preset-btn').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById('monthsInput').value = btn.dataset.months;
+        await adminFetch("/api/admin/shops", {
+          method: "POST",
+          body: JSON.stringify(body)
         });
-      });
 
-      document.getElementById('monthsInput').addEventListener('input', (e) => {
-        const val = String(e.target.value);
-        document.querySelectorAll('#durationPresets .preset-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.months === val);
-        });
-      });
-
-      document.getElementById('connectServerBtn').addEventListener('click', async () => {
-        saveServerConfig();
-        await loadShopsList();
-      });
-
-      document.getElementById('refreshShopsBtn').addEventListener('click', async () => {
-        saveServerConfig();
-        await loadShopsList();
-      });
-
-      document.getElementById('createShopForm').addEventListener('submit', async (e) => {
-        e.preventDefault();
-        saveServerConfig();
-
-        const shopId = document.getElementById('shopIdInput').value.trim();
-        const shopName = document.getElementById('shopNameInput').value.trim();
-        const deviceId = document.getElementById('deviceIdInput').value.trim().toUpperCase();
-        const months = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById('monthsInput').value) || 1)));
-
-        try {
-          const result = await adminApiRequest('/api/admin/shops', {
-            method: 'POST',
-            body: JSON.stringify({ shopId, shopName, deviceId, months })
-          });
-          showMsg('shopFormFeedbackBox', `تم حفظ الاشتراك بنجاح — معرّف المحل: ${result.shopId} | المدة: ${months} شهر.`);
-          document.getElementById('brandTargetShopIdInput').value = result.shopId;
-          document.getElementById('brandShopNameInput').value = shopName;
-          await loadShopsList();
-        } catch (err) {
-          showMsg('shopFormFeedbackBox', err.message, false);
-        }
-      });
-
-      document.getElementById('brandLogoFileInput').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          pendingLogoBase64 = await fileToBase64(file);
-          updateLogoPreview(pendingLogoBase64);
-          showMsg('brandFeedbackBox', 'تم تحميل الشعار، اضغط "حفظ الهوية والشعار في السيرفر" لتثبيته.');
-        } catch (err) {
-          showMsg('brandFeedbackBox', err.message, false);
-        }
-      });
-
-      document.getElementById('saveServerBrandingBtn').addEventListener('click', async () => {
-        saveServerConfig();
-        const { baseUrl, secret } = getServerConfig();
-        const shopId = document.getElementById('brandTargetShopIdInput').value.trim();
-        const shopName = document.getElementById('brandShopNameInput').value.trim();
-
-        if (!shopId) {
-          return showMsg('brandFeedbackBox', 'يرجى إدخال معرّف المحل المستهدف (shopId).', false);
-        }
-
-        try {
-          const bodyPayload = {};
-          if (shopName) bodyPayload.shopName = shopName;
-          if (pendingLogoBase64) bodyPayload.logoBase64 = pendingLogoBase64;
-
-          const res = await fetch(`${baseUrl}/api/shop/${encodeURIComponent(shopId)}/settings`, {
-            method: 'PUT',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-admin-secret': secret
-            },
-            body: JSON.stringify(bodyPayload)
-          });
-
-          const data = await res.json().catch(() => ({}));
-          if (!res.ok || data.ok === false) {
-            throw new Error(data.error || 'تعذر تحديث الهوية في السيرفر.');
-          }
-
-          showMsg('brandFeedbackBox', `تم حفظ الهوية في السيرفر للمحل (${shopId}).`);
-          await loadShopsList();
-        } catch (err) {
-          showMsg('brandFeedbackBox', err.message, false);
-        }
-      });
+        addShopForm.reset();
+        showToast("تمت إضافة المحل بنجاح");
+        await loadShops();
+      } catch (err) {
+        showToast(err.message || "تعذر إضافة المحل", true);
+      } finally {
+        addShopBtn.disabled = false;
+      }
     });
+
+    saveAndLoadBtn.addEventListener("click", loadShops);
+
+    toggleSecretBtn.addEventListener("click", () => {
+      adminSecretInput.type =
+        adminSecretInput.type === "password" ? "text" : "password";
+    });
+
+    // استرجاع الإعدادات المحفوظة تلقائياً عند فتح الصفحة
+    (function init() {
+      const savedUrl = localStorage.getItem(STORAGE_KEYS.apiUrl);
+      const savedSecret = localStorage.getItem(STORAGE_KEYS.secret);
+      apiUrlInput.value = savedUrl || DEFAULT_API_URL;
+      if (savedSecret) {
+        adminSecretInput.value = savedSecret;
+      }
+    })();
   </script>
 </body>
 </html>
