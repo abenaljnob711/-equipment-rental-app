@@ -263,51 +263,17 @@
       transition: background 0.15s, transform 0.1s;
     }
 
-    .btn:active {
-      transform: scale(0.98);
-    }
-
-    .btn-full {
-      width: 100%;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-    }
-
-    .btn-primary:hover {
-      background: var(--primary-hover);
-    }
-
-    .btn-secondary {
-      background: var(--secondary);
-    }
-
-    .btn-secondary:hover {
-      background: var(--secondary-hover);
-    }
-
-    .btn-success {
-      background: var(--success);
-    }
-
-    .btn-success:hover {
-      background: var(--success-hover);
-    }
-
-    .btn-danger {
-      background: var(--danger);
-    }
-
-    .btn-danger:hover {
-      background: var(--danger-hover);
-    }
-
-    .btn-sm {
-      padding: 7px 12px;
-      font-size: 0.82rem;
-      border-radius: 8px;
-    }
+    .btn:active { transform: scale(0.98); }
+    .btn-full { width: 100%; }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--secondary); }
+    .btn-secondary:hover { background: var(--secondary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-sm { padding: 7px 12px; font-size: 0.82rem; border-radius: 8px; }
 
     .msg {
       margin-top: 12px;
@@ -411,9 +377,7 @@
       font-weight: 700;
     }
 
-    table.inv-table tr:last-child td {
-      border-bottom: none;
-    }
+    table.inv-table tr:last-child td { border-bottom: none; }
 
     .actions-cell {
       display: flex;
@@ -449,9 +413,7 @@
       padding: 16px;
     }
 
-    .modal.active {
-      display: flex;
-    }
+    .modal.active { display: flex; }
 
     .modal-content {
       width: 100%;
@@ -465,11 +427,11 @@
       box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
     }
 
-    #workerSubscriptionLock {
+    #sharedLockScreen {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(2, 6, 23, 0.94);
+      background: rgba(2, 6, 23, 0.95);
       backdrop-filter: blur(5px);
       z-index: 99999;
       align-items: center;
@@ -477,7 +439,7 @@
       padding: 18px;
     }
 
-    #workerSubscriptionLock.active {
+    #sharedLockScreen.active {
       display: flex;
     }
 
@@ -488,7 +450,7 @@
       border: 1px solid var(--danger);
       border-radius: var(--radius);
       padding: 22px;
-      text-align: center;
+      text-align: right;
       box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
     }
 
@@ -520,9 +482,7 @@
       padding: 4px;
     }
 
-    .nav-btn.active {
-      color: #60a5fa;
-    }
+    .nav-btn.active { color: #60a5fa; }
 
     @media (max-width: 680px) {
       .grid-2,
@@ -533,13 +493,9 @@
     }
 
     @media print {
-      body * {
-        visibility: hidden;
-      }
+      body * { visibility: hidden; }
       #printArea,
-      #printArea * {
-        visibility: visible;
-      }
+      #printArea * { visibility: visible; }
       #printArea {
         position: fixed;
         inset: 0;
@@ -548,37 +504,41 @@
         padding: 18px;
         border: none !important;
       }
-      .no-print {
-        display: none !important;
-      }
+      .no-print { display: none !important; }
     }
   </style>
 </head>
 <body>
-  <!-- قفل الاشتراك الموحد للمحل والعامل مع المدير -->
-  <div id="workerSubscriptionLock">
+  <div id="sharedLockScreen">
     <div class="lock-box">
-      <h2 style="font-size: 1.2rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
-        الاشتراك منتهي أو غير مفعل
+      <h2 style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
+        الاشتراك منتهٍ أو غير مفعل
       </h2>
-      <p style="font-size: 0.88rem; color: #cbd5e1; margin-bottom: 14px; line-height: 1.8;">
-        تم إيقاف برنامج المحل لأن الاشتراك الموحد للمحل والمدير منتهٍ أو غير مفعل. يرجى التواصل مع الإدارة الأساسية للتجديد أو إعادة التفعيل.
+      <p style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.75;">
+        تم إيقاف برنامج المحل لأن الاشتراك الموحد للمحل والمدير منتهٍ أو غير مفعل. أرسل معرّف الجهاز للإدارة للحصول على كود التفعيل الخاص بهذا الجهاز.
       </p>
-      <div id="workerLockMeta" style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 12px; padding: 12px; font-size: 0.82rem; color: var(--muted); margin-bottom: 14px; text-align: right;"></div>
-      <button type="button" class="btn btn-primary" style="width: 100%;" onclick="verifySharedSubscription()">
-        إعادة فحص الاشتراك
+
+      <div style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.84rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div>معرّف الجهاز: <strong id="lockDeviceIdDisplay" class="num-en" style="color: #93c5fd;">---</strong></div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="copyLockDeviceId()">نسخ</button>
+      </div>
+
+      <div id="workerLockMeta" style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; color: var(--muted); margin-bottom: 12px;"></div>
+
+      <label for="lockActivationInput" style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;">كود التفعيل</label>
+      <input type="text" id="lockActivationInput" class="num-en" placeholder="الصق كود التفعيل هنا..." style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: var(--input-bg); color: var(--text); margin-bottom: 10px;" />
+
+      <button type="button" class="btn btn-success" style="width: 100%;" onclick="submitLockActivationCode()">
+        تفعيل الاشتراك
       </button>
+
+      <div id="lockActivationFeedback" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
     </div>
   </div>
 
   <header id="mainAppHeader">
     <div class="header-brand">
-      <img
-        id="headerBrandLogo"
-        src=""
-        alt="شعار المحل"
-        style="display: none;"
-      />
+      <img id="headerBrandLogo" src="" alt="شعار المحل" style="display: none;" />
       <span id="headerBrandTitle">مُستأجر</span>
     </div>
     <button type="button" class="header-shift-pill" id="headerShiftBadge" title="وردية العامل الحالية">
@@ -587,7 +547,6 @@
   </header>
 
   <main class="container">
-    <!-- قسم التأجير والتقفيل -->
     <section id="sec-rentals" class="section active">
       <div class="card">
         <div class="card-title">
@@ -696,7 +655,6 @@
       </div>
     </section>
 
-    <!-- قسم المخزن -->
     <section id="sec-inventory" class="section">
       <div class="card">
         <div class="card-title">
@@ -743,7 +701,6 @@
     </section>
   </main>
 
-  <!-- نافذة تقفيل الحساب -->
   <div id="closeRentalModal" class="modal">
     <div class="modal-content">
       <div class="card-title">
@@ -754,7 +711,6 @@
     </div>
   </div>
 
-  <!-- نافذة الفاتورة -->
   <div id="invoiceModal" class="modal">
     <div class="modal-content">
       <div id="printArea" style="border: 1px solid #cbd5e1; padding: 18px; border-radius: 12px; background: #ffffff; color: #0f172a;">
@@ -795,6 +751,8 @@
     const WORKER_SHIFT_STORAGE_KEY = 'mustajer_worker_shift_v1';
     const WORKER_SHIFT_HISTORY_KEY = 'mustajer_worker_shift_history_v1';
     const DEVICE_ID_STORAGE_KEY = 'mustajer_device_id_v1';
+    const LOCK_SECRET_KEY = 'MUSTAJER_2026_PRIVATE_SIGN_KEY';
+    const USED_CODES_KEY = 'mustajer_used_activation_codes_v1';
     const DEFAULT_APP_NAME = 'مُستأجر';
 
     const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
@@ -855,7 +813,185 @@
         .replace(/'/g, '&#39;');
     }
 
-    // --- الهوية ---
+    function normalizeDeviceId(id) {
+      return String(id || '').trim().toUpperCase();
+    }
+
+    function getOrCreateDeviceId() {
+      let id = normalizeDeviceId(localStorage.getItem(DEVICE_ID_STORAGE_KEY));
+      if (!id) {
+        const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+        id = `DEV-${stamp}-${rand}`;
+        localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
+      }
+      return id;
+    }
+
+    function computeCodeSignature(rawPayloadStr) {
+      const input = `${LOCK_SECRET_KEY}|${rawPayloadStr}`;
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < input.length; i++) {
+        const c = input.charCodeAt(i);
+        h1 ^= c;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (c + i);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).toUpperCase();
+    }
+
+    function generateDeviceBoundActivationCode({ deviceId, shopName = '', months = 1 }) {
+      const normDev = normalizeDeviceId(deviceId) || getOrCreateDeviceId();
+      const cleanMonths = Math.max(1, Math.min(120, Math.floor(Number(months) || 1)));
+      const payload = {
+        deviceId: normDev,
+        shopName: String(shopName || '').trim(),
+        months: cleanMonths,
+        nonce: Math.random().toString(36).slice(2, 8).toUpperCase()
+      };
+
+      const jsonStr = JSON.stringify(payload);
+      const bytes = new TextEncoder().encode(jsonStr);
+      let bin = '';
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      const b64Part = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      const sigPart = computeCodeSignature(jsonStr);
+      return `${b64Part}.${sigPart}`;
+    }
+
+    function parseAndVerifyDeviceCode(codeStr, expectedDeviceId) {
+      const clean = String(codeStr || '').trim();
+      const parts = clean.split('.');
+      if (parts.length !== 2) return { ok: false, error: 'صيغة الكود غير صحيحة.' };
+
+      const [b64Part, sigPart] = parts;
+      let jsonStr = '';
+      try {
+        let b64 = b64Part.replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        jsonStr = new TextDecoder().decode(bytes);
+      } catch (e) {
+        return { ok: false, error: 'تعذر قراءة بيانات الكود.' };
+      }
+
+      const expectedSig = computeCodeSignature(jsonStr);
+      if (String(sigPart || '').toUpperCase() !== expectedSig) {
+        return { ok: false, error: 'الكود غير صالح أو تم التلاعب به.' };
+      }
+
+      let data = null;
+      try {
+        data = JSON.parse(jsonStr);
+      } catch (e) {
+        return { ok: false, error: 'محتوى الكود تالف.' };
+      }
+
+      const codeDev = normalizeDeviceId(data.deviceId);
+      const currentDev = normalizeDeviceId(expectedDeviceId);
+      if (!codeDev || codeDev !== currentDev) {
+        return { ok: false, error: 'هذا الكود مخصص لجهاز آخر ولا يعمل على هذا الجهاز.' };
+      }
+
+      const months = Math.floor(Number(data.months) || 0);
+      if (months < 1 || months > 120) {
+        return { ok: false, error: 'مدة الاشتراك في الكود غير صحيحة.' };
+      }
+
+      let usedCodes = [];
+      try {
+        usedCodes = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
+      } catch (e) {
+        usedCodes = [];
+      }
+      if (Array.isArray(usedCodes) && usedCodes.includes(clean)) {
+        return { ok: false, error: 'تم استخدام هذا الكود مسبقاً.' };
+      }
+
+      return {
+        ok: true,
+        code: clean,
+        payload: {
+          deviceId: codeDev,
+          shopName: String(data.shopName || '').trim(),
+          months
+        }
+      };
+    }
+
+    function showLockFeedback(text, ok = false) {
+      const box = document.getElementById('lockActivationFeedback');
+      if (!box) return;
+      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
+    }
+
+    function copyLockDeviceId() {
+      const devId = getOrCreateDeviceId();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(devId).then(() => {
+          showLockFeedback('تم نسخ معرّف الجهاز.', true);
+        }).catch(() => {});
+      }
+    }
+
+    function submitLockActivationCode() {
+      const inputEl = document.getElementById('lockActivationInput');
+      const code = inputEl ? inputEl.value.trim() : '';
+      const devId = getOrCreateDeviceId();
+      const verified = parseAndVerifyDeviceCode(code, devId);
+
+      if (!verified.ok) {
+        return showLockFeedback(verified.error, false);
+      }
+
+      const now = new Date();
+      const expiry = new Date(now);
+      expiry.setMonth(expiry.getMonth() + verified.payload.months);
+
+      const branding = getBrandingData();
+      const shopName = verified.payload.shopName || branding.shopName || DEFAULT_APP_NAME;
+
+      const subRecord = {
+        shopName,
+        deviceId: devId,
+        months: verified.payload.months,
+        startAt: now.toISOString(),
+        expiresAt: expiry.toISOString(),
+        active: true,
+        code: verified.code,
+        updatedAt: now.toISOString()
+      };
+
+      localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(subRecord));
+
+      try {
+        const used = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
+        const safe = Array.isArray(used) ? used : [];
+        if (!safe.includes(verified.code)) {
+          safe.push(verified.code);
+          localStorage.setItem(USED_CODES_KEY, JSON.stringify(safe.slice(-200)));
+        }
+      } catch (e) {}
+
+      if (verified.payload.shopName && !branding.shopName) {
+        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify({
+          ...branding,
+          shopName: verified.payload.shopName
+        }));
+        renderDynamicHeader();
+      }
+
+      inputEl.value = '';
+      document.getElementById('lockActivationFeedback').innerHTML = '';
+      if (verifySharedSubscription()) {
+        ensureWorkerShiftModal();
+      }
+    }
+
     function getBrandingData() {
       try {
         return JSON.parse(localStorage.getItem(BRANDING_STORAGE_KEY) || 'null') || {};
@@ -887,10 +1023,13 @@
       }
     }
 
-    // --- الاشتراك الموحد للمحل والعامل مع المدير ---
     function verifySharedSubscription() {
-      const lockEl = document.getElementById('workerSubscriptionLock');
+      const lockEl = document.getElementById('sharedLockScreen');
       const metaEl = document.getElementById('workerLockMeta');
+      const devDisplay = document.getElementById('lockDeviceIdDisplay');
+      const devId = getOrCreateDeviceId();
+
+      if (devDisplay) devDisplay.textContent = devId;
 
       let sub = null;
       try {
@@ -901,21 +1040,20 @@
 
       const now = Date.now();
       const exp = sub && sub.expiresAt ? new Date(sub.expiresAt).getTime() : NaN;
-      const isValid = !!(sub && sub.active !== false && !isNaN(exp) && now <= exp);
+      const boundDev = sub && sub.deviceId ? normalizeDeviceId(sub.deviceId) : devId;
+      const isValid = !!(sub && sub.active !== false && !isNaN(exp) && now <= exp && boundDev === devId);
 
       if (isValid) {
         if (lockEl) lockEl.classList.remove('active');
         return true;
       }
 
-      const devId = localStorage.getItem(DEVICE_ID_STORAGE_KEY) || (sub && sub.deviceId) || 'غير محدد';
       const shopName = (sub && sub.shopName) || getBrandingData().shopName || DEFAULT_APP_NAME;
       const expText = sub && sub.expiresAt ? new Date(sub.expiresAt).toLocaleString('ar-EG') : 'لا يوجد اشتراك مسجل';
 
       if (metaEl) {
         metaEl.innerHTML = `
           <div><strong>المحل:</strong> ${escapeHtml(shopName)}</div>
-          <div><strong>معرّف الجهاز:</strong> <span class="num-en">${escapeHtml(devId)}</span></div>
           <div><strong>تاريخ الانتهاء:</strong> <span class="num-en">${escapeHtml(expText)}</span></div>
         `;
       }
@@ -924,7 +1062,6 @@
       return false;
     }
 
-    // --- صلاحيات المدير ---
     function loadAndApplyManagerRules() {
       try {
         const saved = JSON.parse(localStorage.getItem(MANAGER_RULES_STORAGE_KEY) || 'null');
@@ -971,7 +1108,6 @@
       }
     }
 
-    // --- وردية العامل ---
     function getCurrentShiftInfo(dateObj = new Date()) {
       const dateStr = getLocalDateStr(dateObj);
       const timeStr = getLocalTimeStr(dateObj);
@@ -1168,7 +1304,6 @@
       });
     }
 
-    // --- المخزن ---
     function loadInventory() {
       try {
         const raw = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) || '[]');
@@ -1278,7 +1413,6 @@
       `;
     }
 
-    // --- التأجير والتقفيل ---
     function loadRentals() {
       try {
         const raw = JSON.parse(localStorage.getItem(RENTALS_STORAGE_KEY) || '[]');
@@ -1731,8 +1865,9 @@
     }
 
     document.addEventListener('DOMContentLoaded', () => {
+      getOrCreateDeviceId();
       renderDynamicHeader();
-      verifySharedSubscription();
+      const subOk = verifySharedSubscription();
       loadAndApplyManagerRules();
       renderInventoryTable();
       populateRentalItemDropdown();
@@ -1741,7 +1876,11 @@
       document.getElementById('rentalStartDate').value = getLocalDateStr();
       document.getElementById('rentalStartTime').value = getLocalTimeStr();
 
-      ensureWorkerShiftModal();
+      if (subOk) {
+        ensureWorkerShiftModal();
+      } else {
+        updateShiftBadge();
+      }
 
       const shiftBadge = document.getElementById('headerShiftBadge');
       if (shiftBadge) {
