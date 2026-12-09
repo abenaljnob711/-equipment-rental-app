@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#0f172a" />
-  <title>مُستأجر - نظام إدارة التأجير (العامل)</title>
+  <title>مُستأجر - نظام إدارة التأجير (متصل بالسيرفر)</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -111,10 +111,7 @@
       padding: 0 14px;
     }
 
-    .section {
-      display: none;
-    }
-
+    .section { display: none; }
     .section.active {
       display: block;
       animation: fadeIn 0.2s ease;
@@ -167,10 +164,7 @@
       gap: 12px;
     }
 
-    .field {
-      margin-bottom: 12px;
-    }
-
+    .field { margin-bottom: 12px; }
     .field label {
       display: block;
       font-size: 0.85rem;
@@ -197,9 +191,7 @@
     }
 
     .field input:focus,
-    .field select:focus {
-      border-color: var(--primary);
-    }
+    .field select:focus { border-color: var(--primary); }
 
     .hint-line {
       font-size: 0.8rem;
@@ -231,19 +223,9 @@
       border-color: var(--primary);
     }
 
-    .calc-card-title {
-      font-size: 0.88rem;
-      font-weight: 800;
-    }
-
-    .calc-card.active .calc-card-title {
-      color: #60a5fa;
-    }
-
-    .calc-card-sub {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .calc-card-title { font-size: 0.88rem; font-weight: 800; }
+    .calc-card.active .calc-card-title { color: #60a5fa; }
+    .calc-card-sub { font-size: 0.78rem; color: var(--muted); }
 
     .btn-row {
       display: flex;
@@ -312,10 +294,7 @@
       margin-bottom: 6px;
     }
 
-    .rental-title {
-      font-weight: 800;
-      font-size: 0.96rem;
-    }
+    .rental-title { font-weight: 800; font-size: 0.96rem; }
 
     .badge {
       padding: 3px 10px;
@@ -439,13 +418,11 @@
       padding: 18px;
     }
 
-    #sharedLockScreen.active {
-      display: flex;
-    }
+    #sharedLockScreen.active { display: flex; }
 
     .lock-box {
       width: 100%;
-      max-width: 450px;
+      max-width: 460px;
       background: var(--card);
       border: 1px solid var(--danger);
       border-radius: var(--radius);
@@ -509,30 +486,36 @@
   </style>
 </head>
 <body>
+  <!-- شاشة قفل الاشتراك الموحد المتصل بالسيرفر -->
   <div id="sharedLockScreen">
     <div class="lock-box">
-      <h2 style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
+      <h2 id="lockTitleText" style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
         الاشتراك منتهٍ أو غير مفعل
       </h2>
-      <p style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.75;">
-        تم إيقاف برنامج المحل لأن الاشتراك الموحد للمحل والمدير منتهٍ أو غير مفعل. أرسل معرّف الجهاز للإدارة للحصول على كود التفعيل الخاص بهذا الجهاز.
+      <p id="lockReasonText" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.75;">
+        تم إيقاف برنامج المحل لأن الاشتراك الموحد للمحل والمدير منتهٍ أو غير مفعل. تحقق من رابط السيرفر ومعرّف المحل أو تواصل مع الإدارة.
       </p>
 
-      <div style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.84rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+      <div style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
         <div>معرّف الجهاز: <strong id="lockDeviceIdDisplay" class="num-en" style="color: #93c5fd;">---</strong></div>
-        <button type="button" class="btn btn-primary btn-sm" onclick="copyLockDeviceId()">نسخ</button>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyLockDeviceId()">نسخ</button>
       </div>
 
-      <div id="workerLockMeta" style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.8rem; color: var(--muted); margin-bottom: 12px;"></div>
+      <div class="field">
+        <label for="lockServerUrlInput">رابط السيرفر</label>
+        <input type="text" id="lockServerUrlInput" class="num-en" placeholder="http://localhost:3000" />
+      </div>
 
-      <label for="lockActivationInput" style="display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 6px;">كود التفعيل</label>
-      <input type="text" id="lockActivationInput" class="num-en" placeholder="الصق كود التفعيل هنا..." style="width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid #475569; background: var(--input-bg); color: var(--text); margin-bottom: 10px;" />
+      <div class="field">
+        <label for="lockShopIdInput">معرّف المحل (shopId)</label>
+        <input type="text" id="lockShopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
+      </div>
 
-      <button type="button" class="btn btn-success" style="width: 100%;" onclick="submitLockActivationCode()">
-        تفعيل الاشتراك
+      <button type="button" class="btn btn-primary" style="width: 100%;" onclick="recheckSubscriptionFromLock()">
+        حفظ وفحص الاشتراك من السيرفر
       </button>
 
-      <div id="lockActivationFeedback" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
+      <div id="lockFeedbackBox" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
     </div>
   </div>
 
@@ -551,6 +534,7 @@
       <div class="card">
         <div class="card-title">
           <span>تسجيل عملية تأجير جديدة</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="syncFromServer()">تحديث من السيرفر</button>
         </div>
 
         <div id="managerPolicySummary" class="policy-note"></div>
@@ -743,22 +727,26 @@
   </nav>
 
   <script>
-    const BRANDING_STORAGE_KEY = 'mustajer_branding_v1';
-    const SUBSCRIPTION_STORAGE_KEY = 'mustajer_subscription_v1';
-    const MANAGER_RULES_STORAGE_KEY = 'mustajer_manager_rules_v1';
-    const INVENTORY_STORAGE_KEY = 'mustajer_inventory_items_v1';
-    const RENTALS_STORAGE_KEY = 'mustajer_rentals_v1';
+    const SERVER_URL_KEY = 'mustajer_server_url_v1';
+    const SHOP_ID_KEY = 'mustajer_shop_id_v1';
     const WORKER_SHIFT_STORAGE_KEY = 'mustajer_worker_shift_v1';
     const WORKER_SHIFT_HISTORY_KEY = 'mustajer_worker_shift_history_v1';
     const DEVICE_ID_STORAGE_KEY = 'mustajer_device_id_v1';
-    const LOCK_SECRET_KEY = 'MUSTAJER_2026_PRIVATE_SIGN_KEY';
-    const USED_CODES_KEY = 'mustajer_used_activation_codes_v1';
     const DEFAULT_APP_NAME = 'مُستأجر';
 
     const ARABIC_DAYS = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
+    let isSubscriptionValid = false;
     let editingItemId = null;
     let activeClosingRentalId = null;
+    let currentInventory = [];
+    let currentRentals = [];
+    let currentBranding = {
+      shopName: '',
+      shopPhone: '',
+      shopAddr: '',
+      logoBase64: ''
+    };
     let managerRules = {
       requireClientName: false,
       allowPriceEdit: true,
@@ -805,7 +793,7 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
@@ -828,185 +816,27 @@
       return id;
     }
 
-    function computeCodeSignature(rawPayloadStr) {
-      const input = `${LOCK_SECRET_KEY}|${rawPayloadStr}`;
-      let h1 = 0x811c9dc5;
-      let h2 = 0x01000193;
-      for (let i = 0; i < input.length; i++) {
-        const c = input.charCodeAt(i);
-        h1 ^= c;
-        h1 = Math.imul(h1, 0x01000193);
-        h2 ^= (c + i);
-        h2 = Math.imul(h2, 0x85ebca6b);
-      }
-      return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).toUpperCase();
+    function getServerUrl() {
+      const inputEl = document.getElementById('lockServerUrlInput');
+      const raw = (inputEl && inputEl.value.trim()) || localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      return raw.replace(/\/+$/, '');
     }
 
-    function generateDeviceBoundActivationCode({ deviceId, shopName = '', months = 1 }) {
-      const normDev = normalizeDeviceId(deviceId) || getOrCreateDeviceId();
-      const cleanMonths = Math.max(1, Math.min(120, Math.floor(Number(months) || 1)));
-      const payload = {
-        deviceId: normDev,
-        shopName: String(shopName || '').trim(),
-        months: cleanMonths,
-        nonce: Math.random().toString(36).slice(2, 8).toUpperCase()
-      };
-
-      const jsonStr = JSON.stringify(payload);
-      const bytes = new TextEncoder().encode(jsonStr);
-      let bin = '';
-      bytes.forEach(b => { bin += String.fromCharCode(b); });
-      const b64Part = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-      const sigPart = computeCodeSignature(jsonStr);
-      return `${b64Part}.${sigPart}`;
+    function getShopId() {
+      const inputEl = document.getElementById('lockShopIdInput');
+      return ((inputEl && inputEl.value.trim()) || localStorage.getItem(SHOP_ID_KEY) || '').trim();
     }
 
-    function parseAndVerifyDeviceCode(codeStr, expectedDeviceId) {
-      const clean = String(codeStr || '').trim();
-      const parts = clean.split('.');
-      if (parts.length !== 2) return { ok: false, error: 'صيغة الكود غير صحيحة.' };
-
-      const [b64Part, sigPart] = parts;
-      let jsonStr = '';
-      try {
-        let b64 = b64Part.replace(/-/g, '+').replace(/_/g, '/');
-        while (b64.length % 4) b64 += '=';
-        const bin = atob(b64);
-        const bytes = new Uint8Array(bin.length);
-        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        jsonStr = new TextDecoder().decode(bytes);
-      } catch (e) {
-        return { ok: false, error: 'تعذر قراءة بيانات الكود.' };
-      }
-
-      const expectedSig = computeCodeSignature(jsonStr);
-      if (String(sigPart || '').toUpperCase() !== expectedSig) {
-        return { ok: false, error: 'الكود غير صالح أو تم التلاعب به.' };
-      }
-
-      let data = null;
-      try {
-        data = JSON.parse(jsonStr);
-      } catch (e) {
-        return { ok: false, error: 'محتوى الكود تالف.' };
-      }
-
-      const codeDev = normalizeDeviceId(data.deviceId);
-      const currentDev = normalizeDeviceId(expectedDeviceId);
-      if (!codeDev || codeDev !== currentDev) {
-        return { ok: false, error: 'هذا الكود مخصص لجهاز آخر ولا يعمل على هذا الجهاز.' };
-      }
-
-      const months = Math.floor(Number(data.months) || 0);
-      if (months < 1 || months > 120) {
-        return { ok: false, error: 'مدة الاشتراك في الكود غير صحيحة.' };
-      }
-
-      let usedCodes = [];
-      try {
-        usedCodes = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
-      } catch (e) {
-        usedCodes = [];
-      }
-      if (Array.isArray(usedCodes) && usedCodes.includes(clean)) {
-        return { ok: false, error: 'تم استخدام هذا الكود مسبقاً.' };
-      }
-
-      return {
-        ok: true,
-        code: clean,
-        payload: {
-          deviceId: codeDev,
-          shopName: String(data.shopName || '').trim(),
-          months
-        }
-      };
-    }
-
-    function showLockFeedback(text, ok = false) {
-      const box = document.getElementById('lockActivationFeedback');
-      if (!box) return;
-      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
-    }
-
-    function copyLockDeviceId() {
-      const devId = getOrCreateDeviceId();
-      if (navigator.clipboard) {
-        navigator.clipboard.writeText(devId).then(() => {
-          showLockFeedback('تم نسخ معرّف الجهاز.', true);
-        }).catch(() => {});
-      }
-    }
-
-    function submitLockActivationCode() {
-      const inputEl = document.getElementById('lockActivationInput');
-      const code = inputEl ? inputEl.value.trim() : '';
-      const devId = getOrCreateDeviceId();
-      const verified = parseAndVerifyDeviceCode(code, devId);
-
-      if (!verified.ok) {
-        return showLockFeedback(verified.error, false);
-      }
-
-      const now = new Date();
-      const expiry = new Date(now);
-      expiry.setMonth(expiry.getMonth() + verified.payload.months);
-
-      const branding = getBrandingData();
-      const shopName = verified.payload.shopName || branding.shopName || DEFAULT_APP_NAME;
-
-      const subRecord = {
-        shopName,
-        deviceId: devId,
-        months: verified.payload.months,
-        startAt: now.toISOString(),
-        expiresAt: expiry.toISOString(),
-        active: true,
-        code: verified.code,
-        updatedAt: now.toISOString()
-      };
-
-      localStorage.setItem(SUBSCRIPTION_STORAGE_KEY, JSON.stringify(subRecord));
-
-      try {
-        const used = JSON.parse(localStorage.getItem(USED_CODES_KEY) || '[]');
-        const safe = Array.isArray(used) ? used : [];
-        if (!safe.includes(verified.code)) {
-          safe.push(verified.code);
-          localStorage.setItem(USED_CODES_KEY, JSON.stringify(safe.slice(-200)));
-        }
-      } catch (e) {}
-
-      if (verified.payload.shopName && !branding.shopName) {
-        localStorage.setItem(BRANDING_STORAGE_KEY, JSON.stringify({
-          ...branding,
-          shopName: verified.payload.shopName
-        }));
-        renderDynamicHeader();
-      }
-
-      inputEl.value = '';
-      document.getElementById('lockActivationFeedback').innerHTML = '';
-      if (verifySharedSubscription()) {
-        ensureWorkerShiftModal();
-      }
-    }
-
-    function getBrandingData() {
-      try {
-        return JSON.parse(localStorage.getItem(BRANDING_STORAGE_KEY) || 'null') || {};
-      } catch (e) {
-        return {};
-      }
+    function persistConnectionPrefs(serverUrl, shopId) {
+      if (serverUrl) localStorage.setItem(SERVER_URL_KEY, serverUrl.replace(/\/+$/, ''));
+      if (shopId) localStorage.setItem(SHOP_ID_KEY, shopId.trim());
     }
 
     function renderDynamicHeader() {
       const titleEl = document.getElementById('headerBrandTitle');
       const logoEl = document.getElementById('headerBrandLogo');
-      const branding = getBrandingData();
-
-      const savedName = typeof branding.shopName === 'string' ? branding.shopName.trim() : '';
-      const savedLogo = typeof branding.logoBase64 === 'string' ? branding.logoBase64.trim() : '';
+      const savedName = (currentBranding.shopName && currentBranding.shopName.trim()) || '';
+      const savedLogo = (currentBranding.logoBase64 && currentBranding.logoBase64.trim()) || '';
 
       if (titleEl) {
         titleEl.textContent = savedName || DEFAULT_APP_NAME;
@@ -1023,59 +853,89 @@
       }
     }
 
-    function verifySharedSubscription() {
-      const lockEl = document.getElementById('sharedLockScreen');
-      const metaEl = document.getElementById('workerLockMeta');
-      const devDisplay = document.getElementById('lockDeviceIdDisplay');
-      const devId = getOrCreateDeviceId();
-
-      if (devDisplay) devDisplay.textContent = devId;
-
-      let sub = null;
-      try {
-        sub = JSON.parse(localStorage.getItem(SUBSCRIPTION_STORAGE_KEY) || 'null');
-      } catch (e) {
-        sub = null;
-      }
-
-      const now = Date.now();
-      const exp = sub && sub.expiresAt ? new Date(sub.expiresAt).getTime() : NaN;
-      const boundDev = sub && sub.deviceId ? normalizeDeviceId(sub.deviceId) : devId;
-      const isValid = !!(sub && sub.active !== false && !isNaN(exp) && now <= exp && boundDev === devId);
-
-      if (isValid) {
-        if (lockEl) lockEl.classList.remove('active');
-        return true;
-      }
-
-      const shopName = (sub && sub.shopName) || getBrandingData().shopName || DEFAULT_APP_NAME;
-      const expText = sub && sub.expiresAt ? new Date(sub.expiresAt).toLocaleString('ar-EG') : 'لا يوجد اشتراك مسجل';
-
-      if (metaEl) {
-        metaEl.innerHTML = `
-          <div><strong>المحل:</strong> ${escapeHtml(shopName)}</div>
-          <div><strong>تاريخ الانتهاء:</strong> <span class="num-en">${escapeHtml(expText)}</span></div>
-        `;
-      }
-
-      if (lockEl) lockEl.classList.add('active');
-      return false;
+    function showLockFeedback(text, ok = false) {
+      const box = document.getElementById('lockFeedbackBox');
+      if (!box) return;
+      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
     }
 
-    function loadAndApplyManagerRules() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(MANAGER_RULES_STORAGE_KEY) || 'null');
-        if (saved && typeof saved === 'object') {
-          managerRules = {
-            requireClientName: Boolean(saved.requireClientName),
-            allowPriceEdit: saved.allowPriceEdit !== false,
-            allowDiscount: saved.allowDiscount !== false,
-            allowCloseRental: saved.allowCloseRental !== false,
-            maxDiscount: Math.max(0, Number(saved.maxDiscount) || 0)
-          };
-        }
-      } catch (e) {}
+    function showSharedLock(reasonText = '') {
+      isSubscriptionValid = false;
+      const lockEl = document.getElementById('sharedLockScreen');
+      const devDisplay = document.getElementById('lockDeviceIdDisplay');
+      const reasonEl = document.getElementById('lockReasonText');
+      const srvInput = document.getElementById('lockServerUrlInput');
+      const shopInput = document.getElementById('lockShopIdInput');
 
+      if (devDisplay) devDisplay.textContent = getOrCreateDeviceId();
+      if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+      if (srvInput && !srvInput.value) srvInput.value = getServerUrl();
+      if (shopInput && !shopInput.value) shopInput.value = getShopId();
+      if (lockEl) lockEl.classList.add('active');
+    }
+
+    function hideSharedLock() {
+      isSubscriptionValid = true;
+      const lockEl = document.getElementById('sharedLockScreen');
+      if (lockEl) lockEl.classList.remove('active');
+    }
+
+    function copyLockDeviceId() {
+      const devId = getOrCreateDeviceId();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(devId).then(() => {
+          showLockFeedback('تم نسخ معرّف الجهاز.', true);
+        }).catch(() => {});
+      }
+    }
+
+    async function recheckSubscriptionFromLock() {
+      const srv = (document.getElementById('lockServerUrlInput').value || '').trim().replace(/\/+$/, '');
+      const sid = (document.getElementById('lockShopIdInput').value || '').trim();
+
+      if (!srv || !sid) {
+        return showLockFeedback('يرجى إدخال رابط السيرفر ومعرّف المحل (shopId).', false);
+      }
+
+      persistConnectionPrefs(srv, sid);
+      await syncFromServer(true);
+    }
+
+    async function shopApiRequest(endpoint, options = {}) {
+      const baseUrl = getServerUrl();
+      const shopId = getShopId();
+      const deviceId = getOrCreateDeviceId();
+
+      if (!baseUrl) {
+        showSharedLock('رابط السيرفر غير محدد.');
+        throw new Error('رابط السيرفر غير محدد.');
+      }
+      if (!shopId) {
+        showSharedLock('يرجى إدخال معرّف المحل (shopId) لربطه بالاشتراك.');
+        throw new Error('معرّف المحل مطلوب.');
+      }
+
+      const res = await fetch(`${baseUrl}${endpoint}`, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-device-id': deviceId,
+          ...(options.headers || {})
+        }
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403 && data.locked) {
+        showSharedLock(data.error || 'الاشتراك منتهٍ أو غير مفعل.');
+        throw new Error(data.error || 'الاشتراك متوقف.');
+      }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `تعذر الاتصال بالسيرفر (${res.status})`);
+      }
+      return data;
+    }
+
+    function applyManagerRulesUI() {
       const nameLabel = document.getElementById('clientNameLabel');
       const nameInput = document.getElementById('clientNameInput');
       const priceInput = document.getElementById('rentalPriceInput');
@@ -1108,6 +968,59 @@
       }
     }
 
+    async function syncFromServer(fromLock = false) {
+      const shopId = getShopId();
+      if (!shopId) {
+        showSharedLock('يرجى إدخال معرّف المحل (shopId) لبدء المزامنة مع السيرفر.');
+        return false;
+      }
+
+      try {
+        const data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET' });
+        hideSharedLock();
+
+        if (data.branding) {
+          currentBranding = {
+            shopName: data.branding.shopName || '',
+            shopPhone: data.branding.shopPhone || '',
+            shopAddr: data.branding.shopAddr || '',
+            logoBase64: data.branding.logoBase64 || ''
+          };
+          renderDynamicHeader();
+        }
+
+        if (data.rules && typeof data.rules === 'object') {
+          managerRules = {
+            requireClientName: Boolean(data.rules.requireClientName),
+            allowPriceEdit: data.rules.allowPriceEdit !== false,
+            allowDiscount: data.rules.allowDiscount !== false,
+            allowCloseRental: data.rules.allowCloseRental !== false,
+            maxDiscount: Math.max(0, Number(data.rules.maxDiscount) || 0)
+          };
+          applyManagerRulesUI();
+        }
+
+        currentInventory = Array.isArray(data.inventory) ? data.inventory : [];
+        currentRentals = Array.isArray(data.rentals) ? data.rentals : [];
+
+        renderInventoryTable();
+        populateRentalItemDropdown();
+        renderRentalsLists();
+
+        if (fromLock) {
+          document.getElementById('lockFeedbackBox').innerHTML = '';
+          ensureWorkerShiftModal();
+        }
+        return true;
+      } catch (err) {
+        if (fromLock) {
+          showLockFeedback(err.message, false);
+        }
+        return false;
+      }
+    }
+
+    // --- وردية العامل ---
     function getCurrentShiftInfo(dateObj = new Date()) {
       const dateStr = getLocalDateStr(dateObj);
       const timeStr = getLocalTimeStr(dateObj);
@@ -1169,7 +1082,7 @@
     }
 
     function ensureWorkerShiftModal(onConfirmed, forceReopen = false) {
-      if (!verifySharedSubscription()) return;
+      if (!isSubscriptionValid) return showSharedLock();
       updateShiftBadge();
 
       const existing = getActiveShiftRecord();
@@ -1304,23 +1217,14 @@
       });
     }
 
-    function loadInventory() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(INVENTORY_STORAGE_KEY) || '[]');
-        if (!Array.isArray(raw)) return [];
-        return raw.map((item, idx) => ({
-          id: String(item.id || ('inv_' + idx)),
-          name: String(item.name || '').trim(),
-          qty: Math.max(0, Number(item.qty) || 0),
-          price: Math.max(0, Number(item.price) || 0)
-        })).filter(item => item.name.length > 0);
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveInventory(items) {
-      localStorage.setItem(INVENTORY_STORAGE_KEY, JSON.stringify(items));
+    // --- المخزن عبر السيرفر ---
+    async function persistInventoryToServer(items) {
+      const shopId = getShopId();
+      await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
+        method: 'PUT',
+        body: JSON.stringify({ items })
+      });
+      currentInventory = items;
     }
 
     function showInvFeedback(message, isOk = true) {
@@ -1340,9 +1244,8 @@
     }
 
     function startEditInventoryItem(id) {
-      if (!verifySharedSubscription()) return;
-      const items = loadInventory();
-      const target = items.find(i => String(i.id) === String(id));
+      if (!isSubscriptionValid) return showSharedLock();
+      const target = currentInventory.find(i => String(i.id) === String(id));
       if (!target) return;
 
       editingItemId = target.id;
@@ -1356,31 +1259,33 @@
       document.getElementById('itemNameInput').focus();
     }
 
-    function deleteInventoryItem(id) {
-      if (!verifySharedSubscription()) return;
-      const items = loadInventory();
-      const filtered = items.filter(i => String(i.id) !== String(id));
-      saveInventory(filtered);
-      if (String(editingItemId) === String(id)) {
-        resetInventoryForm();
+    async function deleteInventoryItem(id) {
+      if (!isSubscriptionValid) return showSharedLock();
+      const filtered = currentInventory.filter(i => String(i.id) !== String(id));
+      try {
+        await persistInventoryToServer(filtered);
+        if (String(editingItemId) === String(id)) {
+          resetInventoryForm();
+        }
+        renderInventoryTable();
+        populateRentalItemDropdown();
+        showInvFeedback('تم حذف الصنف من المخزن في السيرفر.');
+      } catch (err) {
+        showInvFeedback(err.message, false);
       }
-      renderInventoryTable();
-      populateRentalItemDropdown();
-      showInvFeedback('تم حذف الصنف من المخزن محلياً.');
     }
 
     function renderInventoryTable() {
-      const items = loadInventory();
       const badge = document.getElementById('invCountBadge');
       const container = document.getElementById('inventoryTableContainer');
-      if (badge) badge.textContent = String(items.length);
+      if (badge) badge.textContent = String(currentInventory.length);
 
-      if (items.length === 0) {
+      if (!currentInventory.length) {
         container.innerHTML = `<div class="empty-box">المخزن فارغ حالياً. أضف أول صنف من النموذج بالأعلى.</div>`;
         return;
       }
 
-      const rows = items.map((item, idx) => `
+      const rows = currentInventory.map((item, idx) => `
         <tr>
           <td class="num-en">${idx + 1}</td>
           <td><strong>${escapeHtml(item.name)}</strong></td>
@@ -1413,17 +1318,13 @@
       `;
     }
 
-    function loadRentals() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(RENTALS_STORAGE_KEY) || '[]');
-        return Array.isArray(raw) ? raw : [];
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveRentals(list) {
-      localStorage.setItem(RENTALS_STORAGE_KEY, JSON.stringify(list));
+    // --- التأجير والتقفيل عبر السيرفر ---
+    async function persistRentalToServer(rental) {
+      const shopId = getShopId();
+      await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/rentals`, {
+        method: 'POST',
+        body: JSON.stringify({ rental })
+      });
     }
 
     function showRentalFeedback(message, isOk = true) {
@@ -1444,10 +1345,9 @@
       const priceEl = document.getElementById('rentalPriceInput');
       const qtyEl = document.getElementById('rentalQtyInput');
 
-      const items = loadInventory();
-      const available = items.filter(i => i.qty > 0);
+      const available = currentInventory.filter(i => Number(i.qty) > 0);
 
-      if (available.length === 0) {
+      if (!available.length) {
         selectEl.innerHTML = `<option value="">لا توجد أصناف متوفرة في المخزن</option>`;
         hintEl.textContent = 'أضف أصنافاً بكمية أكبر من 0 في تبويب المخزن أولاً.';
         priceEl.value = '';
@@ -1514,13 +1414,12 @@
     }
 
     function openCloseRentalModal(rentalId) {
-      if (!verifySharedSubscription()) return;
+      if (!isSubscriptionValid) return showSharedLock();
       if (!managerRules.allowCloseRental) {
         return showRentalFeedback('تقفيل العمليات مقفل حالياً من المدير.', false);
       }
 
-      const rentals = loadRentals();
-      const r = rentals.find(x => String(x.id) === String(rentalId));
+      const r = currentRentals.find(x => String(x.id) === String(rentalId));
       if (!r || r.status === 'closed') return;
 
       activeClosingRentalId = r.id;
@@ -1585,8 +1484,7 @@
     }
 
     function onCloseParamsChange() {
-      const rentals = loadRentals();
-      const r = rentals.find(x => String(x.id) === String(activeClosingRentalId));
+      const r = currentRentals.find(x => String(x.id) === String(activeClosingRentalId));
       if (!r) return;
 
       const d = document.getElementById('cEndDate').value || getLocalDateStr();
@@ -1608,8 +1506,7 @@
     }
 
     function recalcCloseTotals() {
-      const rentals = loadRentals();
-      const r = rentals.find(x => String(x.id) === String(activeClosingRentalId));
+      const r = currentRentals.find(x => String(x.id) === String(activeClosingRentalId));
       if (!r) return;
 
       const rawDays = Math.max(1, Number(document.getElementById('cManualDays').value) || 1);
@@ -1638,17 +1535,16 @@
       displayEl.dataset.netDue = String(netDue);
     }
 
-    function confirmCloseRental() {
-      if (!verifySharedSubscription()) return;
+    async function confirmCloseRental() {
+      if (!isSubscriptionValid) return showSharedLock();
       if (!managerRules.allowCloseRental) {
         return showRentalFeedback('تقفيل العمليات مقفل من المدير.', false);
       }
 
-      const rentals = loadRentals();
-      const idx = rentals.findIndex(x => String(x.id) === String(activeClosingRentalId));
+      const idx = currentRentals.findIndex(x => String(x.id) === String(activeClosingRentalId));
       if (idx === -1) return;
 
-      const r = rentals[idx];
+      const r = currentRentals[idx];
       if (r.status === 'closed') return;
 
       const d = document.getElementById('cEndDate').value || getLocalDateStr();
@@ -1657,48 +1553,59 @@
       const displayEl = document.getElementById('cFinalDueDisplay');
 
       const returnedQty = Math.max(1, Number(r.qty) || 1);
-      const inventory = loadInventory();
-      const invIdx = inventory.findIndex(i => String(i.id) === String(r.itemId));
+      const updatedInv = [...currentInventory];
+      const invIdx = updatedInv.findIndex(i => String(i.id) === String(r.itemId));
 
       if (invIdx !== -1) {
-        inventory[invIdx].qty = (Number(inventory[invIdx].qty) || 0) + returnedQty;
+        updatedInv[invIdx] = {
+          ...updatedInv[invIdx],
+          qty: (Number(updatedInv[invIdx].qty) || 0) + returnedQty
+        };
       } else {
-        inventory.push({
+        updatedInv.push({
           id: String(r.itemId || ('restored_' + Date.now().toString(36))),
           name: r.itemName,
           qty: returnedQty,
           price: Number(r.price) || 0
         });
       }
-      saveInventory(inventory);
 
-      r.status = 'closed';
-      r.endDate = endIso;
-      r.endDay = getArabicDayName(d);
-      r.billedDays = Number(displayEl.dataset.billableDays) || 1;
-      r.unworkedFridays = Number(displayEl.dataset.unworked) || 0;
-      r.grossTotal = Number(displayEl.dataset.grossRental) || 0;
-      r.netDue = Number(displayEl.dataset.netDue) || 0;
-      r.closedByWorker = getCurrentShiftWorkerName();
-      r.closedAt = new Date().toISOString();
+      const closedRental = {
+        ...r,
+        status: 'closed',
+        endDate: endIso,
+        endDay: getArabicDayName(d),
+        billedDays: Number(displayEl.dataset.billableDays) || 1,
+        unworkedFridays: Number(displayEl.dataset.unworked) || 0,
+        grossTotal: Number(displayEl.dataset.grossRental) || 0,
+        netDue: Number(displayEl.dataset.netDue) || 0,
+        closedByWorker: getCurrentShiftWorkerName(),
+        closedAt: new Date().toISOString()
+      };
 
-      saveRentals(rentals);
-      closeModalById('closeRentalModal');
-      populateRentalItemDropdown();
-      renderRentalsLists();
-      showRentalFeedback(`تم التقفيل وإرجاع (${returnedQty}) من "${r.itemName}" إلى المخزن.`);
-      openInvoiceModal(r.id);
+      try {
+        await persistInventoryToServer(updatedInv);
+        await persistRentalToServer(closedRental);
+
+        currentRentals[idx] = closedRental;
+        closeModalById('closeRentalModal');
+        populateRentalItemDropdown();
+        renderInventoryTable();
+        renderRentalsLists();
+        showRentalFeedback(`تم التقفيل وإرجاع (${returnedQty}) من "${r.itemName}" إلى المخزن في السيرفر.`);
+        openInvoiceModal(closedRental.id);
+      } catch (err) {
+        showRentalFeedback(err.message, false);
+      }
     }
 
     function openInvoiceModal(rentalId) {
-      const rentals = loadRentals();
-      const r = rentals.find(x => String(x.id) === String(rentalId));
+      const r = currentRentals.find(x => String(x.id) === String(rentalId));
       if (!r) return;
 
-      const branding = getBrandingData();
-      const shopName = (branding.shopName && branding.shopName.trim()) || DEFAULT_APP_NAME;
-      const shopPhone = (branding.shopPhone && branding.shopPhone.trim()) || '';
-      const shopAddr = (branding.shopAddr && branding.shopAddr.trim()) || '';
+      const shopName = (currentBranding.shopName && currentBranding.shopName.trim()) || DEFAULT_APP_NAME;
+      const shopPhone = (currentBranding.shopPhone && currentBranding.shopPhone.trim()) || '';
+      const shopAddr = (currentBranding.shopAddr && currentBranding.shopAddr.trim()) || '';
 
       const subParts = [];
       if (shopPhone) subParts.push(`جوال: ${shopPhone}`);
@@ -1784,9 +1691,8 @@
     }
 
     function renderRentalsLists() {
-      const rentals = loadRentals();
-      const activeList = rentals.filter(r => r.status !== 'closed');
-      const closedList = rentals.filter(r => r.status === 'closed');
+      const activeList = currentRentals.filter(r => r.status !== 'closed');
+      const closedList = currentRentals.filter(r => r.status === 'closed');
 
       document.getElementById('activeRentalsCount').textContent = String(activeList.length);
       document.getElementById('closedRentalsCount').textContent = String(closedList.length);
@@ -1794,7 +1700,7 @@
       const activeContainer = document.getElementById('activeRentalsContainer');
       const closedContainer = document.getElementById('closedRentalsContainer');
 
-      if (activeList.length === 0) {
+      if (!activeList.length) {
         activeContainer.innerHTML = `<div class="empty-box">لا توجد عمليات مؤجرة حالياً.</div>`;
       } else {
         activeContainer.innerHTML = activeList.map(r => `
@@ -1818,7 +1724,7 @@
         `).join('');
       }
 
-      if (closedList.length === 0) {
+      if (!closedList.length) {
         closedContainer.innerHTML = `<div class="empty-box">لا توجد عمليات مقفلة بعد.</div>`;
       } else {
         closedContainer.innerHTML = closedList.map(r => `
@@ -1847,7 +1753,7 @@
     }
 
     function switchSection(sectionId, btnEl) {
-      if (!verifySharedSubscription()) return;
+      if (!isSubscriptionValid) return showSharedLock();
       document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
       const target = document.getElementById(sectionId);
       if (target) target.classList.add('active');
@@ -1855,31 +1761,24 @@
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
       if (btnEl) btnEl.classList.add('active');
 
-      if (sectionId === 'sec-inventory') {
-        renderInventoryTable();
-      } else if (sectionId === 'sec-rentals') {
-        loadAndApplyManagerRules();
-        populateRentalItemDropdown();
-        renderRentalsLists();
-      }
+      syncFromServer();
     }
 
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       getOrCreateDeviceId();
-      renderDynamicHeader();
-      const subOk = verifySharedSubscription();
-      loadAndApplyManagerRules();
-      renderInventoryTable();
-      populateRentalItemDropdown();
-      renderRentalsLists();
+      document.getElementById('lockServerUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      document.getElementById('lockShopIdInput').value = localStorage.getItem(SHOP_ID_KEY) || '';
 
       document.getElementById('rentalStartDate').value = getLocalDateStr();
       document.getElementById('rentalStartTime').value = getLocalTimeStr();
 
-      if (subOk) {
+      renderDynamicHeader();
+      applyManagerRulesUI();
+      updateShiftBadge();
+
+      const synced = await syncFromServer();
+      if (synced) {
         ensureWorkerShiftModal();
-      } else {
-        updateShiftBadge();
       }
 
       const shiftBadge = document.getElementById('headerShiftBadge');
@@ -1894,9 +1793,9 @@
       const invForm = document.getElementById('inventoryForm');
       const cancelEditBtn = document.getElementById('cancelEditBtn');
 
-      invForm.addEventListener('submit', (e) => {
+      invForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!verifySharedSubscription()) return;
+        if (!isSubscriptionValid) return showSharedLock();
 
         const name = document.getElementById('itemNameInput').value.trim();
         const qty = Number(document.getElementById('itemQtyInput').value);
@@ -1906,35 +1805,35 @@
         if (!Number.isFinite(qty) || qty < 1) return showInvFeedback('الكمية يجب أن تكون 1 فأكثر.', false);
         if (!Number.isFinite(price) || price < 0) return showInvFeedback('السعر يجب أن يكون 0 فأكثر.', false);
 
-        const items = loadInventory();
+        const nextList = [...currentInventory];
 
         if (editingItemId) {
-          const idx = items.findIndex(i => String(i.id) === String(editingItemId));
+          const idx = nextList.findIndex(i => String(i.id) === String(editingItemId));
           if (idx !== -1) {
-            items[idx] = {
-              ...items[idx],
+            nextList[idx] = {
+              ...nextList[idx],
               name,
               qty: Math.floor(qty),
               price
             };
-            saveInventory(items);
-            resetInventoryForm();
-            renderInventoryTable();
-            populateRentalItemDropdown();
-            showInvFeedback('تم تحديث الصنف وحفظه محلياً.');
           }
         } else {
-          items.push({
+          nextList.push({
             id: 'inv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
             name,
             qty: Math.floor(qty),
             price
           });
-          saveInventory(items);
+        }
+
+        try {
+          await persistInventoryToServer(nextList);
           resetInventoryForm();
           renderInventoryTable();
           populateRentalItemDropdown();
-          showInvFeedback('تمت إضافة الصنف وحفظه محلياً بدون إنترنت.');
+          showInvFeedback('تم حفظ الصنف في السيرفر بنجاح.');
+        } catch (err) {
+          showInvFeedback(err.message, false);
         }
       });
 
@@ -1945,8 +1844,7 @@
 
       const rentalSelect = document.getElementById('rentalItemSelect');
       rentalSelect.addEventListener('change', () => {
-        const items = loadInventory();
-        const chosen = items.find(i => String(i.id) === String(rentalSelect.value));
+        const chosen = currentInventory.find(i => String(i.id) === String(rentalSelect.value));
         const hintEl = document.getElementById('selectedItemStockHint');
         const priceEl = document.getElementById('rentalPriceInput');
         const qtyEl = document.getElementById('rentalQtyInput');
@@ -1966,10 +1864,9 @@
       const rentalForm = document.getElementById('rentalForm');
       rentalForm.addEventListener('submit', (e) => {
         e.preventDefault();
-        if (!verifySharedSubscription()) return;
-        loadAndApplyManagerRules();
+        if (!isSubscriptionValid) return showSharedLock();
 
-        ensureWorkerShiftModal((shiftRec) => {
+        ensureWorkerShiftModal(async (shiftRec) => {
           const clientName = document.getElementById('clientNameInput').value.trim();
           const clientPhone = document.getElementById('clientPhoneInput').value.trim();
           const itemId = rentalSelect.value;
@@ -1985,11 +1882,11 @@
             return showRentalFeedback('اسم العميل إجباري حسب إعدادات المدير.', false);
           }
 
-          const inventory = loadInventory();
-          const invIdx = inventory.findIndex(i => String(i.id) === String(itemId));
+          const updatedInv = [...currentInventory];
+          const invIdx = updatedInv.findIndex(i => String(i.id) === String(itemId));
           if (invIdx === -1) return showRentalFeedback('يرجى اختيار صنف متوفر من المخزن.', false);
 
-          const chosenItem = inventory[invIdx];
+          const chosenItem = updatedInv[invIdx];
           const price = managerRules.allowPriceEdit
             ? Number(document.getElementById('rentalPriceInput').value)
             : Number(chosenItem.price);
@@ -2003,8 +1900,10 @@
           const cleanQty = Math.floor(qty);
           const startIso = `${startDateStr}T${startTimeStr}`;
 
-          inventory[invIdx].qty = chosenItem.qty - cleanQty;
-          saveInventory(inventory);
+          updatedInv[invIdx] = {
+            ...chosenItem,
+            qty: chosenItem.qty - cleanQty
+          };
 
           const newRental = {
             id: 'rent_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6),
@@ -2026,42 +1925,30 @@
             createdAt: new Date().toISOString()
           };
 
-          const rentals = loadRentals();
-          rentals.unshift(newRental);
-          saveRentals(rentals);
+          try {
+            await persistInventoryToServer(updatedInv);
+            await persistRentalToServer(newRental);
 
-          document.getElementById('clientNameInput').value = '';
-          document.getElementById('clientPhoneInput').value = '';
-          document.getElementById('rentalQtyInput').value = '1';
-          document.getElementById('rentalAdvanceInput').value = '0';
-          document.getElementById('rentalNotesInput').value = '';
-          document.getElementById('rentalStartDate').value = getLocalDateStr();
-          document.getElementById('rentalStartTime').value = getLocalTimeStr();
+            currentRentals.unshift(newRental);
 
-          populateRentalItemDropdown();
-          renderInventoryTable();
-          renderRentalsLists();
-          showRentalFeedback(`تم تسجيل التأجير وخصم (${cleanQty}) من "${chosenItem.name}" في المخزن.`);
-          openInvoiceModal(newRental.id);
+            document.getElementById('clientNameInput').value = '';
+            document.getElementById('clientPhoneInput').value = '';
+            document.getElementById('rentalQtyInput').value = '1';
+            document.getElementById('rentalAdvanceInput').value = '0';
+            document.getElementById('rentalNotesInput').value = '';
+            document.getElementById('rentalStartDate').value = getLocalDateStr();
+            document.getElementById('rentalStartTime').value = getLocalTimeStr();
+
+            populateRentalItemDropdown();
+            renderInventoryTable();
+            renderRentalsLists();
+            showRentalFeedback(`تم تسجيل التأجير وخصم (${cleanQty}) من "${chosenItem.name}" في السيرفر.`);
+            openInvoiceModal(newRental.id);
+          } catch (err) {
+            showRentalFeedback(err.message, false);
+          }
         });
       });
-    });
-
-    window.addEventListener('storage', (event) => {
-      if (event.key === SUBSCRIPTION_STORAGE_KEY) {
-        verifySharedSubscription();
-      } else if (event.key === BRANDING_STORAGE_KEY) {
-        renderDynamicHeader();
-      } else if (event.key === MANAGER_RULES_STORAGE_KEY) {
-        loadAndApplyManagerRules();
-      } else if (event.key === INVENTORY_STORAGE_KEY) {
-        renderInventoryTable();
-        populateRentalItemDropdown();
-      } else if (event.key === RENTALS_STORAGE_KEY) {
-        renderRentalsLists();
-      } else if (event.key === WORKER_SHIFT_STORAGE_KEY) {
-        updateShiftBadge();
-      }
     });
   </script>
 </body>
