@@ -55,7 +55,18 @@ function saveLockConfig(cfg) {
 
 function getInventoryItems() {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEYS.INVENTORY) || '[]');
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.INVENTORY) || '[]');
+    return Array.isArray(raw)
+      ? raw.map(item => ({
+          id: item.id || ('item_' + Math.random().toString(36).slice(2, 8)),
+          name: item.name || '',
+          qty: Number(item.qty) || 1,
+          pricePerDay: Number(item.pricePerDay) || 0,
+          notes: item.notes || '',
+          createdAt: item.createdAt || new Date().toISOString(),
+          updatedAt: item.updatedAt || null
+        }))
+      : [];
   } catch {
     return [];
   }
@@ -164,22 +175,26 @@ function renderEmptyOrListInventory() {
     ? `<p style="color:#94a3b8;font-size:0.88rem;padding:10px 0;">المخزن فارغ حالياً. أضف أول معدة أو غرض من النموذج بالأعلى.</p>`
     : items.map((item, idx) => `
         <div style="background:#0f172a;border:1px solid #334155;border-radius:10px;padding:12px;margin-bottom:10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
             <div>
               <strong>${item.name}</strong>
-              <div style="color:#94a3b8;font-size:0.85rem;">
+              <div style="color:#94a3b8;font-size:0.85rem;margin-top:2px;">
                 الكمية: <span class="num-en">${item.qty}</span>
+                | سعر الفترة/اليوم: <span class="num-en">${item.pricePerDay}</span>
                 ${item.notes ? ` — ${item.notes}` : ''}
               </div>
             </div>
-            <button type="button" class="btn btn-danger" style="width:auto;padding:6px 12px;margin-top:0;" data-del-idx="${idx}">حذف</button>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary" style="width:auto;padding:6px 10px;margin-top:0;" data-price-idx="${idx}">تعديل السعر</button>
+              <button type="button" class="btn btn-danger" style="width:auto;padding:6px 10px;margin-top:0;" data-del-idx="${idx}">حذف</button>
+            </div>
           </div>
         </div>
       `).join('');
 
   return `
     <div class="card">
-      <h2>إضافة معدة للمخزن</h2>
+      <h2>إضافة معدة للمخزن وتسعيرها</h2>
       <div class="field">
         <label>اسم المعدة / الغرض</label>
         <input id="invNameInput" type="text" placeholder="مثال: دريل كهربائي أو ماطور" />
@@ -187,6 +202,10 @@ function renderEmptyOrListInventory() {
       <div class="field">
         <label>الكمية</label>
         <input id="invQtyInput" type="number" class="num-en" min="1" value="1" />
+      </div>
+      <div class="field">
+        <label>سعر الإيجار (لليوم / للفترة)</label>
+        <input id="invPriceInput" type="number" class="num-en" min="0" step="any" value="0" placeholder="مثال: 2000" />
       </div>
       <div class="field">
         <label>ملاحظة (اختياري)</label>
@@ -197,7 +216,7 @@ function renderEmptyOrListInventory() {
     </div>
 
     <div class="card">
-      <h2>المخزن (<span class="num-en">${items.length}</span>)</h2>
+      <h2>المخزن والأسعار (<span class="num-en">${items.length}</span>)</h2>
       <div id="invItemsList">${listHtml}</div>
     </div>
   `;
@@ -216,6 +235,7 @@ function bindInventoryEvents(onAfterChange) {
     addBtn.addEventListener('click', () => {
       const name = (document.getElementById('invNameInput')?.value || '').trim();
       const qty = Number(document.getElementById('invQtyInput')?.value || 0);
+      const pricePerDay = Number(document.getElementById('invPriceInput')?.value || 0);
       const notes = (document.getElementById('invNotesInput')?.value || '').trim();
 
       if (!name) {
@@ -224,19 +244,46 @@ function bindInventoryEvents(onAfterChange) {
       if (!Number.isFinite(qty) || qty < 1) {
         return showInvMsg('أدخل كمية صحيحة (1 فأكثر).', false);
       }
+      if (!Number.isFinite(pricePerDay) || pricePerDay < 0) {
+        return showInvMsg('أدخل سعراً صحيحاً (0 فأكثر).', false);
+      }
 
       const current = getInventoryItems();
       current.push({
         id: 'item_' + Date.now().toString(36),
         name,
         qty: Math.floor(qty),
+        pricePerDay,
         notes,
-        createdAt: new Date().toISOString()
+        createdAt: new Date().toISOString(),
+        updatedAt: null
       });
       saveInventoryItems(current);
       if (typeof onAfterChange === 'function') onAfterChange();
     });
   }
+
+  document.querySelectorAll('[data-price-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.priceIdx);
+      const current = getInventoryItems();
+      if (idx < 0 || idx >= current.length) return;
+
+      const target = current[idx];
+      const nextVal = prompt(`أدخل السعر الجديد للمعدة (${target.name}):`, String(target.pricePerDay ?? 0));
+      if (nextVal === null) return;
+
+      const parsedPrice = Number(nextVal);
+      if (!Number.isFinite(parsedPrice) || parsedPrice < 0) {
+        return showInvMsg('السعر المدخل غير صحيح.', false);
+      }
+
+      current[idx].pricePerDay = parsedPrice;
+      current[idx].updatedAt = new Date().toISOString();
+      saveInventoryItems(current);
+      if (typeof onAfterChange === 'function') onAfterChange();
+    });
+  });
 
   document.querySelectorAll('[data-del-idx]').forEach(btn => {
     btn.addEventListener('click', () => {
