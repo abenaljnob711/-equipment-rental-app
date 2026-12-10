@@ -1,351 +1,172 @@
-// نسخة غير مختبرة - بانتظار الاختبار على Render
-// لا تنشر على Render ولا تدمج في main قبل الاختبار
-const express = require('express');
-const cors = require('cors');
-const crypto = require('crypto');
-const path = require('path');
-
-const app = express();
-const PORT = process.env.PORT || 3000;
-const ADMIN_SECRET = process.env.ADMIN_SECRET || 'CHANGE_THIS_ADMIN_SECRET';
-
-app.use(cors());
-app.use(express.json({ limit: '5mb' }));
-
-// تخزين مبدئي في الذاكرة
-const db = {
-  shops: [],
-  licenses: [],
-  recoveryRequests: [],
-  shopData: Object.create(null)
-};
-
-function generateSixDigitCode() {
-  return String(crypto.randomInt(100000, 999999));
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head><style>
+@font-face {
+  font-family: "Optimistic";
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+  src: url("/fonts/OptimisticAI_VF_Optimized.woff2") format("woff2");
 }
-
-function generateId(prefix) {
-  return `${prefix}_${crypto.randomBytes(4).toString('hex')}`;
+@font-face {
+  font-family: "Optimistic Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/OptimisticMono_W_TextRegular.woff2") format("woff2");
 }
-
-function calculateSubscriptionExpiry({
-  planType = 'months',
-  months = 1,
-  days = null
-}) {
-  if (planType === 'free') {
-    return null;
-  }
-  const now = new Date();
-  if (days !== null && days !== undefined && Number(days) > 0) {
-    return new Date(now.getTime() + Number(days) * 24 * 60 * 60 * 1000).toISOString();
-  }
-  const monthsCount = Math.max(1, Number(months) || 1);
-  const expiry = new Date(now);
-  expiry.setMonth(expiry.getMonth() + monthsCount);
-  return expiry.toISOString();
+:where(html) {
+  font-family: "Optimistic", system-ui, sans-serif;
 }
-
-function getSubscriptionStatus(shop) {
-  if (!shop || !shop.active) {
-    return { active: false, expired: false, remainingDays: 0, status: 'inactive' };
-  }
-  if (shop.planType === 'free' || !shop.expiresAt) {
-    return { active: true, expired: false, remainingDays: null, status: 'active' };
-  }
-  const expiryTime = new Date(shop.expiresAt).getTime();
-  if (!Number.isFinite(expiryTime)) {
-    return { active: false, expired: true, remainingDays: 0, status: 'invalid_expiry' };
-  }
-  const remainingMs = expiryTime - Date.now();
-  const expired = remainingMs <= 0;
-  return {
-    active: !expired,
-    expired,
-    remainingDays: expired ? 0 : Math.ceil(remainingMs / (24 * 60 * 60 * 1000)),
-    status: expired ? 'expired' : 'active'
-  };
+:where(code, pre, kbd, samp) {
+  font-family: "Optimistic Mono", ui-monospace, monospace;
 }
-
-function isSubscriptionExpired(shop) {
-  return getSubscriptionStatus(shop).expired;
-}
-
-function requireAdmin(req, res, next) {
-  const key = req.headers['x-admin-secret'];
-  if (!key || key !== ADMIN_SECRET) {
-    return res.status(401).json({ ok: false, message: 'غير مصرّح لك بالدخول كإدارة رسمية' });
-  }
-  next();
-}
-
-app.get('/health', (req, res) => {
-  res.json({ ok: true, service: 'central-license-server', status: 'running' });
-});
-
-function buildAdminOverview() {
-  const totalSoldShops = db.shops.length;
-  const data = db.shops.map(shop => ({
-    ...shop,
-    expired: isSubscriptionExpired(shop),
-    subscription: getSubscriptionStatus(shop),
-    licenses: db.licenses.filter(l => l.shopId === shop.shopId)
-  }));
-  return {
-    ok: true,
-    totalSoldShops,
-    shops: data,
-    pendingRecoveryRequests: db.recoveryRequests.filter(r => r.status === 'pending_admin_code')
-  };
-}
-
-// GET: قراءة المحلات والتراخيص وحالة الاشتراك
-app.get(['/admin/shops', '/api/admin/shops'], requireAdmin, (req, res) => {
-  res.json(buildAdminOverview());
-});
-
-// 1. إنشاء محل جديد - POST
-app.post(['/admin/shops', '/api/admin/shops'], requireAdmin, (req, res) => {
-  const { shopName, logoData = null, maxDevices = 2, role = 'manager', planType = 'months', months = 1, days = null } = req.body;
-  if (!shopName || !shopName.trim()) {
-    return res.status(400).json({ ok: false, message: 'اسم المحل مطلوب' });
-  }
-  const normalizedPlan = ['free', 'months', 'days'].includes(planType) ? planType : 'months';
-  const expiresAt = calculateSubscriptionExpiry({ planType: normalizedPlan, months, days });
-  const nowIso = new Date().toISOString();
-  const shop = {
-    shopId: generateId('shop'),
-    shopName: shopName.trim(),
-    logoData: typeof logoData === 'string' && logoData.trim() ? logoData.trim() : null,
-    maxDevices: Math.max(1, Number(maxDevices) || 2),
-    planType: normalizedPlan,
-    months: normalizedPlan === 'months' ? Math.max(1, Number(months) || 1) : null,
-    days: normalizedPlan === 'days' ? Number(days) : null,
-    expiresAt,
-    active: true,
-    createdAt: nowIso,
-    updatedAt: nowIso
-  };
-  db.shops.push(shop);
-  const code = generateSixDigitCode();
-  const license = { code, shopId: shop.shopId, role: role === 'worker' ? 'worker' : 'manager', deviceId: null, active: true, createdAt: nowIso, activatedAt: null };
-  db.licenses.push(license);
-  res.status(201).json({ ok: true, shop, verificationCode: code, role: license.role });
-});
-
-// 2. إضافة جهاز / توليد كود تحقق جديد
-app.post(['/admin/licenses', '/api/admin/licenses'], requireAdmin, (req, res) => {
-  const { shopId, role = 'worker' } = req.body;
-  const shop = db.shops.find(s => s.shopId === shopId);
-  if (!shop) return res.status(404).json({ ok: false, message: 'المحل غير موجود' });
-  const activeBoundCount = db.licenses.filter(l => l.shopId === shopId && l.active && l.deviceId).length;
-  if (activeBoundCount >= shop.maxDevices) return res.status(400).json({ ok: false, message: 'تم الوصول للحد الأقصى للأجهزة المسموحة لهذا المحل' });
-  const code = generateSixDigitCode();
-  const license = { code, shopId: shop.shopId, role: role === 'manager' ? 'manager' : 'worker', deviceId: null, active: true, createdAt: new Date().toISOString(), activatedAt: null };
-  db.licenses.push(license);
-  res.status(201).json({ ok: true, shopName: shop.shopName, shopId: shop.shopId, verificationCode: code, role: license.role });
-});
-
-// 3. تحديث اسم المحل والشعار
-app.post(['/admin/shops/branding', '/api/admin/shops/branding'], requireAdmin, (req, res) => {
-  const { shopId, shopName, logoData } = req.body;
-  const shop = db.shops.find(s => s.shopId === shopId);
-  if (!shop) return res.status(404).json({ ok: false, message: 'المحل غير موجود' });
-  if (typeof shopName === 'string' && shopName.trim()) shop.shopName = shopName.trim();
-  if (typeof logoData === 'string') shop.logoData = logoData.trim() || null;
-  shop.updatedAt = new Date().toISOString();
-  res.json({ ok: true, shop });
-});
-
-// 4. تحديد أو تجديد مدة الاشتراك
-app.post(['/admin/subscriptions/set', '/api/admin/subscriptions/set'], requireAdmin, (req, res) => {
-  const { shopId, planType = 'months', months = 1, days = null, active = true } = req.body;
-  const shop = db.shops.find(s => s.shopId === shopId);
-  if (!shop) return res.status(404).json({ ok: false, message: 'المحل غير موجود' });
-  const normalizedPlan = ['free', 'months', 'days'].includes(planType) ? planType : 'months';
-  shop.planType = normalizedPlan;
-  shop.months = normalizedPlan === 'months' ? Math.max(1, Number(months) || 1) : null;
-  shop.days = normalizedPlan === 'days' ? Number(days) : null;
-  shop.expiresAt = calculateSubscriptionExpiry({ planType: normalizedPlan, months, days });
-  shop.active = Boolean(active);
-  shop.updatedAt = new Date().toISOString();
-  res.json({ ok: true, shop });
-});
-
-// 5. إيقاف أو تفعيل جهاز/كود
-app.post(['/admin/licenses/toggle', '/api/admin/licenses/toggle'], requireAdmin, (req, res) => {
-  const { code, active } = req.body;
-  const license = db.licenses.find(l => l.code === code);
-  if (!license) return res.status(404).json({ ok: false, message: 'كود التحقق غير موجود' });
-  license.active = Boolean(active);
-  res.json({ ok: true, license });
-});
-
-// 6. إصدار رمز استعادة كلمة المرور
-app.post(['/admin/recovery/issue', '/api/admin/recovery/issue'], requireAdmin, (req, res) => {
-  const { requestId } = req.body;
-  const reqItem = db.recoveryRequests.find(r => r.requestId === requestId);
-  if (!reqItem) return res.status(404).json({ ok: false, message: 'طلب الاستعادة غير موجود' });
-  const newOtp = generateSixDigitCode();
-  reqItem.otpCode = newOtp;
-  reqItem.status = 'code_issued';
-  reqItem.issuedAt = new Date().toISOString();
-  res.json({ ok: true, requestId: reqItem.requestId, recoveryCode: newOtp, status: reqItem.status });
-});
-
-// 7. عرض ملخص الإدارة
-app.get(['/admin/overview', '/api/admin/overview'], requireAdmin, (req, res) => {
-  res.json(buildAdminOverview());
-});
-
-// 1. تفعيل التطبيق وربطه بالجهاز
-app.post('/auth/activate', (req, res) => {
-  const { code, deviceId } = req.body;
-  if (!code || !deviceId) return res.status(400).json({ ok: false, message: 'كود التحقق ومعرّف الجهاز مطلوبان' });
-  const license = db.licenses.find(l => l.code === String(code).trim());
-  if (!license || !license.active) return res.status(403).json({ ok: false, message: 'كود التحقق غير صحيح أو موقوف' });
-  const shop = db.shops.find(s => s.shopId === license.shopId);
-  if (!shop || !shop.active) return res.status(403).json({ ok: false, message: 'حساب المحل غير نشط' });
-  if (isSubscriptionExpired(shop)) return res.status(403).json({ ok: false, message: 'انتهت مدة اشتراك المحل، يرجى التواصل مع الإدارة الرسمية للتجديد' });
-  if (license.deviceId && license.deviceId !== deviceId) return res.status(403).json({ ok: false, message: 'هذا الكود مرتبط بجهاز آخر ولا يمكن نقله' });
-  if (!license.deviceId) { license.deviceId = deviceId; license.activatedAt = new Date().toISOString(); }
-  res.json({ ok: true, activated: true, shopId: shop.shopId, shopName: shop.shopName, logoData: shop.logoData || null, planType: shop.planType, expiresAt: shop.expiresAt, role: license.role, deviceId: license.deviceId });
-});
-
-// 2. التحقق من حالة الجهاز والاشتراك
-app.post('/auth/verify-device', (req, res) => {
-  const { deviceId, shopId } = req.body;
-  const license = db.licenses.find(l => l.deviceId === deviceId && (!shopId || l.shopId === shopId));
-  const shop = license ? db.shops.find(s => s.shopId === license.shopId) : null;
-  if (!license || !license.active || !shop || !shop.active) return res.status(403).json({ ok: false, valid: false, message: 'الجهاز غير مفعّل أو تم إيقاف الترخيص' });
-  if (isSubscriptionExpired(shop)) return res.status(403).json({ ok: false, valid: false, message: 'انتهت مدة اشتراك المحل' });
-  res.json({ ok: true, valid: true, shopId: shop.shopId, shopName: shop.shopName, logoData: shop.logoData || null, planType: shop.planType, expiresAt: shop.expiresAt, role: license.role });
-});
-
-// 3. طلب استعادة كلمة المرور
-app.post('/auth/forgot-password/request', (req, res) => {
-  const { shopId, deviceId, role = 'manager' } = req.body;
-  if (!deviceId) return res.status(400).json({ ok: false, message: 'معرّف الجهاز مطلوب' });
-  const requestItem = { requestId: generateId('rec'), shopId: shopId || null, deviceId, role, otpCode: null, status: 'pending_admin_code', createdAt: new Date().toISOString(), issuedAt: null, verifiedAt: null };
-  db.recoveryRequests.push(requestItem);
-  res.status(201).json({ ok: true, requestId: requestItem.requestId, status: requestItem.status, message: 'تم إرسال طلب الاستعادة للإدارة الرسمية بانتظار إصدار الرمز الجديد' });
-});
-
-// 4. تأكيد رمز الاستعادة
-app.post('/auth/forgot-password/verify', (req, res) => {
-  const { requestId, recoveryCode, deviceId } = req.body;
-  const reqItem = db.recoveryRequests.find(r => r.requestId === requestId);
-  if (!reqItem || reqItem.status !== 'code_issued') return res.status(400).json({ ok: false, message: 'لم يتم إصدار رمز استعادة لهذا الطلب بعد' });
-  if (reqItem.deviceId !== deviceId || reqItem.otpCode !== String(recoveryCode).trim()) return res.status(403).json({ ok: false, message: 'رمز الاستعادة أو بيانات الجهاز غير صحيحة' });
-  reqItem.status = 'verified';
-  reqItem.verifiedAt = new Date().toISOString();
-  res.json({ ok: true, verified: true, message: 'تم التحقق بنجاح، يمكنك الآن تعيين كلمة مرور/قفل جديد' });
-});
-
-function ensureShopData(shopId) {
-  if (!db.shopData[shopId]) {
-    db.shopData[shopId] = { inventory: [], rentals: [], branding: {}, rules: { requireClientName: true, allowPriceEdit: false, allowDiscount: false, allowCloseRental: true, maxDiscount: 0 } };
-  }
-  return db.shopData[shopId];
-}
-
-function shopSubscriptionOrReject(req, res, next) {
-  const shopId = String(req.params.shopId || '').trim();
-  const deviceId = String(req.headers['x-device-id'] || '').trim();
-  if (!shopId) return res.status(400).json({ ok: false, message: 'معرف المحل مطلوب' });
-  if (!deviceId) return res.status(401).json({ ok: false, message: 'معرف الجهاز x-device-id مطلوب' });
-  const shop = db.shops.find(item => item.shopId === shopId);
-  if (!shop || !shop.active) return res.status(403).json({ ok: false, message: 'المحل غير موجود أو موقوف' });
-  const subscription = getSubscriptionStatus(shop);
-  if (!subscription.active) return res.status(403).json({ ok: false, message: subscription.expired ? 'انتهت مدة اشتراك المحل' : 'اشتراك المحل غير نشط', subscription });
-  const license = db.licenses.find(item => item.shopId === shopId && item.deviceId === deviceId && item.active === true);
-  if (!license) return res.status(403).json({ ok: false, message: 'هذا الجهاز غير مرتبط بترخيص مفعّل لهذا المحل' });
-  req.shop = shop; req.shopLicense = license; req.shopData = ensureShopData(shopId); req.subscriptionStatus = subscription;
-  next();
-}
-
-function normalizeInventoryItem(item, index) {
-  const source = item && typeof item === 'object' ? item : {};
-  const quantity = Math.max(0, Number(source.quantity ?? source.qty ?? source.total ?? 0) || 0);
-  const available = Math.max(0, Math.min(quantity, Number(source.available ?? quantity) || 0));
-  return { ...source, id: String(source.id || source.itemId || ('item_' + (index + 1))), name: String(source.name || source.itemName || '').trim(), quantity, qty: quantity, total: quantity, available, price: Math.max(0, Number(source.price ?? source.dailyPrice ?? 0) || 0) };
-}
-
-function normalizeRental(rental) {
-  const source = rental && typeof rental === 'object' ? rental : {};
-  const id = String(source.id || source.rentalId || generateId('rental'));
-  const customer = String(source.customer ?? source.clientName ?? source.customerName ?? '');
-  const amount = Math.max(0, Number(source.amount ?? source.advanceAmount ?? source.grossTotal ?? 0) || 0);
-  const itemName = String(source.itemName ?? source.equipmentName ?? '');
-  return { ...source, id, rentalId: String(source.rentalId || id), itemId: String(source.itemId || ''), quantity: Math.max(1, Number(source.quantity) || 1), customer, clientName: customer, customerName: customer, amount, advanceAmount: amount, grossTotal: amount, itemName, equipmentName: itemName, status: String(source.status || 'active') };
-}
-
-app.get('/api/shop/:shopId/bootstrap', shopSubscriptionOrReject, (req, res) => {
-  const data = req.shopData;
-  const branding = { shopName: req.shop.shopName, logoBase64: req.shop.logoData || null, ...(data.branding || {}) };
-  res.json({ ok: true, shopId: req.shop.shopId, subscription: { ...req.subscriptionStatus, planType: req.shop.planType, expiresAt: req.shop.expiresAt || null }, branding, rules: data.rules, inventory: data.inventory, rentals: data.rentals });
-});
-
-app.put('/api/shop/:shopId/inventory', shopSubscriptionOrReject, (req, res) => {
-  const items = Array.isArray(req.body.items) ? req.body.items : null;
-  if (!items) return res.status(400).json({ ok: false, message: 'قائمة items مطلوبة' });
-  req.shopData.inventory = items.map(normalizeInventoryItem);
-  res.json({ ok: true, items: req.shopData.inventory, inventory: req.shopData.inventory });
-});
-
-app.post('/api/shop/:shopId/rentals', shopSubscriptionOrReject, (req, res) => {
-  const payload = req.body && req.body.rental ? req.body.rental : req.body;
-  const action = String(payload.action || req.body.action || 'create').toLowerCase();
-  const rentalId = String(payload.rentalId || payload.id || '').trim();
-  if (action === 'close') {
-    if (!rentalId) return res.status(400).json({ ok: false, message: 'معرف الإيجار مطلوب للإغلاق' });
-    const rental = req.shopData.rentals.find(item => item.id === rentalId || item.rentalId === rentalId);
-    if (!rental) return res.status(404).json({ ok: false, message: 'الإيجار غير موجود' });
-    if (rental.status !== 'closed') {
-      const inventoryItem = req.shopData.inventory.find(item => item.id === rental.itemId);
-      if (inventoryItem) inventoryItem.available = Math.min(inventoryItem.quantity, inventoryItem.available + rental.quantity);
-      rental.status = 'closed'; rental.closedAt = new Date().toISOString();
+</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إدارة المحلات - نظام تأجير المعدات</title>
+  <style>
+    :root { --bg:#0f1117; --card:#181b24; --card-2:#202430; --border:#2c3142; --text:#f3f4f6; --muted:#9ca3af; --accent:#3b82f6; --accent-hover:#2563eb; --success:#10b981; --danger:#ef4444; --warning:#f59e0b; }
+    * { box-sizing:border-box; margin:0; padding:0; font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif; }
+    body { background:var(--bg); color:var(--text); padding:16px; line-height:1.5; }
+    .container { max-width:1120px; margin:0 auto; display:grid; gap:16px; }
+    .header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); padding:16px; border-radius:12px; }
+    .header h1 { font-size:1.2rem; font-weight:700; }
+    .status-badge { font-size:.85rem; padding:6px 12px; border-radius:999px; background:var(--card-2); border:1px solid var(--border); color:var(--muted); font-variant-numeric:tabular-nums; }
+    .status-badge.ok { color:#6ee7b7; border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.12); }
+    .status-badge.err { color:#fca5a5; border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.12); }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .card-title { font-size:1rem; font-weight:700; margin-bottom:12px; }
+    .grid-2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:12px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:12px; }
+    .field { display:flex; flex-direction:column; gap:6px; }
+    label { font-size:.85rem; color:var(--muted); }
+    input, select { background:var(--card-2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:.95rem; outline:none; width:100%; }
+    input:focus, select:focus { border-color:var(--accent); }
+    .ltr-input { direction:ltr; text-align:left; font-variant-numeric:tabular-nums; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+    button { border:none; border-radius:8px; padding:9px 14px; font-size:.88rem; font-weight:600; cursor:pointer; transition:.15s ease; color:#fff; }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .btn-primary { background:var(--accent); } .btn-primary:hover:not(:disabled) { background:var(--accent-hover); }
+    .btn-success { background:var(--success); color:#06281e; } .btn-warning { background:var(--warning); color:#271802; } .btn-danger { background:var(--danger); } .btn-ghost { background:var(--card-2); border:1px solid var(--border); color:var(--text); }
+    .table-wrap { width:100%; overflow-x:auto; border-radius:10px; border:1px solid var(--border); }
+    table { width:100%; border-collapse:collapse; min-width:760px; font-variant-numeric:tabular-nums; }
+    th, td { padding:11px 12px; text-align:right; border-bottom:1px solid var(--border); font-size:.9rem; }
+    th { background:var(--card-2); color:var(--muted); font-weight:600; } tr:last-child td { border-bottom:none; }
+    .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:.78rem; font-weight:700; } .pill-active { background:rgba(16,185,129,.15); color:#6ee7b7; } .pill-inactive { background:rgba(239,68,68,.15); color:#fca5a5; }
+    .row-actions { display:flex; flex-wrap:wrap; gap:6px; }
+    .toast { position:fixed; bottom:18px; left:18px; right:18px; max-width:540px; margin:0 auto; padding:12px 16px; border-radius:10px; background:var(--card-2); border:1px solid var(--border); color:var(--text); font-size:.9rem; z-index:999; display:none; box-shadow:0 10px 25px rgba(0,0,0,.45); } .toast.show { display:block; }
+    .hint { font-size:.8rem; color:var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header"><h1>لوحة الإدارة - المحلات والأجهزة</h1><div id="connectionStatus" class="status-badge">غير متصل</div></div>
+    <div class="card">
+      <div class="card-title">إعدادات السيرفر والمصادقة</div>
+      <div class="grid-2">
+        <div class="field"><label for="apiUrlInput">رابط السيرفر (API_URL)</label><input type="url" id="apiUrlInput" class="ltr-input" placeholder="https://equipment-rental-app-4zpm.onrender.com" /></div>
+        <div class="field"><label for="adminSecretInput">مفتاح الإدارة (ADMIN_SECRET)</label><input type="password" id="adminSecretInput" class="ltr-input" placeholder="أدخل ADMIN_SECRET" /></div>
+      </div>
+      <div class="actions"><button id="saveAndLoadBtn" class="btn-primary" type="button">حفظ وجلب المحلات</button><button id="toggleSecretBtn" class="btn-ghost" type="button">إظهار / إخفاء المفتاح</button></div>
+    </div>
+    <div class="card">
+      <div class="card-title">إضافة محل جديد</div>
+      <form id="addShopForm">
+        <div class="grid-3">
+          <div class="field"><label for="shopNameInput">اسم المحل (shopName)</label><input type="text" id="shopNameInput" placeholder="مثال: حماس لتأجير المعدات" required /></div>
+          <div class="field"><label for="planTypeInput">نوع الاشتراك (planType)</label><select id="planTypeInput"><option value="free" selected>مجاني - للانطلاقة</option><option value="months">بفلوس - شهور</option><option value="days">بفلوس - أيام</option></select><span class="hint" id="planHint">مجاني: بدون مدة، لا ينتهي</span></div>
+          <div class="field" id="monthsField" style="display:none"><label for="monthsInput">مدة الاشتراك بالشهور (months)</label><input type="number" id="monthsInput" class="ltr-input" min="1" step="1" value="1" /></div>
+          <div class="field" id="daysField" style="display:none"><label for="daysInput">مدة الاشتراك بالأيام (days)</label><input type="number" id="daysInput" class="ltr-input" min="1" step="1" value="30" /></div>
+          <div class="field"><label for="deviceIdInput">معرف الجهاز (deviceId - اختياري)</label><input type="text" id="deviceIdInput" class="ltr-input" placeholder="اتركه فارغاً إذا لم يرتبط بجهاز" /></div>
+        </div>
+        <div class="actions"><button type="submit" id="addShopBtn" class="btn-success">إضافة المحل</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <div class="card-title">قائمة المحلات</div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المحل</th><th>معرف المحل (shopId)</th><th>الشهور / الانتهاء</th><th>الجهاز (deviceId)</th><th>الحالة</th><th>التحكم</th></tr></thead><tbody id="shopsTableBody"><tr><td colspan="7" style="text-align:center;color:var(--muted)">أدخل رابط السيرفر ومفتاح الإدارة ثم اضغط "حفظ وجلب المحلات".</td></tr></tbody></table></div>
+    </div>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script>
+    const DEFAULT_API_URL = "https://equipment-rental-app-4zpm.onrender.com";
+    const STORAGE_KEYS = { apiUrl: "mustajer_admin_api_url", secret: "mustajer_admin_secret" };
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const adminSecretInput = document.getElementById("adminSecretInput");
+    const saveAndLoadBtn = document.getElementById("saveAndLoadBtn");
+    const toggleSecretBtn = document.getElementById("toggleSecretBtn");
+    const addShopForm = document.getElementById("addShopForm");
+    const addShopBtn = document.getElementById("addShopBtn");
+    const shopsTableBody = document.getElementById("shopsTableBody");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const toastEl = document.getElementById("toast");
+    const planTypeInput = document.getElementById("planTypeInput");
+    const monthsField = document.getElementById("monthsField");
+    const daysField = document.getElementById("daysField");
+    const planHint = document.getElementById("planHint");
+    let toastTimer = null;
+    function showToast(message, isError=false){ toastEl.textContent=message; toastEl.style.borderColor=isError?"rgba(239,68,68,.6)":"rgba(16,185,129,.6)"; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),3800); }
+    function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
+    function getCleanApiUrl(){ const raw=(apiUrlInput.value||"").trim().replace(/\/+$/,""); if(!raw) throw new Error("يرجى إدخال رابط السيرفر (API_URL)."); return raw; }
+    function getAdminSecret(){ const secret=(adminSecretInput.value||"").trim(); if(!secret) throw new Error("يرجى إدخال مفتاح الإدارة (ADMIN_SECRET)."); return secret; }
+    function saveConfig(){ const apiUrl=getCleanApiUrl(); const secret=getAdminSecret(); localStorage.setItem(STORAGE_KEYS.apiUrl,apiUrl); localStorage.setItem(STORAGE_KEYS.secret,secret); return {apiUrl,secret}; }
+    function updatePlanFields(){
+      const v = planTypeInput.value;
+      monthsField.style.display = v==="months" ? "flex" : "none";
+      daysField.style.display = v==="days" ? "flex" : "none";
+      if(v==="free") planHint.textContent="مجاني: بدون مدة، لا ينتهي - مناسب للانطلاقة الأولى";
+      if(v==="months") planHint.textContent="بفلوس: اشتراك بالشهور";
+      if(v==="days") planHint.textContent="بفلوس: اشتراك بالأيام";
     }
-    return res.json({ ok: true, rental, inventory: req.shopData.inventory });
-  }
-  const rental = normalizeRental(payload);
-  if (!rental.itemId) return res.status(400).json({ ok: false, message: 'معرف المعدة itemId مطلوب' });
-  const existing = req.shopData.rentals.find(item => item.id === rental.id || (rental.rentalId && item.rentalId === rental.rentalId));
-  if (existing) return res.json({ ok: true, rental: existing, inventory: req.shopData.inventory, duplicate: true });
-  const inventoryItem = req.shopData.inventory.find(item => item.id === rental.itemId);
-  if (!inventoryItem) return res.status(404).json({ ok: false, message: 'المعدة غير موجودة في المخزون' });
-  if (inventoryItem.available < rental.quantity) return res.status(400).json({ ok: false, message: 'الكمية المتاحة غير كافية' });
-  inventoryItem.available -= rental.quantity;
-  rental.status = 'active';
-  rental.createdAt = rental.createdAt || new Date().toISOString();
-  req.shopData.rentals.push(rental);
-  res.status(201).json({ ok: true, rental, inventory: req.shopData.inventory });
-});
-
-app.get('/api/shop/:shopId/settings', shopSubscriptionOrReject, (req, res) => {
-  res.json({ ok: true, branding: { shopName: req.shop.shopName, logoBase64: req.shop.logoData || null, ...req.shopData.branding }, rules: req.shopData.rules });
-});
-
-app.put('/api/shop/:shopId/settings', shopSubscriptionOrReject, (req, res) => {
-  const body = req.body || {};
-  if (body.branding && typeof body.branding === 'object') req.shopData.branding = { ...req.shopData.branding, ...body.branding };
-  if (body.rules && typeof body.rules === 'object') req.shopData.rules = { ...req.shopData.rules, ...body.rules };
-  res.json({ ok: true, branding: { shopName: req.shop.shopName, logoBase64: req.shop.logoData || null, ...req.shopData.branding }, rules: req.shopData.rules });
-});
-
-// لوحة الإدارة الرسمية
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'www', 'admin.html'));
-});
-
-// واجهة العامل
-app.get('/worker', (req, res) => {
-  res.sendFile(path.join(__dirname, 'www', 'index.html'));
-});
-
-// تبقى index.html متاحة عبر /index.html
-app.use(express.static(path.join(__dirname, 'www')));
-
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+    planTypeInput.addEventListener("change", updatePlanFields); updatePlanFields();
+    async function adminFetch(endpoint, options={}){
+      const {apiUrl,secret}=saveConfig(); const cleanEndpoint=endpoint.startsWith("/")?endpoint:"/"+endpoint; const url=`${apiUrl}${cleanEndpoint}`;
+      const headers={"x-admin-secret":secret, ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{})};
+      let response; try{ response=await fetch(url,{...options,headers}); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
+      const contentType=response.headers.get("content-type")||""; let data;
+      if(contentType.includes("application/json")) data=await response.json(); else { const text=await response.text(); try{ data=JSON.parse(text);}catch{ data=text; } }
+      if(!response.ok){ const msg=(data&&typeof data==="object"&&(data.message||data.error))||(typeof data==="string"&&data.trim())||`فشل الطلب برمز HTTP ${response.status}`; throw new Error(msg); }
+      return data;
+    }
+    function normalizeShopsList(payload){ if(Array.isArray(payload))return payload; if(payload&&Array.isArray(payload.shops))return payload.shops; if(payload&&Array.isArray(payload.data))return payload.data; return []; }
+    function getShopId(shop){ return shop.shopId ?? shop.id ?? shop._id ?? shop.code ?? ""; }
+    function getShopName(shop){ return shop.shopName ?? shop.name ?? "بدون اسم"; }
+    function getDeviceId(shop){ const val=shop.deviceId ?? shop.device_id ?? ""; return val?String(val):"غير مرتبط"; }
+    function getSubscriptionInfo(shop){
+      if(shop.planType==="free") return "مجاني";
+      if(shop.months!==undefined&&shop.months!==null&&shop.months!=="") return `${shop.months} شهر`;
+      if(shop.days!==undefined&&shop.days!==null&&shop.days!=="") return `${shop.days} يوم`;
+      if(shop.expiresAt||shop.expiryDate){ const rawDate=shop.expiresAt||shop.expiryDate; const parsed=new Date(rawDate); return Number.isNaN(parsed.getTime())?String(rawDate):parsed.toLocaleDateString("en-GB"); }
+      return "-";
+    }
+    function isShopActive(shop){ if(typeof shop.active==="boolean")return shop.active; if(typeof shop.isActive==="boolean")return shop.isActive; if(typeof shop.enabled==="boolean")return shop.enabled; if(typeof shop.status==="string") return ["active","enabled","open","true"].includes(shop.status.toLowerCase()); return true; }
+    function escapeHtml(value){ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+    function renderShops(shops){
+      if(!shops.length){ shopsTableBody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--muted)">لا توجد محلات مسجلة حالياً.</td></tr>`; return; }
+      shopsTableBody.innerHTML=shops.map((shop,index)=>{ const shopId=getShopId(shop); const shopName=getShopName(shop); const subInfo=getSubscriptionInfo(shop); const deviceId=getDeviceId(shop); const active=isShopActive(shop); const nextActive=!active; return `<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(shopId||"-")}</td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(deviceId)}</td><td><span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></td><td><div class="row-actions"><button type="button" class="${active?"btn-warning":"btn-success"}" onclick="handleStatusChange('${encodeURIComponent(String(shopId))}', ${nextActive})">${active?"إيقاف":"تفعيل"}</button><button type="button" class="btn-danger" onclick="handleResetDevice('${encodeURIComponent(String(shopId))}')">فك ارتباط الجهاز</button></div></td></tr>`; }).join("");
+    }
+    async function loadShops(){ try{ saveAndLoadBtn.disabled=true; setStatus("جاري الاتصال...","neutral"); const payload=await adminFetch("/api/admin/shops",{method:"GET"}); const shops=normalizeShopsList(payload); renderShops(shops); setStatus(`متصل (${shops.length})`,"ok"); }catch(err){ setStatus("خطأ في الاتصال","err"); showToast(err.message||"تعذر جلب المحلات",true); }finally{ saveAndLoadBtn.disabled=false; } }
+    addShopForm.addEventListener("submit", async (e)=>{
+      e.preventDefault();
+      const shopName=document.getElementById("shopNameInput").value.trim();
+      const planType=planTypeInput.value;
+      const monthsRaw=document.getElementById("monthsInput").value.trim();
+      const daysRaw=document.getElementById("daysInput").value.trim();
+      const deviceIdRaw=document.getElementById("deviceIdInput").value.trim();
+      if(!shopName){ showToast("يرجى إدخال اسم المحل (shopName).",true); return; }
+      let bodyPayload={ shopName, planType, deviceId: deviceIdRaw?deviceIdRaw:null };
+      if(planType==="months"){ const months=Number.parseInt(monthsRaw,10); if(!Number.isFinite(months)||months<1){ showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).",true); return; } bodyPayload.months=months; bodyPayload.days=null; }
+      if(planType==="days"){ const days=Number.parseInt(daysRaw,10); if(!Number.isFinite(days)||days<1){ showToast("يرجى إدخال عدد أيام صحيح (1 فأكثر).",true); return; } bodyPayload.days=days; bodyPayload.months=1; }
+      if(planType==="free"){ bodyPayload.months=1; bodyPayload.days=null; }
+      try{ addShopBtn.disabled=true; await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; showToast("تمت إضافة المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
+    });
+    async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("معرف المحل غير متوفر.",true); return; } try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`,{method:"PATCH",body:JSON.stringify({active:Boolean(nextActive)})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
+    async function handleResetDevice(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("معرف المحل غير متوفر.",true); return; } if(!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return; try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`,{method:"PATCH"}); showToast("تم فك ارتباط الجهاز بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر فك ارتباط الجهاز",true); } }
+    window.handleStatusChange=handleStatusChange; window.handleResetDevice=handleResetDevice;
+    saveAndLoadBtn.addEventListener("click", loadShops);
+    toggleSecretBtn.addEventListener("click", ()=>{ adminSecretInput.type=adminSecretInput.type==="password"?"text":"password"; });
+    (function init(){ const savedUrl=localStorage.getItem(STORAGE_KEYS.apiUrl); const savedSecret=localStorage.getItem(STORAGE_KEYS.secret); apiUrlInput.value=savedUrl||DEFAULT_API_URL; if(savedSecret) adminSecretInput.value=savedSecret; })();
+  </script>
+<script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script></body>
+</html>
