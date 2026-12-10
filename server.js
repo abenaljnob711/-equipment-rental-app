@@ -1,4 +1,3 @@
-
 // server.js - وضع التسوية + مبلغ وعملة + تواريخ
 // عند انتهاء الاشتراك: المدير يدخل ويشوف الشهور الماضية ويسكر حساب قديم فقط
 // لا يفتح إيجار جديد ولا يضيف معدات جديدة
@@ -239,6 +238,66 @@ app.post(['/admin/shops', '/api/admin/shops'], requireAdmin, (req, res) => {
   });
 });
 
+// إيقاف أو تفعيل المحل دون تغيير بيانات الاشتراك.
+app.patch(
+  ['/admin/shops/:shopId/status', '/api/admin/shops/:shopId/status'],
+  requireAdmin,
+  (req, res) => {
+    const shopId = String(req.params.shopId || '').trim();
+    const shop = db.shops.find(s => s.shopId === shopId);
+
+    if (!shop) {
+      return res.status(404).json({
+        ok: false,
+        message: 'المحل غير موجود'
+      });
+    }
+
+    shop.active = Boolean(req.body.active);
+    shop.updatedAt = new Date().toISOString();
+
+    res.json({ ok: true, shop });
+  }
+);
+
+// فك ارتباط الأجهزة من تراخيص المحل دون حذف المحل أو بياناته.
+app.patch(
+  ['/admin/shops/:shopId/reset-device', '/api/admin/shops/:shopId/reset-device'],
+  requireAdmin,
+  (req, res) => {
+    const shopId = String(req.params.shopId || '').trim();
+    const shop = db.shops.find(s => s.shopId === shopId);
+
+    if (!shop) {
+      return res.status(404).json({
+        ok: false,
+        message: 'المحل غير موجود'
+      });
+    }
+
+    let resetCount = 0;
+
+    db.licenses.forEach(license => {
+      if (license.shopId === shopId) {
+        if (license.deviceId || license.activatedAt) {
+          resetCount += 1;
+        }
+        license.deviceId = null;
+        license.activatedAt = null;
+      }
+    });
+
+    shop.updatedAt = new Date().toISOString();
+
+    res.json({
+      ok: true,
+      shop,
+      resetCount,
+      message: 'تم فك ارتباط الأجهزة من تراخيص المحل'
+    });
+  }
+);
+
 // 2. كود جديد لجهاز إضافي
 app.post(['/admin/licenses', '/api/admin/licenses'], requireAdmin, (req, res) => {
   const { shopId, role = 'worker' } = req.body;
@@ -321,7 +380,8 @@ app.post(['/admin/subscriptions/set', '/api/admin/subscriptions/set'], requireAd
     days = null,
     active = true,
     subscriptionPrice = null,
-    subscriptionCurrency = null
+    subscriptionCurrency = null,
+    preserveExpiry = false
   } = req.body;
 
   const shop = db.shops.find(s => s.shopId === shopId);
@@ -331,6 +391,13 @@ app.post(['/admin/subscriptions/set', '/api/admin/subscriptions/set'], requireAd
       ok: false,
       message: 'المحل غير موجود'
     });
+  }
+
+  if (preserveExpiry === true) {
+    shop.active = Boolean(active);
+    shop.updatedAt = new Date().toISOString();
+
+    return res.json({ ok: true, shop });
   }
 
   const normalizedPlan = ['free', 'months', 'days'].includes(planType)
