@@ -78,6 +78,8 @@
           <div class="field"><label for="planTypeInput">نوع الاشتراك (planType)</label><select id="planTypeInput"><option value="free" selected>مجاني - للانطلاقة</option><option value="months">بفلوس - شهور</option><option value="days">بفلوس - أيام</option></select><span class="hint" id="planHint">مجاني: بدون مدة، لا ينتهي</span></div>
           <div class="field" id="monthsField" style="display:none"><label for="monthsInput">مدة الاشتراك بالشهور (months)</label><input type="number" id="monthsInput" class="ltr-input" min="1" step="1" value="1" /></div>
           <div class="field" id="daysField" style="display:none"><label for="daysInput">مدة الاشتراك بالأيام (days)</label><input type="number" id="daysInput" class="ltr-input" min="1" step="1" value="30" /></div>
+          <div class="field" id="priceField" style="display:none"><label for="priceInput">مبلغ الاشتراك (subscriptionPrice)</label><input type="number" id="priceInput" class="ltr-input" min="0" step="1" value="15000" /><span class="hint">مثال: 15000 يمني أو 40 سعودي</span></div>
+          <div class="field" id="currencyField" style="display:none"><label for="currencyInput">عملة الاشتراك (currency)</label><select id="currencyInput"><option value="YER" selected>ريال يمني (YER)</option><option value="SAR">ريال سعودي (SAR)</option><option value="USD">دولار أمريكي (USD)</option><option value="AED">درهم إماراتي (AED)</option><option value="KWD">دينار كويتي (KWD)</option><option value="QAR">ريال قطري (QAR)</option><option value="BHD">دينار بحريني (BHD)</option><option value="OMR">ريال عماني (OMR)</option><option value="JOD">دينار أردني (JOD)</option><option value="EGP">جنيه مصري (EGP)</option></select></div>
           <div class="field"><label for="deviceIdInput">معرف الجهاز (deviceId - اختياري)</label><input type="text" id="deviceIdInput" class="ltr-input" placeholder="اتركه فارغاً إذا لم يرتبط بجهاز" /></div>
         </div>
         <div class="actions"><button type="submit" id="addShopBtn" class="btn-success">إضافة المحل</button></div>
@@ -85,7 +87,7 @@
     </div>
     <div class="card">
       <div class="card-title">قائمة المحلات</div>
-      <div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المحل</th><th>معرف المحل (shopId)</th><th>الشهور / الانتهاء</th><th>الجهاز (deviceId)</th><th>الحالة</th><th>التحكم</th></tr></thead><tbody id="shopsTableBody"><tr><td colspan="7" style="text-align:center;color:var(--muted)">أدخل رابط السيرفر ومفتاح الإدارة ثم اضغط "حفظ وجلب المحلات".</td></tr></tbody></table></div>
+      <div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المحل</th><th>معرف المحل (shopId)</th><th>الشهور / الانتهاء</th><th>مبلغ الاشتراك</th><th>تاريخ الاشتراك</th><th>تاريخ الانتهاء</th><th>أكواد التحقق</th><th>الجهاز (deviceId)</th><th>الحالة</th><th>التحكم</th></tr></thead><tbody id="shopsTableBody"><tr><td colspan="11" style="text-align:center;color:var(--muted)">أدخل رابط السيرفر ومفتاح الإدارة ثم اضغط "حفظ وجلب المحلات".</td></tr></tbody></table></div>
     </div>
   </div>
   <div id="toast" class="toast"></div>
@@ -105,6 +107,12 @@
     const monthsField = document.getElementById("monthsField");
     const daysField = document.getElementById("daysField");
     const planHint = document.getElementById("planHint");
+    const priceField = document.getElementById("priceField");
+    const currencyField = document.getElementById("currencyField");
+    const priceInput = document.getElementById("priceInput");
+    const currencyInput = document.getElementById("currencyInput");
+    const CURRENCY_LABELS = { YER: "ريال يمني", SAR: "ريال سعودي", USD: "دولار أمريكي", AED: "درهم إماراتي", KWD: "دينار كويتي", QAR: "ريال قطري", BHD: "دينار بحريني", OMR: "ريال عماني", JOD: "دينار أردني", EGP: "جنيه مصري" };
+    function formatPrice(v){ const n = Number(v)||0; if(n===0) return "0"; if(n<=1500) return String(n); return n.toLocaleString("en-US"); }
     let toastTimer = null;
     function showToast(message, isError=false){ toastEl.textContent=message; toastEl.style.borderColor=isError?"rgba(239,68,68,.6)":"rgba(16,185,129,.6)"; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),3800); }
     function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
@@ -115,6 +123,9 @@
       const v = planTypeInput.value;
       monthsField.style.display = v==="months" ? "flex" : "none";
       daysField.style.display = v==="days" ? "flex" : "none";
+      const paid = v!=="free";
+      priceField.style.display = paid ? "flex" : "none";
+      currencyField.style.display = paid ? "flex" : "none";
       if(v==="free") planHint.textContent="مجاني: بدون مدة، لا ينتهي - مناسب للانطلاقة الأولى";
       if(v==="months") planHint.textContent="بفلوس: اشتراك بالشهور";
       if(v==="days") planHint.textContent="بفلوس: اشتراك بالأيام";
@@ -140,11 +151,30 @@
       if(shop.expiresAt||shop.expiryDate){ const rawDate=shop.expiresAt||shop.expiryDate; const parsed=new Date(rawDate); return Number.isNaN(parsed.getTime())?String(rawDate):parsed.toLocaleDateString("en-GB"); }
       return "-";
     }
+    function formatCodes(shop){
+      const list = shop.licenses || shop.codes || [];
+      if(!Array.isArray(list) || !list.length) return "-";
+      return list.map(l => (typeof l==="string" ? l : (l.code || l.verificationCode || ""))).filter(Boolean).join(" ، ");
+    }
+    function formatDateEN(v){
+      if(!v) return "-";
+      const d = new Date(v);
+      if(Number.isNaN(d.getTime())) return String(v);
+      return d.toLocaleDateString("en-GB", { year: "numeric", month: "2-digit", day: "2-digit" });
+    }
+    function formatSubscriptionPrice(shop){
+      if(shop.planType==="free") return "مجاني";
+      const price = Number(shop.subscriptionPrice ?? shop.price ?? 0) || 0;
+      const cur = shop.subscriptionCurrency || "YER";
+      const label = CURRENCY_LABELS[cur] || cur;
+      if(price===0) return "0 " + label;
+      return formatPrice(price) + " " + label;
+    }
     function isShopActive(shop){ if(typeof shop.active==="boolean")return shop.active; if(typeof shop.isActive==="boolean")return shop.isActive; if(typeof shop.enabled==="boolean")return shop.enabled; if(typeof shop.status==="string") return ["active","enabled","open","true"].includes(shop.status.toLowerCase()); return true; }
     function escapeHtml(value){ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     function renderShops(shops){
-      if(!shops.length){ shopsTableBody.innerHTML=`<tr><td colspan="7" style="text-align:center;color:var(--muted)">لا توجد محلات مسجلة حالياً.</td></tr>`; return; }
-      shopsTableBody.innerHTML=shops.map((shop,index)=>{ const shopId=getShopId(shop); const shopName=getShopName(shop); const subInfo=getSubscriptionInfo(shop); const deviceId=getDeviceId(shop); const active=isShopActive(shop); const nextActive=!active; return `<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(shopId||"-")}</td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(deviceId)}</td><td><span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></td><td><div class="row-actions"><button type="button" class="${active?"btn-warning":"btn-success"}" onclick="handleStatusChange('${encodeURIComponent(String(shopId))}', ${nextActive})">${active?"إيقاف":"تفعيل"}</button><button type="button" class="btn-danger" onclick="handleResetDevice('${encodeURIComponent(String(shopId))}')">فك ارتباط الجهاز</button></div></td></tr>`; }).join("");
+      if(!shops.length){ shopsTableBody.innerHTML=`<tr><td colspan="11" style="text-align:center;color:var(--muted)">لا توجد محلات مسجلة حالياً.</td></tr>`; return; }
+      shopsTableBody.innerHTML=shops.map((shop,index)=>{ const shopId=getShopId(shop); const shopName=getShopName(shop); const subInfo=getSubscriptionInfo(shop); const priceInfo=formatSubscriptionPrice(shop); const startDate=formatDateEN(shop.createdAt || shop.created_at || shop.subscriptionStart || null); const endDate = shop.planType==="free" ? "لا ينتهي" : formatDateEN(shop.expiresAt || shop.expiryDate || shop.subscriptionEnd || null); const codesInfo=formatCodes(shop); const deviceId=getDeviceId(shop); const active=isShopActive(shop); const nextActive=!active; return `<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(shopId||"-")}</td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(priceInfo)}</td><td class="ltr-input">${escapeHtml(startDate)}</td><td class="ltr-input">${escapeHtml(endDate)}</td><td class="ltr-input">${escapeHtml(codesInfo)}</td><td class="ltr-input">${escapeHtml(deviceId)}</td><td><span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></td><td><div class="row-actions"><button type="button" class="${active?"btn-warning":"btn-success"}" onclick="handleStatusChange('${encodeURIComponent(String(shopId))}', ${nextActive})">${active?"إيقاف":"تفعيل"}</button><button type="button" class="btn-danger" onclick="handleResetDevice('${encodeURIComponent(String(shopId))}')">فك ارتباط الجهاز</button><button type="button" class="btn-ghost" onclick="handleNewCode('${encodeURIComponent(String(shopId))}')">كود جديد</button></div></td></tr>`; }).join("");
     }
     async function loadShops(){ try{ saveAndLoadBtn.disabled=true; setStatus("جاري الاتصال...","neutral"); const payload=await adminFetch("/api/admin/shops",{method:"GET"}); const shops=normalizeShopsList(payload); renderShops(shops); setStatus(`متصل (${shops.length})`,"ok"); }catch(err){ setStatus("خطأ في الاتصال","err"); showToast(err.message||"تعذر جلب المحلات",true); }finally{ saveAndLoadBtn.disabled=false; } }
     addShopForm.addEventListener("submit", async (e)=>{
@@ -155,14 +185,17 @@
       const daysRaw=document.getElementById("daysInput").value.trim();
       const deviceIdRaw=document.getElementById("deviceIdInput").value.trim();
       if(!shopName){ showToast("يرجى إدخال اسم المحل (shopName).",true); return; }
-      let bodyPayload={ shopName, planType, deviceId: deviceIdRaw?deviceIdRaw:null };
+      let bodyPayload={ shopName, planType, deviceId: deviceIdRaw?deviceIdRaw:null, subscriptionPrice: 0, subscriptionCurrency: null };
+      if(planType!=="free"){ const pv=Number.parseFloat(priceInput.value); bodyPayload.subscriptionPrice = Number.isFinite(pv)&&pv>=0 ? pv : 0; bodyPayload.subscriptionCurrency = currencyInput.value || "YER"; }
       if(planType==="months"){ const months=Number.parseInt(monthsRaw,10); if(!Number.isFinite(months)||months<1){ showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).",true); return; } bodyPayload.months=months; bodyPayload.days=null; }
       if(planType==="days"){ const days=Number.parseInt(daysRaw,10); if(!Number.isFinite(days)||days<1){ showToast("يرجى إدخال عدد أيام صحيح (1 فأكثر).",true); return; } bodyPayload.days=days; bodyPayload.months=1; }
       if(planType==="free"){ bodyPayload.months=1; bodyPayload.days=null; }
-      try{ addShopBtn.disabled=true; await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; showToast("تمت إضافة المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
+      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); const vcode = created && (created.verificationCode || created.code || (created.shop && created.shop.verificationCode) || (created.license && created.license.code)); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(vcode){ showToast("تمت إضافة المحل بنجاح - كود التحقق: " + vcode + " - انسخه واعطه لصاحب المحل"); } else { showToast("تمت إضافة المحل بنجاح"); } await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
     });
     async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("معرف المحل غير متوفر.",true); return; } try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`,{method:"PATCH",body:JSON.stringify({active:Boolean(nextActive)})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
     async function handleResetDevice(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("معرف المحل غير متوفر.",true); return; } if(!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return; try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`,{method:"PATCH"}); showToast("تم فك ارتباط الجهاز بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر فك ارتباط الجهاز",true); } }
+    async function handleNewCode(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("معرف المحل غير متوفر.",true); return; } try{ const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId, role:"manager"})}); const c=res && (res.verificationCode||res.code||""); if(c) showToast("كود جديد: " + c + " - انسخه واعطه لصاحب المحل"); else showToast("تم توليد كود جديد"); await loadShops(); }catch(err){ showToast(err.message||"تعذر توليد كود جديد",true); } }
+    window.handleNewCode=handleNewCode;
     window.handleStatusChange=handleStatusChange; window.handleResetDevice=handleResetDevice;
     saveAndLoadBtn.addEventListener("click", loadShops);
     toggleSecretBtn.addEventListener("click", ()=>{ adminSecretInput.type=adminSecretInput.type==="password"?"text":"password"; });
