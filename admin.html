@@ -160,7 +160,9 @@
 
     async function adminFetch(endpoint, options={}){
       const {apiUrl,secret}=saveConfig(); const cleanEndpoint=endpoint.startsWith("/")?endpoint:"/"+endpoint; const url=`${apiUrl}${cleanEndpoint}`;
-      if(cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") {
+      const requestMethod=String(options.method||"GET").toUpperCase();
+      const isShopCreatePost=(cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") && requestMethod==="POST";
+      if(isShopCreatePost) {
         let payload={}; try{payload=JSON.parse(options.body||"{}");}catch{}
         const pendingShopKey=`mustajer:pending-shop-id:${url}`;
         if(!payload.shopId) payload.shopId=localStorage.getItem(pendingShopKey) || `shop_${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
@@ -170,7 +172,7 @@
       const idem=await mustajerAdminIdempotency(url,options);
       const headers={"x-admin-secret-encoded":encodeAdminSecretHeader(secret), ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
       let response; try{ response=await fetch(url,{...options,headers}); if(idem.storageKey && response.status<500) clearAdminIdempotency(idem);
-        if((cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
+        if(isShopCreatePost && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
       const contentType=response.headers.get("content-type")||""; let data;
       if(contentType.includes("application/json")) data=await response.json(); else { const text=await response.text(); try{ data=JSON.parse(text);}catch{ data=text; } }
       if(!response.ok){ const msg=(data&&typeof data==="object"&&(data.message||data.error))||(typeof data==="string"&&data.trim())||`فشل الطلب برمز HTTP ${response.status}`; throw new Error(msg); }
