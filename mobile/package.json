@@ -1,0 +1,19 @@
+{
+  "name": "mustajer-android",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Android wrapper for Mustajer worker and manager interfaces",
+  "scripts": {
+    "copy-web": "bash scripts/copy-web.sh",
+    "cap-sync": "npx cap sync android",
+    "generate-icons": "python3 scripts/generate-android-icons.py",
+    "prepare-variant": "bash scripts/prepare-variant.sh"
+  },
+  "dependencies": {
+    "@capacitor/android": "7.4.3",
+    "@capacitor/core": "7.4.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.4.3"
+  }
+}

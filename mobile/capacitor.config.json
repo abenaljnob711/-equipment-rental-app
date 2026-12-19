@@ -1,0 +1,8 @@
+{
+  "appId": "com.mustajer.app",
+  "appName": "مُستأجر",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
