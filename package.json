@@ -1,13 +1,20 @@
 {
-  "name": "mustajer-rental-server",
-  "version": "1.0.0",
-  "description": "النظام المركزي لإدارة اشتراكات وبيانات نظام مستأجر",
+  "name": "mustajer-candidate-5.0.1-postgresql-review",
+  "version": "5.0.1",
+  "private": true,
+  "description": "Review-only PostgreSQL-backed server for Mustajer Candidate 5.0.1",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "check": "node --check server.js && node --check pg-store.js && node --check test-dummy.js",
+    "test:dummy": "node test-dummy.js"
+  },
+  "engines": {
+    "node": ">=20"
   },
   "dependencies": {
-    "express": "^4.21.1",
-    "cors": "^2.8.5"
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pg": "^8.16.3"
   }
 }

@@ -1,0 +1,2736 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>واجهة العامل - نظام تأجير المعدات</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --card-2: #202430;
+      --border: #2c3142;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 12px;
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      font-size: 0.82rem;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge.ok {
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.4);
+      background: rgba(16, 185, 129, 0.12);
+    }
+
+    .badge.err {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.4);
+      background: rgba(239, 68, 68, 0.12);
+    }
+
+    .badge.warn {
+      color: #fcd34d;
+      border-color: rgba(245, 158, 11, 0.4);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      color: var(--text);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    input, select {
+      background: var(--card-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .ltr-input {
+      direction: ltr;
+      text-align: left;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+      color: #fff;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #06281e;
+    }
+
+    .btn-warning {
+      background: var(--warning);
+      color: #271802;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+    }
+
+    .btn-ghost {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .info-box {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .info-box strong {
+      color: var(--text);
+    }
+
+    .calc-preview {
+      background: rgba(59, 130, 246, 0.08);
+      border: 1px dashed rgba(59, 130, 246, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 12px;
+      font-size: 0.88rem;
+      color: #bfdbfe;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    th {
+      background: var(--card-2);
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .pill-open {
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+    }
+
+    .pill-closed {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+    }
+
+    .pill-low {
+      background: rgba(245, 158, 11, 0.16);
+      color: #fcd34d;
+    }
+
+    .pill-ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    /* نافذة تسجيل اسم العامل للوردية */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1200;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.6);
+    }
+
+    /* شاشة القفل عند HTTP 403 أو locked: true */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 16, 0.96);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 2000;
+      text-align: center;
+    }
+
+    .lock-screen.active {
+      display: flex;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+
+    .lock-card h2 {
+      color: #fca5a5;
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+
+    /* نافذة الفاتورة ووضع الطباعة */
+    .invoice-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 12, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1500;
+    }
+
+    .invoice-backdrop.show {
+      display: flex;
+    }
+
+    .invoice-box {
+      width: 100%; max-width: 500px; max-height: calc(100vh - 32px); overflow:auto;
+      background:#172033; color:#111827; border:1px solid #30394b; border-radius:28px;
+      padding:14px; font-variant-numeric:tabular-nums; box-shadow:0 22px 60px rgba(0,0,0,.45);
+    }
+    .invoice-paper { background:#fff; color:#111; border-radius:18px; padding:26px 24px 22px; direction:rtl; font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif; }
+    .invoice-header { text-align:center; border-bottom:3px dashed #111; padding:4px 0 14px; margin-bottom:12px; }
+    .invoice-header h3 { font-size:27px; font-weight:800; margin:0 0 10px; color:#080808; }
+    .invoice-shop-meta { font-size:14px; line-height:1.8; color:#222; }
+    .invoice-title-line { display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:6px; width:100%; min-width:0; margin-top:12px; padding:0 4px 10px; border-bottom:3px dashed #111; font-size:17px; font-weight:700; } .invoice-title-text,.invoice-number-line { display:block; width:100%; text-align:center; } .invoice-meta-line { display:block; text-align:center; overflow-wrap:anywhere; } .invoice-date-ltr { direction:ltr; unicode-bidi:isolate; display:inline-block; } .invoice-qty { direction:ltr; unicode-bidi:isolate; display:inline-block; }
+    .invoice-number-line { display:block; width:100%; text-align:center; direction:rtl; white-space:normal; }
+    
+    .invoice-number { color:#e34d55; font-weight:800; }
+    .invoice-customer { font-size:18px; font-weight:700; padding:12px 0 8px; }
+    .invoice-detail { font-size:16px; line-height:1.95; padding:1px 0; color:#171717; }
+    .invoice-item { font-size:18px; font-weight:800; margin:18px 0 8px; }
+    .invoice-price-card { background:#f8fafc; border:1px solid #e1e5e9; border-radius:12px; padding:7px 12px; margin-top:12px; }
+    .invoice-price-row { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 2px; font-size:19px; font-weight:800; }
+    .invoice-price-row + .invoice-price-row { border-top:1px solid #d8dce1; }
+    .invoice-discount-value { color:#111; }
+    .invoice-rule-note { display:block; height:auto; min-height:0; margin:16px 0 12px; padding:12px 13px; border:2px dashed #c5a64c !important; border-style:dashed !important; border-radius:12px; background:#fffdf2; color:#8a6a2c; font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif; font-size:14px; line-height:1.9; white-space:normal; overflow:visible; overflow-wrap:anywhere; text-align:right; }
+    .invoice-pin { font-family:"Noto Color Emoji","Segoe UI Emoji","Apple Color Emoji",sans-serif; font-size:16px; }
+    .invoice-payable { margin-top:14px; padding:18px 14px; border-radius:13px; background:#f1f3f5; text-align:center; }
+    .invoice-payable-line { display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:19px; font-weight:800; }
+    .invoice-payable-amount { font-size:27px; font-weight:900; direction:ltr; unicode-bidi:embed; }
+    .invoice-currency { font-size:20px; margin-top:8px; }
+    .invoice-worker { text-align:center; font-size:14px; margin-top:24px; padding-bottom:12px; border-bottom:3px dashed #111; }
+    .invoice-thanks { text-align:center; font-size:15px; margin-top:14px; }
+    /* وضوح أكبر للفاتورة على شاشة الهاتف والطباعة */
+    .invoice-paper { font-family:"Noto Sans Arabic",Tahoma,Arial,sans-serif; }
+    .invoice-header h3 { font-size:30px; }
+    .invoice-shop-meta { font-size:17px; line-height:2; }
+    .invoice-title-line { font-size:20px; }
+    .invoice-customer { font-size:22px; line-height:1.8; }
+    .invoice-detail { font-size:19px; line-height:2; }
+    .invoice-item { font-size:22px; line-height:1.8; }
+    .invoice-price-row { font-size:22px; }
+    .invoice-rule-note { font-size:16px; line-height:2; }
+    .invoice-payable-line { font-size:22px; }
+    .invoice-payable-amount { font-size:30px; }
+    .invoice-currency { font-size:23px; font-weight:700; }
+    .invoice-worker,.invoice-thanks { font-size:17px; }
+    .invoice-date-ltr,.invoice-time-ltr { display:inline-block; direction:ltr; unicode-bidi:isolate; margin-left:4px; }
+
+    .date-iso-display { color:var(--muted); font-size:.88rem; font-weight:700; margin-top:4px; direction:ltr; text-align:right; }
+    .invoice-actions {
+      display: flex;
+      flex-wrap:wrap;
+      gap: 10px;
+      margin-top: 16px;
+    }
+    .invoice-actions button { min-height:48px; font-size:1rem; font-weight:800; }
+
+    @media print {
+      body > *:not(#invoiceBackdrop) {
+        display: none !important;
+      }
+      #invoiceBackdrop {
+        position: static !important;
+        display: block !important;
+        background: transparent !important;
+        padding: 0 !important;
+      }
+      .invoice-box {
+        box-shadow: none !important;
+        max-width: 100% !important;
+        padding: 0 !important;
+      }
+      .invoice-actions {
+        display: none !important;
+      }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 18px;
+      right: 18px;
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+      z-index: 2500;
+      display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+    }
+
+    .toast.show {
+      display: block;
+    }
+
+    /* تصميم شاشة الإيجار الجديدة وفق المرجع المرسل */
+    body { background:radial-gradient(ellipse at 50% -15%,#17263e 0,#07111f 42%,#030914 100%); padding:14px; }
+    .container { max-width:860px; gap:14px; }
+    .header { background:transparent; border:0; padding:10px 4px; border-radius:0; }
+    .header h1 {font-size:1.55rem}
+    .card { background:linear-gradient(145deg,rgba(17,29,47,.96),rgba(9,18,32,.98)); border:1px solid #263b56; border-radius:19px; padding:16px; box-shadow:0 12px 28px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.035); }
+    #createRentalForm {display:grid;gap:14px}
+    .new-rental-heading {display:flex;align-items:center;justify-content:space-between;margin-bottom:2px}
+    .new-rental-heading h2{font-size:1.45rem}
+    .rental-top-grid,.rental-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .rental-info-tile{min-width:0;background:linear-gradient(145deg,#101d31,#0a1424);border:1px solid #263a54;border-radius:17px;padding:13px 14px;display:flex;align-items:center;gap:12px;min-height:94px}
+    .rental-info-tile .tile-content{min-width:0;flex:1}
+    .rental-info-tile label{display:block;font-size:.86rem;color:#aebbd0;margin-bottom:4px}
+    .rental-info-tile input,.rental-info-tile select{background:transparent;border:0;border-radius:0;padding:2px 0;font-size:1.08rem;font-weight:700;color:#f8fafc;box-shadow:none}
+    .rental-info-tile input:focus,.rental-info-tile select:focus{border:0}
+    .tile-icon{width:48px;height:48px;flex:0 0 48px;border-radius:14px;display:grid;place-items:center;background:#132d4d;color:#60a5fa;font-size:1.35rem;border:1px solid #24517e}
+    .rental-section-title{display:flex;align-items:center;justify-content:space-between;font-size:1.13rem;font-weight:800;margin:2px 2px 8px}
+    .date-tile{min-height:126px;border-color:#247b59;background:linear-gradient(145deg,#0d3029,#0b1c26)}
+    .date-tile.return{border-color:#35588e;background:linear-gradient(145deg,#142642,#0b1729)}
+    .date-tile input{font-size:1.12rem}
+    .date-tile .weekday{font-size:.78rem;color:#5ee0a0;margin-top:3px}
+    .date-tile.return .weekday{color:#80baff}
+    .date-tile input[type=time]{font-size:.88rem;font-weight:500;color:#cbd5e1}
+    .days-summary{border:1px solid #9b762e;border-right:5px solid #e6b33d;background:linear-gradient(110deg,#382b17,#121c29);border-radius:16px;padding:13px 15px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .days-summary strong{font-size:1.8rem;color:#fbbf24}
+    .price-panel{background:#0a1525;border:1px solid #293d56;border-radius:15px;overflow:hidden}
+    .price-line{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 13px;border-bottom:1px solid #263449}
+    .price-line:last-child{border-bottom:0}.price-line .price-label{color:#b9c5d5}.price-line strong{font-size:1.12rem;font-variant-numeric:tabular-nums}
+    .price-line.discount strong{color:#f87171}.price-line.total-before{background:#111f31}
+    .segmented{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;background:#0b1422;border:1px solid #293a50;border-radius:13px;padding:4px}
+    .segmented button{background:transparent;color:#b8c4d5;padding:9px 4px;border-radius:10px}
+    .segmented button.active{background:#35bd79;color:#062b1b}
+    .deposit-input{border:1px solid #2f9a6a!important;background:#0b1c25!important;border-radius:12px!important;padding:12px!important;font-size:1.15rem!important}
+    .grand-total{background:linear-gradient(110deg,#ffbf32,#d8890d);color:#101827;border-radius:17px;padding:14px 17px;display:flex;justify-content:space-between;align-items:center;gap:12px;box-shadow:0 8px 20px rgba(236,161,27,.22)}
+    .grand-total strong{font-size:2.1rem;line-height:1.15}
+    .primary-confirm{width:100%;background:linear-gradient(110deg,#ffc13b,#f59e0b);color:#151923;font-size:1.2rem;padding:14px;border-radius:15px;box-shadow:0 7px 20px rgba(245,158,11,.25)}
+    .equipment-search{width:100%;margin-top:7px;background:#0b1728!important;border:1px solid #36506d!important}
+    .search-results{display:none;max-height:190px;overflow:auto;background:#0b1422;border:1px solid #36506d;border-radius:10px;margin-top:5px}
+    .search-results.show{display:block}.search-results button{display:block;width:100%;text-align:right;background:transparent;border-radius:0;border-bottom:1px solid #24364c;padding:11px;color:#f8fafc}
+    .form-note{font-size:.78rem;color:#9eabc0}
+    body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+    body.rental-workspace-mode .container > .card:not(#rentalsOperationsCard){display:none!important}
+    body.rental-workspace-mode .header{display:none!important}
+    body.rental-workspace-mode #rentalsOperationsCard{display:block!important;min-height:calc(100dvh - 105px);margin:10px 8px 120px!important;padding:16px!important}
+    body.rental-workspace-mode #rentalsOperationsCard .rental-screen-list{min-height:55vh;align-content:start}
+    .rental-screen-head-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .rental-screen-head-actions .btn-ghost{font-size:.75rem;padding:7px 10px}
+    .rental-action-stack{display:grid;grid-template-columns:1fr;gap:7px;width:100%}
+    .bottom-rental-nav button{font-size:.72rem}
+
+    .wallet-panel{display:grid;gap:12px}
+    .wallet-total-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .wallet-total-card{padding:14px 10px;border:1px solid #2b405c;border-radius:14px;background:#101d30;min-width:0}
+    .wallet-total-card small{display:block;color:#9eabc0;font-size:.75rem}
+    .wallet-total-card strong{display:block;margin-top:7px;color:#f8fafc;font-size:1.05rem;overflow-wrap:anywhere}
+    .wallet-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .wallet-breakdown>div{padding:11px;border:1px solid #2b405c;border-radius:12px;background:#0c1829}
+    .wallet-breakdown small{display:block;color:#9eabc0;font-size:.72rem}
+    .wallet-breakdown strong{display:block;margin-top:6px;color:#e8f1fb;font-size:.9rem}
+    .wallet-movement{padding:13px;border:1px solid #2b405b;border-radius:14px;background:linear-gradient(145deg,#0c1829,#0a1423);display:grid;gap:7px}
+    .wallet-movement-head{display:flex;justify-content:space-between;gap:8px;align-items:center}
+    .wallet-movement-amount{font-weight:900;color:#65e4aa;font-size:1.05rem}
+    .wallet-movement-meta{font-size:.78rem;color:#b8c7d9;line-height:1.7;overflow-wrap:anywhere}
+    .rental-screen-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 12px}
+    .rental-screen-head h2{font-size:1.15rem;font-weight:900;color:#f8fafc}
+    .rental-screen-head p{font-size:.78rem;color:#9eabc0;margin-top:3px;line-height:1.6}
+    .rental-screen-tools{display:flex;gap:10px;align-items:center;margin:10px 0}
+    .rental-screen-tools input{width:100%;min-width:0;background:#0b1728!important;border:1px solid #36506d!important}
+    .rental-summary-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0 14px}
+    .rental-summary-grid>div{min-width:0;padding:9px 6px;border:1px solid #2b405c;border-radius:11px;background:#101d30}
+    .rental-summary-grid small{display:block;color:#9eabc0;font-size:.68rem;white-space:nowrap}
+    .rental-summary-grid strong{display:block;margin-top:5px;font-size:.86rem;color:#f8fafc;overflow-wrap:anywhere}
+    .rental-screen-list{display:grid;gap:12px}
+    .rental-record-card{background:linear-gradient(145deg,#0c1829,#0a1423);border:1px solid #2b405b;border-radius:16px;padding:13px;min-width:0}
+    .rental-record-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:11px;border-bottom:1px solid #24374f}
+    .rental-record-top small{font-size:.69rem;color:#90a0b7}
+    .rental-record-top h3{font-size:1.04rem;color:#f8fafc;margin-top:3px}
+    .record-total{font-size:1.15rem;color:#fbbf24;white-space:nowrap}
+    .rental-record-item{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;padding:11px 0;color:#aebbd0;font-size:.85rem}
+    .rental-record-item strong{color:#f8fafc;text-align:left}
+    .rental-record-item small{grid-column:1/-1;color:#8fa1b9;font-size:.75rem}
+    .rental-record-status{display:grid;grid-template-columns:1fr 1fr;gap:9px;padding:10px 0;border-top:1px solid #24374f;border-bottom:1px solid #24374f}
+    .rental-record-status small,.rental-record-finance small{display:block;color:#8fa1b9;font-size:.7rem;margin-bottom:5px}
+    .rental-record-status strong{font-size:.84rem}
+    .status-returned,.status-accounted{color:#53d69b}
+    .status-with-customer{color:#77b8ff}
+    .status-pending{color:#f6bf59}
+    .rental-record-finance{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:11px 0}
+    .rental-record-finance>div{background:#17273c;border:1px solid #2b405b;border-radius:9px;padding:8px 5px;min-width:0}
+    .rental-record-finance strong{font-size:.82rem;color:#f8fafc;overflow-wrap:anywhere}
+    .rental-record-actions{display:flex;justify-content:flex-start;padding-top:8px}
+    .rental-action{width:100%;min-height:46px;border:0;border-radius:11px;color:white;font-size:.95rem;font-weight:900}
+    .return-action,.account-action{background:#20ad72}
+    .invoice-action{background:#2674bd}
+    .rental-empty{display:grid;justify-items:center;gap:7px;padding:38px 12px;background:#0b1728;border:1px dashed #2d435d;border-radius:14px;color:#d9e4f4;text-align:center}
+    .rental-empty small{font-size:.75rem;color:#91a4bc}
+    .rental-empty-icon{font-size:1.7rem;color:#60a5fa}
+    .bottom-rental-nav{position:fixed;z-index:500;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;padding:7px 5px calc(8px + env(safe-area-inset-bottom));background:rgba(5,13,25,.97);border-top:1px solid #2c405a;box-shadow:0 -10px 30px rgba(0,0,0,.35);backdrop-filter:blur(14px)}
+    .bottom-rental-nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:60px;padding:5px 2px;border:1px solid transparent;border-radius:10px;background:transparent;color:#9baec5;font-size:clamp(9px,2.65vw,11px);font-weight:800;line-height:1.25;white-space:normal;text-align:center;overflow-wrap:anywhere}
+    .bottom-rental-nav button.active{background:linear-gradient(145deg,#123d37,#102c35);border-color:#278a68;color:#64e4a9;box-shadow:inset 0 0 0 1px rgba(70,220,160,.1)}
+    .bottom-rental-nav .nav-symbol{font-size:1.24rem;line-height:1}
+    .bottom-rental-nav small{font-size:.65rem;color:#f4c45b;font-weight:900}
+    .header{position:relative;min-height:76px;padding-left:54px!important}
+    .worker-menu-toggle{position:absolute;left:8px;top:12px;width:42px;height:42px;border:0;border-radius:12px;background:transparent;color:#f8fafc;font-size:1.7rem;line-height:1;display:grid;place-items:center;z-index:20}
+    .worker-drawer-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.48);z-index:900;display:none}
+    .worker-drawer-backdrop.open{display:block}
+    .worker-drawer{position:fixed;z-index:901;top:12px;bottom:calc(86px + env(safe-area-inset-bottom));left:12px;width:min(310px,82vw);padding:14px;background:linear-gradient(160deg,#202634,#151b27);border:1px solid #303b50;border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.55);transform:translateX(calc(-100% - 24px));transition:transform .22s ease;display:flex;flex-direction:column;gap:8px}
+    .worker-drawer.open{transform:translateX(0)}
+    .worker-drawer button{display:flex;align-items:center;gap:13px;width:100%;min-height:62px;padding:10px 12px;border:0;border-bottom:1px solid rgba(148,163,184,.14);border-radius:12px;background:transparent;color:#f1f5f9;text-align:right;font-weight:800;font-size:1rem}
+    .worker-drawer .drawer-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#26364c;font-size:1.2rem}
+    .worker-drawer .drawer-spacer{flex:1}
+    .worker-drawer .drawer-brand{padding:16px 6px 4px;text-align:center;color:#aab7ca;font-size:.78rem;line-height:1.8}
+    body.light-worker-mode{background:#e9edf3!important;color:#172033!important}
+    body.light-worker-mode .card,body.light-worker-mode .rental-record-card{background:#fff!important;color:#172033!important;border-color:#d8e0eb!important}
+    body.light-worker-mode .header h1,body.light-worker-mode .rental-screen-head h2{color:#172033!important}
+    body.light-worker-mode .worker-drawer{background:#fff;color:#172033;border-color:#d8e0eb}
+    body.light-worker-mode .worker-drawer button{color:#172033}
+    body.worker-screen-locked{overflow:hidden}
+    .worker-local-lock{position:fixed;inset:0;z-index:1900;background:rgba(3,8,18,.97);display:none;align-items:center;justify-content:center;padding:24px;text-align:center}
+    .worker-local-lock.open{display:flex}
+    .worker-local-lock-card{max-width:360px;width:100%;padding:26px;border:1px solid #35445b;border-radius:20px;background:#151e2d;color:#f8fafc}
+    body.home-worker-mode #rentalsOperationsCard{display:none!important}
+    body.home-worker-mode #newRentalCard{display:block!important}
+    body.home-worker-mode .container>.card:not(#newRentalCard){display:none!important}
+    body.rental-workspace-mode .container>.card:not(#rentalsOperationsCard){display:none!important}
+    body.rental-workspace-mode #rentalsOperationsCard{display:block!important}
+    body.rental-workspace-mode .header{display:flex!important}
+    @media(max-width:420px){.rental-summary-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.rental-record-finance{grid-template-columns:repeat(2,minmax(0,1fr))}.bottom-rental-nav button{font-size:.68rem}}
+        .legacy-controls{display:none!important}
+    @media(max-width:520px){body{padding:9px}.container{gap:10px}.card{padding:12px}.rental-info-tile{padding:10px;gap:8px;min-height:86px}.tile-icon{width:39px;height:39px;flex-basis:39px}.rental-info-tile input,.rental-info-tile select{font-size:.96rem}.date-tile{min-height:112px}.grand-total strong{font-size:1.8rem}.rental-section-title{font-size:1.02rem}}
+
+  </style>
+</head>
+<body class="home-worker-mode">
+  <div class="container">
+    <!-- الشريط العلوي -->
+    <div class="header">
+      <button type="button" id="workerMenuToggle" class="worker-menu-toggle" aria-label="فتح القائمة الجانبية" aria-expanded="false">☰</button>
+      <div>
+        <h1 id="shopHeading">واجهة العامل - تشغيل التأجير</h1>
+        <div id="shopSubtitle" style="font-size: 0.85rem; color: var(--muted);">
+          بانتظار جلب بيانات المحل...
+        </div>
+      </div>
+      <div class="header-meta">
+        <span id="shiftPeriodBadge" class="badge">الفترة: --</span>
+        <span id="shiftBadge" class="badge warn">الوردية: مغلقة</span>
+        <span id="connBadge" class="badge">غير متصل</span>
+      </div>
+    </div>
+
+    <!-- 1 & 2. إعدادات المحل والجهاز وجلب Bootstrap -->
+    <div class="card">
+      <div class="card-title">إعدادات الربط والمحل (Bootstrap)</div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="apiUrlInput">رابط السيرفر (API_URL)</label>
+          <input
+            type="url"
+            id="apiUrlInput"
+            class="ltr-input"
+            placeholder="https://equipment-rental-app-4zpm.onrender.com"
+          />
+        </div>
+        <div class="field">
+          <label for="shopIdInput">معرف المحل (shopId)</label>
+          <input
+            type="text"
+            id="shopIdInput"
+            class="ltr-input"
+            placeholder="أدخل shopId"
+          />
+        </div>
+        <div class="field">
+          <label for="deviceIdInput">معرف الجهاز (deviceId)</label>
+          <input
+            type="text"
+            id="deviceIdInput"
+            class="ltr-input"
+            placeholder="معرف الجهاز"
+          />
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="bootstrapBtn" type="button" class="btn-primary">
+          جلب بيانات المحل (Bootstrap)
+        </button>
+        <button id="regenDeviceBtn" type="button" class="btn-ghost">
+          توليد معرف جهاز جديد
+        </button>
+      </div>
+
+      <div id="rulesBox" class="info-box" style="margin-top: 12px;">
+        <strong>القواعد والتهيئة:</strong> لم يتم تحميلها بعد.
+      </div>
+    </div>
+
+    <!-- 3. إدارة الوردية (محلياً في localStorage) مع شرط الوردية ونافذة تسجيل اسم العامل -->
+    <div class="card">
+      <div class="card-title">
+        <span>إدارة الوردية (محلياً على الجهاز)</span>
+        <span style="font-size: 0.8rem; color: var(--muted);">
+          الوردية الصباحية: 12:00 ص – 12:00 م | المسائية: 12:00 م – 12:00 ص
+        </span>
+      </div>
+      <div id="shiftDetailsBox" class="info-box">
+        لا توجد وردية مفتوحة حالياً. اضغط "فتح وردية" لتسجيل اسم العامل وبدء العمل.
+      </div>
+      <div class="actions">
+        <button id="openShiftModalBtn" type="button" class="btn-success">فتح وردية</button>
+        <button id="closeShiftBtn" type="button" class="btn-warning" disabled>إغلاق الوردية</button>
+      </div>
+    </div>
+
+    <!-- شاشة إيجار جديد - مع الحفاظ على معرفات ووظائف الحقول الأساسية -->
+    <div class="card" id="newRentalCard">
+      <div class="new-rental-heading"><div><h2>إيجار جديد</h2><div class="form-note">شاشة العامل - إتمام بيانات التأجير</div></div><span class="badge">بيانات الإيجار</span></div>
+      <form id="createRentalForm">
+        <div class="rental-top-grid">
+          <div class="rental-info-tile"><div class="tile-icon">👤</div><div class="tile-content"><label for="rentalCustomerInput">اسم المستأجر</label><input type="text" id="rentalCustomerInput" placeholder="أدخل اسم المستأجر" required/></div></div>
+          <div class="rental-info-tile"><div class="tile-icon">📞</div><div class="tile-content"><label for="rentalPhoneDisplay">رقم الجوال</label><input id="rentalPhoneDisplay" type="tel" placeholder="7XXXXXXXX" inputmode="numeric"/></div></div>
+        </div>
+        <div class="rental-meta-grid">
+          <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🚜</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
+          <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><input id="guaranteeInput" type="text" placeholder="اكتب نوع الضمانة يدوياً"/></div></div>
+        </div>
+        <div>
+          <div class="rental-section-title"><span>📅 فترة التأجير</span><span class="form-note">التواريخ وأيام الأسبوع تلقائياً</span></div>
+          <div class="rental-meta-grid">
+            <div class="rental-info-tile date-tile"><div class="tile-icon">🟢</div><div class="tile-content"><label for="rentalStartDate">تاريخ الاستلام</label><input type="date" id="rentalStartDate"/><div class="weekday" id="startDateDisplay">—</div><label for="rentalStartTime">وقت الاستلام</label><input type="time" id="rentalStartTime" value="10:00"/></div></div>
+            <div class="rental-info-tile date-tile return"><div class="tile-icon">🔵</div><div class="tile-content"><label for="rentalEndDate">تاريخ التسليم</label><input type="date" id="rentalEndDate"/><div class="weekday" id="endDateDisplay">—</div><label for="rentalEndTime">وقت الترجيع</label><input type="time" id="rentalEndTime" value="06:00"/></div></div>
+          </div>
+        </div>
+        <div class="days-summary"><div><div class="form-note">عدد الأيام المحسوبة</div><strong id="daysDisplay">1 يوم</strong></div><div class="form-note" id="morningRuleHint">اليوم الصباحي ينتهي الساعة 7:00 صباحاً</div>
+        <div class="field" style="margin-top:10px"><label for="billingModeSelect">نظام حساب الأيام</label><select id="billingModeSelect"><option value="morning">صباحية</option><option value="24h">24 ساعة</option></select></div></div>
+        <div class="field"><label for="rentalQtyInput">الكمية</label><input type="number" id="rentalQtyInput" min="1" step="1" value="1" required/></div>
+        <div class="legacy-controls">
+          <div class="field"><label id="durationLabel" for="durationInput">عدد الأيام</label><input type="number" id="durationInput" min="0.5" step="0.5" value="1" required/></div>
+          <div class="field"><label for="unitPriceInput">السعر اليومي</label><input type="number" id="unitPriceInput" min="0" step="any" value="0"/></div>
+          <div class="field"><label for="rentalAmountInput">الإجمالي</label><input type="number" id="rentalAmountInput" min="0" step="any" value="0"/></div>
+        </div>
+        <div>
+          <div class="rental-section-title"><span>💰 تفاصيل السعر</span><span class="form-note">العملة حسب الاختيار</span></div>
+          <div class="rental-meta-grid">
+            <div class="rental-info-tile"><div class="tile-icon">💵</div><div class="tile-content"><label for="currencySelect">العملة</label><select id="currencySelect"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></div></div>
+            <div class="rental-info-tile"><div class="tile-icon">🧾</div><div class="tile-content"><label for="visibleUnitPrice">السعر اليومي</label><input id="visibleUnitPrice" type="number" min="0" step="any" value="0"/></div></div>
+          </div>
+          <div class="price-panel" style="margin-top:9px">
+            <div class="price-line"><span class="price-label">السعر اليومي × عدد الأيام</span><strong id="grossPriceView">0</strong></div>
+            <div class="price-line discount"><span class="price-label">الخصم اليومي (مستمر)</span><strong id="dailyDiscountView">0</strong></div>
+            <div class="price-line discount"><span class="price-label">الخصم المحدد (مرة واحدة)</span><strong id="fixedDiscountView">0</strong></div>
+            <div class="price-line total-before"><span class="price-label">المجموع قبل المقدم</span><strong id="beforeDepositView">0</strong></div>
+          </div>
+          <div class="rental-meta-grid" style="margin-top:9px">
+            <div class="field"><label for="dailyDiscountAmountInput">الخصم اليومي المستمر</label><input type="number" id="dailyDiscountAmountInput" min="0" step="any" value="0"/></div>
+            <div class="field"><label for="fixedDiscountAmountInput">الخصم المحدد مرة واحدة</label><input type="number" id="fixedDiscountAmountInput" min="0" step="any" value="0"/></div>
+            <div class="field"><label for="halfDaySelect">تحكم نصف اليوم</label><select id="halfDaySelect"><option value="0">بدون نصف يوم</option><option value="0.5">إضافة نصف يوم</option><option value="-0.5">خصم نصف يوم</option></select></div>
+            
+          </div>
+          <div class="form-note" id="discountPreview" style="margin-top:6px">0</div>
+          <div class="form-note" style="margin-top:4px">حد الخصم من إعدادات المدير يُطبق على مجموع الخصم اليومي والمحدد معاً؛ يُحتسب اليومي أولاً ثم المحدد من المتبقي.</div>
+        </div>
+        <div>
+          <div class="rental-section-title"><span>💳 مقدم من الحساب</span><span class="form-note">اختياري</span></div>
+          <div class="segmented" id="accountStatusChoices"><button type="button" data-status="accounted">محاسب</button><button type="button" data-status="advance">قدم من الحساب</button><button type="button" data-status="unaccounted">غير محاسب</button></div>
+          <input type="hidden" id="accountStatusInput" value="advance"/>
+          <div class="rental-info-tile" style="margin-top:9px"><div class="tile-icon">💵</div><div class="tile-content"><label for="depositInput">المبلغ المدفوع مقدماً</label><input type="number" id="depositInput" min="0" step="any" value="0" class="deposit-input"/></div></div>
+          <div class="grand-total" style="margin-top:10px"><div><div style="font-weight:800">الإجمالي المتبقي</div><div class="form-note" style="color:#4b3820">بعد الخصومات والمقدم</div></div><strong id="remainingTotalView">0</strong></div>
+          <div class="form-note" id="convertedTotalView" style="margin-top:6px"></div>
+        </div>
+        <div class="rental-meta-grid">
+          <div class="field" data-shift-private hidden><label for="rentalWorkerNameInput">اسم العامل</label><input id="rentalWorkerNameInput" type="text" readonly placeholder="يُملأ تلقائياً من اسم العامل المسجل"/></div>
+          <div class="field" data-shift-private hidden><label for="cashBoxInput">الصندوق</label><input id="cashBoxInput" type="text" placeholder="اسم موظف الصندوق" readonly/><button type="button" id="cashBoxOtherBtn" class="btn-ghost" style="margin-top:6px;width:100%">موظف الصندوق شخص آخر</button></div>
+          <div class="field" style="grid-column:1/-1"><label for="rentalNotesInput">ملاحظات</label><input id="rentalNotesInput" type="text" placeholder="ملاحظات على الإيجار"/></div>
+        </div>
+        <div class="calc-preview" id="calcPreviewBox">سيتم حساب الإجمالي تلقائياً.</div>
+        <div class="actions"><button id="createRentalBtn" type="submit" class="primary-confirm">تأكيد الإيجار</button></div>
+      </form>
+    </div>
+
+    <!-- جدول العمليات (تقفيل + عرض/طباعة الفاتورة) -->
+    <div class="card" id="rentalsOperationsCard">
+      <div class="card-title">
+        <span>عمليات التأجير والتقفيل</span>
+        <span id="rentalsCountBadge" class="badge">0 عملية</span>
+      </div>
+      <div class="rental-screen-head">
+        <div>
+          <h2 id="rentalScreenHeading">غير مكتملة الحساب</h2>
+          <p id="rentalScreenDescription">العمليات التي لم يكتمل حسابها بعد.</p>
+        </div>
+        <div class="rental-screen-head-actions">
+          <span id="rentalScreenCount" class="badge">0 عملية</span>
+          <button type="button" id="exitRentalScreensBtn" class="btn-ghost">رجوع للتأجير</button>
+        </div>
+      </div>
+      <div id="operationsInventorySyncStatus" hidden role="alert" aria-live="assertive" style="margin:10px 0;padding:12px;border:1px solid var(--warning);border-radius:12px;background:rgba(245,158,11,.12);color:var(--warning)">
+        <span data-sync-message></span><button type="button" class="btn-warning" onclick="retryInventorySync()">إعادة مزامنة الآن</button>
+      </div>
+      <div class="rental-screen-tools">
+        <input id="rentalSearchInput" type="search" placeholder="بحث باسم المستأجر..." aria-label="بحث باسم المستأجر"/>
+      </div>
+      <div class="rental-summary-grid">
+        <div><small>عدد العمليات</small><strong id="rentalSummaryCount">0</strong></div>
+        <div><small>الإجمالي</small><strong id="rentalSummaryGross">0</strong></div>
+        <div><small>الخصم</small><strong id="rentalSummaryDiscount">0</strong></div>
+        <div><small>المقدم</small><strong id="rentalSummaryDeposit">0</strong></div>
+        <div><small>المتبقي</small><strong id="rentalSummaryRemaining">0</strong></div>
+      </div>
+      <div id="rentalsTableBody" class="rental-screen-list">
+        <div class="rental-empty">لا توجد عمليات في هذه الشاشة.</div>
+      </div>
+      <div id="walletScreenBody" class="wallet-panel" hidden></div>
+    </div>
+
+    <!-- جدول المخزن -->
+    <div class="card">
+      <div class="card-title">
+        <span>المخزن الحالي</span>
+        <button id="syncInventoryBtn" type="button" class="btn-ghost">
+          مزامنة المخزن يدوياً (PUT items)
+        </button>
+      </div>
+      <div id="inventorySyncStatus" class="form-note" role="status" aria-live="polite" hidden style="margin:8px 0;padding:10px;border:1px solid var(--warning);border-radius:10px;color:var(--warning)"></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>اسم المعدة / الصنف</th>
+              <th>المتوفر</th>
+              <th>الإجمالي</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="inventoryTableBody">
+            <tr>
+              <td colspan="5" style="text-align: center; color: var(--muted);">
+                اضغط "جلب بيانات المحل (Bootstrap)" لتحميل المخزن.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <nav id="bottomRentalNav" class="bottom-rental-nav" aria-label="التنقل الرئيسي">
+    <button type="button" class="active" data-tab="home" aria-current="page">
+      <span class="nav-symbol">⌂</span><span>الشاشة الرئيسية</span>
+    </button>
+    <button type="button" data-tab="withCustomer">
+      <span class="nav-symbol">🚜</span><span>المعدات المؤجرة</span><small id="navCountWithCustomer">0</small>
+    </button>
+    <button type="button" data-tab="incomplete">
+      <span class="nav-symbol">◷</span><span>الحسابات غير المكتملة</span><small id="navCountIncomplete">0</small>
+    </button>
+    <button type="button" data-tab="closed">
+      <span class="nav-symbol">▣</span><span>الحسابات المقفولة</span><small id="navCountClosed">0</small>
+    </button>
+  </nav>
+  <div id="workerDrawerBackdrop" class="worker-drawer-backdrop"></div>
+  <aside id="workerDrawer" class="worker-drawer" aria-label="القائمة الجانبية" aria-hidden="true">
+    <button type="button" id="openWalletFromDrawer"><span class="drawer-icon">▣</span><span>المحفظة</span></button>
+    <button type="button" id="openMaintenanceFromDrawer"><span class="drawer-icon">🛠</span><span>تقارير الخربات والصيانة</span></button>
+    <button type="button" id="openWithdrawalFromDrawer"><span class="drawer-icon">💸</span><span>السحبيات</span></button>
+    <button type="button" id="workerLocalLockBtn"><span class="drawer-icon">🔒</span><span>قفل الشاشة</span></button>
+    <button type="button" id="workerThemeToggle"><span class="drawer-icon">☾</span><span id="workerThemeLabel">تغيير الوضع الداكن</span></button>
+    <div class="drawer-spacer"></div>
+    <div class="drawer-brand">🚜<br>نظام تأجير المعدات<br>الإصدار 1.0.0</div>
+  </aside>
+  <div id="workerLocalLock" class="worker-local-lock" role="dialog" aria-modal="true" aria-label="الشاشة مقفلة">
+    <div class="worker-local-lock-card"><div style="font-size:2.4rem;margin-bottom:10px">🔒</div><h2 style="margin-bottom:10px">الشاشة مقفلة</h2><p style="color:#aab7ca;margin-bottom:18px">أدخل الرقم السري للمتابعة.</p><input id="workerPinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري" style="width:100%;padding:13px;border-radius:10px;margin-bottom:12px"><button type="button" id="workerLocalUnlockBtn" class="btn-primary">فتح القفل</button><button type="button" id="workerPinRecoveryBtn" class="btn-ghost" style="width:100%;margin-top:10px">استعادة الرقم بواسطة المدير</button><p id="workerPinFeedback" style="margin-top:12px;color:#fca5a5"></p></div>
+  </div>
+
+  <div id="maintenanceModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل معدة خربانة</h3><form id="maintenanceForm"><div class="field"><label>المعدة</label><select id="maintenanceItemId" required></select></div><div class="field"><label>الكمية الخربانة</label><input id="maintenanceQty" type="number" min="1" step="1" required></div><div class="field"><label>سبب الخلل</label><textarea id="maintenanceReason" required></textarea></div><button class="btn-primary" type="submit">إرسال تقرير للمدير</button><button class="btn-ghost" type="button" data-close-modal="maintenanceModal">إلغاء</button></form><div id="maintenanceFeedback"></div></div></div>
+  <div id="withdrawalModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل سحبية من الصندوق</h3><form id="withdrawalForm"><div class="field"><label>المبلغ</label><input id="withdrawalAmount" type="number" min="0.01" step="any" required></div><div class="field"><label>العملة</label><select id="withdrawalCurrency"><option value="YER">يمني</option><option value="SAR">سعودي</option></select></div><div class="field"><label>السبب</label><input id="withdrawalReason" required></div><div class="field"><label>المستلم</label><input id="withdrawalRecipient" required></div><button class="btn-primary" type="submit">تسجيل السحبية</button><button class="btn-ghost" type="button" data-close-modal="withdrawalModal">إلغاء</button></form><div id="withdrawalFeedback"></div></div></div>
+
+  <!-- نافذة تسجيل اسم العامل للوردية -->
+  <div id="shiftModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3 style="font-size: 1.05rem; margin-bottom: 8px;">فتح وردية جديدة</h3>
+      <p id="shiftModalInfo" style="font-size: 0.86rem; color: var(--muted); margin-bottom: 12px;">
+        الفترة الحالية: --
+      </p>
+      <form id="shiftModalForm">
+        <div class="field">
+          <label for="modalWorkerNameInput">اسم العامل</label>
+          <input
+            type="text"
+            id="modalWorkerNameInput"
+            placeholder="أدخل اسم العامل"
+            required
+          />
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="modalOpeningCashInput">العهدة النقدية الافتتاحية</label>
+          <input type="number" id="modalOpeningCashInput" class="ltr-input" min="0" step="any" value="0" />
+          <label for="modalOpeningCashCurrency">عملة العهدة</label>
+          <select id="modalOpeningCashCurrency"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select>
+        </div>
+        <div class="actions" style="margin-top: 16px;">
+          <button type="submit" class="btn-success">تأكيد وفتح الوردية</button>
+
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="closeShiftModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>إغلاق الوردية</h3>
+      <p id="closeShiftSummary" class="form-note"></p>
+      <div class="field"><label for="closingCashInput">مبلغ الصندوق الفعلي</label><input id="closingCashInput" type="number" min="0" step="any" value="0"/></div>
+      <div class="actions"><button type="button" id="confirmCloseShiftBtn" class="btn-warning">تأكيد إغلاق الوردية</button><button type="button" id="cancelCloseShiftBtn" class="btn-ghost">إلغاء</button></div>
+    </div>
+  </div>
+
+  <!-- شاشة القفل عند HTTP 403 أو locked: true -->
+  <div id="lockScreen" class="lock-screen">
+    <div class="lock-card">
+      <h2>تم إيقاف أو قفل الوصول للنظام</h2>
+      <p id="lockReasonText" style="font-size: 0.92rem; color: var(--muted); margin-bottom: 16px;">
+        الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).
+      </p>
+      <div class="actions" style="justify-content: center;">
+        <button type="button" id="retryBootstrapFromLockBtn" class="btn-primary">
+          إعادة التحقق من السيرفر
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الفاتورة والطباعة -->
+  <div id="accountReceiptModal" class="modal-backdrop">
+    <div class="modal-card">
+      <h3>اعتماد محاسب واستلام مبلغ</h3>
+      <p id="accountReceiptInfo" class="form-note"></p>
+      <div class="field"><label for="accountReceiptAmount">مبلغ الاستلام</label><input id="accountReceiptAmount" type="number" min="0.01" step="0.01"/></div>
+      <div class="field"><label for="accountReceiptReceiver">اسم موظف الصندوق المستلم</label><input id="accountReceiptReceiver" type="text" required/></div>
+      <div class="actions">
+        <button type="button" id="confirmAccountReceiptBtn" class="btn-success">تأكيد الاستلام</button>
+        <button type="button" id="cancelAccountReceiptBtn" class="btn-ghost">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="invoiceBackdrop" class="invoice-backdrop">
+    <div class="invoice-box" id="invoicePrintableArea">
+      <div class="invoice-paper">
+        <div class="invoice-header">
+          <h3 id="invShopName">اسم المحل</h3>
+          <div id="invShopSub" class="invoice-shop-meta">فاتورة تأجير معدات</div>
+        </div>
+        <div id="invBody"></div>
+      </div>
+      <div class="invoice-actions">
+        <button type="button" class="btn-success" style="flex:1" onclick="printInvoiceImage(58)">طباعة الفاتورة 58</button>
+        <button type="button" class="btn-success" style="flex:1" onclick="printInvoiceImage(80)">طباعة الفاتورة 80</button>
+        <button type="button" class="btn-primary" style="flex:1" onclick="shareInvoiceImage()">مشاركة الفاتورة</button>
+        <button type="button" class="btn-ghost" style="flex: 1; color: #111827; border-color: #d1d5db;" onclick="closeInvoiceModal()">
+          إغلاق
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const DEFAULT_API_URL = "https://equipment-rental-app-4zpm.onrender.com";
+
+    const STORAGE = {
+      apiUrl: "mustajer_worker_api_url",
+      shopId: "mustajer_worker_shop_id",
+      deviceId: "mustajer_worker_device_id",
+      shift: "mustajer_worker_shift_v2"
+    };
+
+    const apiUrlInput = document.getElementById("apiUrlInput");
+    const shopIdInput = document.getElementById("shopIdInput");
+    const deviceIdInput = document.getElementById("deviceIdInput");
+    const bootstrapBtn = document.getElementById("bootstrapBtn");
+    const regenDeviceBtn = document.getElementById("regenDeviceBtn");
+
+    const shopHeading = document.getElementById("shopHeading");
+    const shopSubtitle = document.getElementById("shopSubtitle");
+    const shiftPeriodBadge = document.getElementById("shiftPeriodBadge");
+    const shiftBadge = document.getElementById("shiftBadge");
+    const connBadge = document.getElementById("connBadge");
+    const rulesBox = document.getElementById("rulesBox");
+
+    const shiftDetailsBox = document.getElementById("shiftDetailsBox");
+    const openShiftModalBtn = document.getElementById("openShiftModalBtn");
+    const closeShiftBtn = document.getElementById("closeShiftBtn");
+
+    const shiftModal = document.getElementById("shiftModal");
+    const shiftModalInfo = document.getElementById("shiftModalInfo");
+    const shiftModalForm = document.getElementById("shiftModalForm");
+    const modalWorkerNameInput = document.getElementById("modalWorkerNameInput");
+    const modalOpeningCashInput = document.getElementById("modalOpeningCashInput");
+    const cashBoxInput = document.getElementById("cashBoxInput");
+    const rentalWorkerNameInput = document.getElementById("rentalWorkerNameInput");
+
+    const lockScreen = document.getElementById("lockScreen");
+    const lockReasonText = document.getElementById("lockReasonText");
+    const retryBootstrapFromLockBtn = document.getElementById("retryBootstrapFromLockBtn");
+
+    const createRentalForm = document.getElementById("createRentalForm");
+    const createRentalBtn = document.getElementById("createRentalBtn");
+    const rentalItemSelect = document.getElementById("rentalItemSelect");
+    const rentalQtyInput = document.getElementById("rentalQtyInput");
+    const billingModeSelect = document.getElementById("billingModeSelect");
+    const durationLabel = document.getElementById("durationLabel");
+    const durationInput = document.getElementById("durationInput");
+    const rentalCustomerInput = document.getElementById("rentalCustomerInput");
+    const unitPriceInput = document.getElementById("unitPriceInput");
+    const rentalAmountInput = document.getElementById("rentalAmountInput");
+    const discountPreview = document.getElementById("discountPreview");
+    const calcPreviewBox = document.getElementById("calcPreviewBox");
+
+    const rentalsTableBody = document.getElementById("rentalsTableBody");
+    const rentalsCountBadge = document.getElementById("rentalsCountBadge");
+    const inventoryTableBody = document.getElementById("inventoryTableBody");
+    const syncInventoryBtn = document.getElementById("syncInventoryBtn");
+
+    const invoiceBackdrop = document.getElementById("invoiceBackdrop");
+    const invShopName = document.getElementById("invShopName");
+    const invShopSub = document.getElementById("invShopSub");
+    const invBody = document.getElementById("invBody");
+    const toastEl = document.getElementById("toast");
+
+    let toastTimer = null;
+    let isLocked = false;
+    let activeInvoiceRentalId = null;
+    let amountManuallyEdited = false;
+
+    let state = {
+      branding: {},
+      rules: {},
+      inventory: [],
+      rentals: [],
+      withdrawals: [],
+      maintenanceReports: [],
+      shift: null
+    };
+    let walletMovements = [];
+    function saveWalletMovements(){ /* stored with the linked rental through existing rentals endpoint */ }
+    function rebuildWalletMovementsFromRentals(){
+      walletMovements = state.rentals.flatMap(r => Array.isArray(r.walletMovements) ? r.walletMovements : []);
+    }
+    function addWalletMovement({amount,currency,type,workerName,cashBoxName,customer,rentalId,receivedAt,shiftId}){
+      const value=Number(amount)||0;
+      if(value<=0)return null;
+      const movement={
+        id:`WAL-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`,
+        amount:value,currency:currency==="SAR"?"SAR":"YER",
+        type:type==="settlement"?"settlement":"advance",
+        workerName:workerName||state.shift?.workerName||"غير مسجل",
+        cashBoxName:cashBoxName||workerName||state.shift?.workerName||"غير مسجل",
+        customer:customer||"غير مسجل",rentalId:String(rentalId||""),
+        receivedAt:receivedAt||new Date().toISOString(),
+        shiftId:shiftId||state.shift?.shiftId||""
+      };
+      const rental=state.rentals.find(x=>String(x.id)===String(rentalId));
+      if(rental){
+        rental.walletMovements=Array.isArray(rental.walletMovements)?rental.walletMovements:[];
+        rental.walletMovements.push(movement);
+      }
+      rebuildWalletMovementsFromRentals();
+      const walletBadge=document.getElementById("navCountWallet");
+      if(walletBadge) walletBadge.textContent=String(currentShiftWalletMovements().length);
+      return movement;
+    }
+    function currentShiftWalletMovements(){
+      const shiftId=state.shift?.shiftId||"";
+      const workerName=state.shift?.workerName||"";
+      return walletMovements.filter(m=>m.shiftId===shiftId && m.workerName===workerName);
+    }
+    function currentShiftWithdrawals(){return (state.withdrawals||[]).filter(w=>w.shiftId===state.shift?.shiftId); }
+
+    function showToast(msg, isError = false) {
+      toastEl.textContent = msg;
+      toastEl.style.borderColor = isError
+        ? "rgba(239, 68, 68, 0.65)"
+        : "rgba(16, 185, 129, 0.65)";
+      toastEl.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.remove("show");
+      }, 3800);
+    }
+
+    function setConnStatus(text, kind = "neutral") {
+      connBadge.textContent = text;
+      connBadge.className = "badge";
+      if (kind === "ok") connBadge.classList.add("ok");
+      if (kind === "err") connBadge.classList.add("err");
+    }
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function generateDeviceId() {
+      const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+      return `DEV-${rand}-${Date.now().toString(36).toUpperCase()}`;
+    }
+
+    // 4. شاشة القفل (HTTP 403 أو locked: true)
+    function triggerLockScreen(reason) {
+      isLocked = true;
+      lockReasonText.textContent =
+        reason || "الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).";
+      lockScreen.classList.add("active");
+      setConnStatus("مقفل (403)", "err");
+    }
+
+    function clearLockScreen() {
+      isLocked = false;
+      lockScreen.classList.remove("active");
+    }
+
+    retryBootstrapFromLockBtn.addEventListener("click", () => {
+      loadBootstrap();
+    });
+
+    function getConfig() {
+      const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
+      const shopId = (shopIdInput.value || "").trim();
+      const deviceId = (deviceIdInput.value || "").trim();
+
+      if (!apiUrl) throw new Error("يرجى إدخال رابط السيرفر (API_URL).");
+      if (!shopId) throw new Error("يرجى إدخال معرف المحل (shopId).");
+      if (!deviceId) throw new Error("يرجى إدخال معرف الجهاز (deviceId).");
+
+      localStorage.setItem(STORAGE.apiUrl, apiUrl);
+      localStorage.setItem(STORAGE.shopId, shopId);
+      localStorage.setItem(STORAGE.deviceId, deviceId);
+
+      return { apiUrl, shopId, deviceId };
+    }
+
+
+    async function mustajerIdempotencyHeaders(url, options={}) {
+      const method=String(options.method||'GET').toUpperCase();
+      if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
+      const bodyText=typeof options.body==='string'?options.body:(options.body==null?'':JSON.stringify(options.body));
+      let fingerprint;
+      if(crypto.subtle?.digest){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bodyText));fingerprint=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+      else {let hash=2166136261;for(let i=0;i<bodyText.length;i++){hash^=bodyText.charCodeAt(i);hash=Math.imul(hash,16777619);}fingerprint=`${bodyText.length}:${(hash>>>0).toString(16)}`;}
+      const storageKey=`mustajer:idempotency:${method}:${url}`;
+      let saved=null; try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
+      if(!saved||saved.fingerprint!==fingerprint){saved={fingerprint,key:(crypto.randomUUID?crypto.randomUUID():`op_${Date.now()}_${Math.random().toString(16).slice(2)}`)};localStorage.setItem(storageKey,JSON.stringify(saved));}
+      return {headers:{'Idempotency-Key':saved.key},storageKey,storedValue:JSON.stringify(saved)};
+    }
+    function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
+
+    async function shopFetch(endpoint, options = {}) {
+      const { apiUrl, deviceId } = getConfig();
+      const url = `${apiUrl}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
+
+      const headers = {
+        "x-device-id": deviceId,
+        ...(options.body ? { "Content-Type": "application/json" } : {}),
+        ...(options.headers || {})
+      };
+
+      const idem=await mustajerIdempotencyHeaders(url,options);
+      Object.assign(headers,idem.headers);
+      let res;
+      try {
+        res = await fetch(url, { ...options, headers });
+        if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
+      } catch {
+        throw new Error("تعذر الاتصال بالسيرفر. تحقق من الرابط أو إعدادات CORS.");
+      }
+
+      const contentType = res.headers.get("content-type") || "";
+      let data;
+      if (contentType.includes("application/json")) {
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        try {
+          data = JSON.parse(text);
+        } catch {
+          data = text;
+        }
+      }
+
+      const isLockedPayload = Boolean(data && typeof data === "object" && data.locked === true);
+      if (res.status === 403 || isLockedPayload) {
+        const lockMsg =
+          (data && typeof data === "object" && (data.message || data.error)) ||
+          "تم قفل الوصول للنظام من السيرفر (HTTP 403).";
+        triggerLockScreen(lockMsg);
+        throw new Error(lockMsg);
+      }
+
+      if (!res.ok) {
+        const errMsg =
+          (data && typeof data === "object" && (data.message || data.error)) ||
+          (typeof data === "string" && data.trim()) ||
+          `فشل الطلب برمز HTTP ${res.status}`;
+        throw new Error(errMsg);
+      }
+
+      if (isLocked) {
+        clearLockScreen();
+      }
+
+      return data;
+    }
+
+    // 5. شرط الوردية: الصباحية (12:00 ص إلى 12:00 م) والمسائية (12:00 م إلى 12:00 ص)
+    function getShiftWindowInfo(dateObj = new Date()) {
+      const hours = dateObj.getHours();
+      // من 00:00 (12 ص) إلى 11:59 (قبل 12 م) => صباحية
+      // من 12:00 (12 م) إلى 23:59 (قبل 12 ص) => مسائية
+      if (hours < 12) {
+        return {
+          code: "morning",
+          periodKey: `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,"0")}-${String(dateObj.getDate()).padStart(2,"0")}-morning`,
+          label: "الوردية الصباحية (12:00 ص – 11:59 ص)"
+        };
+      }
+      return {
+        code: "evening",
+        periodKey: `${dateObj.getFullYear()}-${String(dateObj.getMonth()+1).padStart(2,"0")}-${String(dateObj.getDate()).padStart(2,"0")}-evening`,
+        label: "الوردية المسائية (12:00 م – 11:59 م)"
+      };
+    }
+
+    function updateShiftPeriodBadge() {
+      const win = getShiftWindowInfo(new Date());
+      shiftPeriodBadge.textContent = `الفترة الحالية: ${win.label}`;
+    }
+
+    function loadShiftFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE.shift);
+        state.shift = raw ? JSON.parse(raw) : null;
+      } catch {
+        state.shift = null;
+      }
+      const activeWindow = getShiftWindowInfo(new Date());
+      if (state.shift && state.shift.status === "open" && state.shift.periodKey !== activeWindow.periodKey) {
+        const history = JSON.parse(localStorage.getItem("mustajer_worker_shift_history_v1") || "[]");
+        history.push({...state.shift, status:"expired", expiredAt:new Date().toISOString()});
+        localStorage.setItem("mustajer_worker_shift_history_v1", JSON.stringify(history.slice(-100)));
+        state.shift = null;
+        localStorage.removeItem(STORAGE.shift);
+      }
+      renderShiftUI();
+      if (!state.shift || state.shift.status !== "open") {
+        shiftModalInfo.textContent = `وردية جديدة: ${activeWindow.label} — سجّل اسم العامل للمتابعة.`;
+        modalWorkerNameInput.value = "";
+        shiftModal.classList.add("show");
+      }
+    }
+
+    function discardPendingShiftForms(){
+      const rentalForm=document.getElementById("createRentalForm"); if(rentalForm){rentalForm.reset();amountManuallyEdited=false;}
+      ["maintenanceForm","withdrawalForm"].forEach(id=>document.getElementById(id)?.reset());
+      ["maintenanceModal","withdrawalModal","accountReceiptModal"].forEach(id=>document.getElementById(id)?.classList.remove("show"));
+      pendingAccountRentalId=null;
+      if(typeof updateBillingCalculation==="function")updateBillingCalculation();
+    }
+    function assertCurrentShift(actionLabel="تنفيذ العملية") {
+      const win = getShiftWindowInfo(new Date());
+      if (state.shift && state.shift.status === "open" && state.shift.periodKey !== win.periodKey) {
+        const history = JSON.parse(localStorage.getItem("mustajer_worker_shift_history_v1") || "[]");
+        history.push({...state.shift,status:"expired",expiredAt:new Date().toISOString()});
+        localStorage.setItem("mustajer_worker_shift_history_v1",JSON.stringify(history.slice(-100)));
+        state.shift=null; localStorage.removeItem(STORAGE.shift); saveShiftToStorage(); discardPendingShiftForms();
+        modalWorkerNameInput.value=""; shiftModalInfo.textContent=`انتهت الوردية السابقة. سجّل العامل الجديد قبل ${actionLabel}.`; shiftModal.classList.add("show");
+        return false;
+      }
+      if(!state.shift || state.shift.status!=="open") { modalWorkerNameInput.value=""; shiftModal.classList.add("show"); showToast(`سجّل اسم العامل أولاً قبل ${actionLabel}.`,true); return false; }
+      return true;
+    }
+
+    function saveShiftToStorage() {
+      if (state.shift) {
+        localStorage.setItem(STORAGE.shift, JSON.stringify(state.shift));
+      } else {
+        localStorage.removeItem(STORAGE.shift);
+      }
+      renderShiftUI();
+    }
+
+    function renderShiftUI() {
+      updateShiftPeriodBadge();
+      const s = state.shift;
+      const registered = !!(s && s.status === "open" && s.periodKey === getShiftWindowInfo(new Date()).periodKey);
+      document.querySelectorAll("[data-shift-private]").forEach(el=>{el.hidden=!registered;});
+      if (registered) {
+        shiftBadge.textContent = `الوردية: مفتوحة (${s.workerName || "عامل"})`;
+        shiftBadge.className = "badge ok";
+        openShiftModalBtn.disabled = true;
+        closeShiftBtn.disabled = false;
+
+        const openedAtStr = new Date(s.openedAt).toLocaleString("en-GB");
+        shiftDetailsBox.innerHTML = `
+          <strong>العامل:</strong> ${escapeHtml(s.workerName || "غير محدد")} |
+          <strong>فترة الوردية:</strong> ${escapeHtml(s.periodLabel || "")} |
+          <strong>العهدة الافتتاحية:</strong> <span class="ltr-input">${escapeHtml(s.openingCash)}</span> |
+          <strong>بدأت:</strong> <span class="ltr-input">${escapeHtml(openedAtStr)}</span>
+        `;
+      } else {
+        document.getElementById("rentalWorkerNameInput").value="";
+        if(cashBoxInput){cashBoxInput.value="";cashBoxInput.readOnly=true;}
+        shiftBadge.textContent = "الوردية: مغلقة";
+        shiftBadge.className = "badge warn";
+        openShiftModalBtn.disabled = false;
+        closeShiftBtn.disabled = true;
+
+        shiftDetailsBox.textContent = 'لا توجد وردية مسجلة حالياً. سجّل اسم العامل لبدء العمل.';
+      }
+    }
+
+    openShiftModalBtn.addEventListener("click", () => {
+      if (state.shift && state.shift.status === "open") {
+        showToast(`الوردية ${state.shift.shiftId || "الحالية"} مفتوحة باسم ${state.shift.workerName || "العامل الحالي"}. استمر عليها؛ لتبديل العامل أغلقها أولاً ثم افتح وردية جديدة.`);
+        return;
+      }
+      const win = getShiftWindowInfo(new Date());
+      shiftModalInfo.textContent = `شرط الوردية الحالي: ${win.label}`;
+      modalWorkerNameInput.value = "";
+      modalOpeningCashInput.value = "0";
+      shiftModal.classList.add("show");
+      modalWorkerNameInput.focus();
+    });
+
+    // لا نعرض نافذة تسجيل العامل إذا كانت هناك وردية مفتوحة؛ يستمر العامل على نفس الوردية.
+
+    async function registerShiftWithServer(shift){
+      const shopId=(shopIdInput.value||"").trim(),deviceId=(deviceIdInput.value||"").trim();
+      if(!shopId||!deviceId)return false;
+      await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/shifts/open`,{method:"POST",body:JSON.stringify({shiftId:shift.shiftId,workerName:shift.workerName,periodKey:shift.periodKey,openingCash:shift.openingCash,openingCurrency:shift.openingCurrency||"YER",openedAt:shift.openedAt})});
+      shift.serverRegistered=true;saveShiftToStorage();return true;
+    }
+
+    shiftModalForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const workerName = modalWorkerNameInput.value.trim();
+      if (!workerName) {
+        showToast("يرجى إدخال اسم العامل لفتح الوردية.", true);
+        return;
+      }
+
+      const openingCash = Number(modalOpeningCashInput.value || 0);
+      const now = new Date();
+      const win = getShiftWindowInfo(now);
+
+      if (state.shift && state.shift.status === "open") {
+        showToast("الوردية الحالية مفتوحة. أغلقها أولاً لتسجيل عامل جديد وفتح وردية برقم جديد.", true);
+        return;
+      } else {
+        state.shift = {
+          shiftId: `SHF-${now.getTime().toString(36).toUpperCase()}`,
+          shopId: (shopIdInput.value || "").trim() || null,
+          workerName,
+          periodCode: win.code,
+          periodKey: win.periodKey,
+          periodLabel: win.label,
+          openingCash: Number.isFinite(openingCash) ? openingCash : 0,
+          openingCurrency: document.getElementById("modalOpeningCashCurrency").value === "SAR" ? "SAR" : "YER",
+          serverRegistered: false,
+          status: "open",
+          openedAt: now.toISOString(),
+          closedAt: null
+        };
+      }
+
+      if((shopIdInput.value||"").trim()){
+        try{await registerShiftWithServer(state.shift);}catch(err){state.shift=null;saveShiftToStorage();showToast(err.message||"تعذر تسجيل الوردية على السيرفر؛ لم يتم فتحها.",true);return;}
+      }
+      saveShiftToStorage();
+      const workerField = document.getElementById("rentalWorkerNameInput");
+      if (workerField) workerField.value = workerName;
+      if (cashBoxInput) { cashBoxInput.value = workerName; cashBoxInput.readOnly = true; }
+      shiftModal.classList.remove("show");
+      showToast(`تم تسجيل اسم العامل (${workerName}) وفتح الصندوق باسمه`);
+    });
+
+    const cashBoxOtherBtn = document.getElementById("cashBoxOtherBtn");
+    if (cashBoxOtherBtn) {
+      cashBoxOtherBtn.addEventListener("click", () => {
+        const workerName = (state.shift && state.shift.workerName) || "";
+        cashBoxInput.readOnly = !cashBoxInput.readOnly;
+        if (cashBoxInput.readOnly) {
+          cashBoxInput.value = workerName;
+          cashBoxOtherBtn.textContent = "موظف الصندوق شخص آخر";
+        } else {
+          cashBoxInput.value = "";
+          cashBoxInput.placeholder = "أدخل اسم موظف الصندوق الآخر";
+          cashBoxOtherBtn.textContent = "استخدام اسم العامل";
+          cashBoxInput.focus();
+        }
+      });
+    }
+
+    closeShiftBtn.addEventListener("click", () => {
+      if (!state.shift || state.shift.status !== "open") return;
+      const movements=currentShiftWalletMovements();
+      const totals={YER:0,SAR:0};
+      movements.forEach(m=>{totals[m.currency==="SAR"?"SAR":"YER"]+=Number(m.amount)||0;});
+      document.getElementById("closeShiftSummary").textContent=
+        `العامل: ${state.shift.workerName} — المستلم يمني: ${formatMoney(totals.YER,"YER")} — المستلم سعودي: ${formatMoney(totals.SAR,"SAR")} — عدد الحركات: ${movements.length}`;
+      document.getElementById("closingCashInput").value=String(state.shift.closingCash??"0");
+      document.getElementById("closeShiftModal").classList.add("show");
+    });
+    document.getElementById("confirmCloseShiftBtn").addEventListener("click",async()=>{
+      if(!state.shift||state.shift.status!=="open")return;
+      const closingCash=Number(document.getElementById("closingCashInput").value);
+      if(!Number.isFinite(closingCash)||closingCash<0){showToast("أدخل مبلغ صندوق صحيحاً.",true);return;}
+      try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
+      state.shift.closingCash=closingCash;
+      state.shift.status="closed";
+      state.shift.closedAt=new Date().toISOString();
+      state.shift.closingWalletSummary=currentShiftWalletMovements().reduce((acc,m)=>{
+        const c=m.currency==="SAR"?"SAR":"YER";acc[c]=(acc[c]||0)+Number(m.amount||0);return acc;
+      },{YER:0,SAR:0});
+      saveShiftToStorage();
+      document.getElementById("closeShiftModal").classList.remove("show");
+      showToast("تم إغلاق الوردية وتسجيل مجاميع العملتين.");
+    });
+    document.getElementById("cancelCloseShiftBtn").addEventListener("click",()=>document.getElementById("closeShiftModal").classList.remove("show"));
+
+    // 5. نظام حساب الأيام (صباحية / 24 ساعة)
+    function weekdayLabel(value) {
+      if (!value) return "—";
+      const d = new Date(value + "T12:00:00");
+      return ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][d.getDay()];
+    }
+    function dateDiffInclusive() {
+      const a = document.getElementById("rentalStartDate").value;
+      const b = document.getElementById("rentalEndDate").value;
+      if (!a || !b) return 1;
+      const start = new Date(a + "T12:00:00");
+      const end = new Date(b + "T12:00:00");
+      if (end < start) return 1;
+      const startTime = document.getElementById("rentalStartTime").value || "10:00";
+      const endTime = document.getElementById("rentalEndTime").value || "06:00";
+      if (billingModeSelect.value === "24h") {
+        const startDateTime = new Date(a + "T" + startTime + ":00");
+        const endDateTime = new Date(document.getElementById("rentalEndDate").value + "T" + endTime + ":00");
+        return Math.max(1,Math.ceil((endDateTime-startDateTime)/86400000));
+      }
+      // الصباحية: تُحسب أيام التقويم شاملة يوم البداية؛ التسليم حتى 07:00
+      // يبقى ضمن اليوم الأخير، وما بعد 07:00 يضيف يوماً كاملاً.
+      const calendarGap = Math.floor((end-start)/86400000);
+      const endAfterCutoff = endTime > "07:00";
+      return Math.max(1, calendarGap + 1 + (endAfterCutoff ? 1 : 0));
+    }
+    function formatMoney(n, currency) {
+      if (n === null || n === undefined || n === "") return "—";
+      const value = Number(n);
+      if (!Number.isFinite(value)) return "—";
+      const formatted = Math.abs(value) >= 1500
+        ? Math.round(value).toLocaleString("en-US")
+        : value.toLocaleString("en-US",{maximumFractionDigits:2});
+      return formatted + (currency === "SAR" ? " ر.س" : " ر.ي");
+    }
+    function updateInvoiceStyleDateDisplays() {
+      const render = (dateValue,timeValue) => {
+        if(!dateValue) return "—";
+        const [y,m,d]=String(dateValue).slice(0,10).split('-').map(Number);
+        const dt=new Date(y,m-1,d,12);
+        const day=["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"][dt.getDay()];
+        const time=String(timeValue||"00:00").slice(0,5);
+        const [hh,mm]=time.split(':').map(Number); const h=hh%12||12;
+        return `${day} ${String(d).padStart(2,'0')}/${String(m).padStart(2,'0')}/${y} — ${h}:${String(mm||0).padStart(2,'0')} ${hh<12?'صباحاً':'مساءً'}`;
+      };
+      const a=document.getElementById('rentalStartDate'), b=document.getElementById('rentalEndDate');
+      const at=document.getElementById('rentalStartTime'), bt=document.getElementById('rentalEndTime');
+      const av=document.getElementById('startDateDisplay'), bv=document.getElementById('endDateDisplay');
+      if(av&&a) av.textContent=render(a.value,at?.value); if(bv&&b) bv.textContent=render(b.value,bt?.value);
+    }
+    // حد الخصم من قواعد المدير هو سقف إجمالي الخصمين معاً، وليس سقفاً منفصلاً لكل نوع.
+    // يُطبّق الخصم اليومي أولاً ثم يُخصم المحدد من المتبقي من السقف.
+    function calculateDiscountBreakdown(dailyUnit, fixedOnce, duration, qty, limit, allowed=true) {
+      const multiplier = Math.max(0, Number(duration)||0) * Math.max(1, Number(qty)||1);
+      const requestedDaily = allowed ? Math.max(0,Number(dailyUnit)||0) * multiplier : 0;
+      const requestedFixed = allowed ? Math.max(0,Number(fixedOnce)||0) : 0;
+      const cap = Math.max(0,Number(limit)||0);
+      const dailyTotal = cap > 0 ? Math.min(requestedDaily, cap) : requestedDaily;
+      const remainingCap = cap > 0 ? Math.max(0,cap-dailyTotal) : requestedFixed;
+      const fixedTotal = cap > 0 ? Math.min(requestedFixed,remainingCap) : requestedFixed;
+      return { dailyTotal, fixedTotal, total: dailyTotal+fixedTotal,
+        effectiveDailyUnit: multiplier>0 ? dailyTotal/multiplier : 0,
+        effectiveFixedOnce: fixedTotal };
+    }
+
+    function calculateDurationWithHalfDay(baseDuration, halfDayAdjustment) {
+      const base=Math.max(1,Number(baseDuration)||1);
+      const half=Number(halfDayAdjustment)||0;
+      return Math.max(0.5,base+half);
+    }
+    function updateBillingCalculation() {
+      const mode = billingModeSelect.value;
+      const qty = Math.max(1, Number.parseInt(rentalQtyInput.value,10)||1);
+      let duration = Math.max(1, Number.parseInt(durationInput.value,10)||1);
+      const startDate = document.getElementById("rentalStartDate").value;
+      const endDate = document.getElementById("rentalEndDate").value;
+      updateInvoiceStyleDateDisplays();
+      const halfDay = Number(document.getElementById("halfDaySelect")?.value || 0);
+      let baseDuration;
+      if (startDate && endDate && !amountManuallyEdited) baseDuration = Math.max(1,dateDiffInclusive());
+      else baseDuration = Math.max(1,Number(durationInput.dataset.baseDuration || duration)||1);
+      durationInput.dataset.baseDuration=String(baseDuration);
+      duration = calculateDurationWithHalfDay(baseDuration, halfDay);
+      durationInput.value = String(duration);
+      document.getElementById("daysDisplay").textContent = duration + " أيام";
+      durationLabel.textContent = mode === "24h" ? "عدد الأيام بنظام 24 ساعة" : "عدد الأيام الصباحية";
+      const unitPrice = Math.max(0,Number(unitPriceInput.value)||0);
+      const gross = qty * duration * unitPrice;
+      let dailyUnit = Math.max(0,Number(document.getElementById("dailyDiscountAmountInput")?.value)||0);
+      let fixedUnit = Math.max(0,Number(document.getElementById("fixedDiscountAmountInput")?.value)||0);
+      const discountLimit = Math.max(0,Number(state.rules.maxDiscount)||0);
+      const discountBreakdown = calculateDiscountBreakdown(dailyUnit,fixedUnit,duration,qty,discountLimit,state.rules.allowDiscount !== false);
+      const dailyDiscount = discountBreakdown.dailyTotal;
+      const fixedDiscount = discountBreakdown.fixedTotal;
+      const net = Math.max(0,gross-discountBreakdown.total);
+      const discountType = dailyDiscount>0 && fixedDiscount>0 ? "both" : dailyDiscount>0 ? "daily" : fixedDiscount>0 ? "fixed" : "none";
+      const discountAmount = dailyUnit || fixedUnit;
+      const deposit = Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      const remaining = Math.max(0, net - deposit);
+      const statusInput=document.getElementById("accountStatusInput");
+      // السداد عند إنشاء الإيجار لا يمنح اعتماد محاسب؛ الاعتماد إجراء مستقل بعد الإرجاع.
+      const status = deposit > 0 ? "advance" : "unaccounted";
+      statusInput.value = status;
+      document.querySelectorAll("#accountStatusChoices button").forEach(b=>b.classList.toggle("active",b.dataset.status===status));
+      rentalAmountInput.value = String(remaining);
+      if (discountPreview) discountPreview.textContent = "بعد الخصم: " + formatMoney(net,document.getElementById("currencySelect").value);
+      document.getElementById("grossPriceView").textContent = formatMoney(gross,document.getElementById("currencySelect").value);
+      document.getElementById("dailyDiscountView").textContent = "− " + formatMoney(dailyDiscount,document.getElementById("currencySelect").value);
+      document.getElementById("fixedDiscountView").textContent = "− " + formatMoney(fixedDiscount,document.getElementById("currencySelect").value);
+      document.getElementById("beforeDepositView").textContent = formatMoney(net,document.getElementById("currencySelect").value);
+      document.getElementById("beforeDepositView").dataset.net = String(net);
+      document.getElementById("remainingTotalView").textContent = formatMoney(remaining,document.getElementById("currencySelect").value);
+      const rate = Number(state.rules.exchangeRate || state.rules.sarToYerRate || state.rules.currencyRate || 0);
+      const currency = document.getElementById("currencySelect").value;
+      document.getElementById("convertedTotalView").textContent = currency === "SAR" ? (rate > 0 ? `ما يعادل ${formatMoney(remaining*rate,"YER")} بسعر صرف ${rate.toLocaleString("en-US")} ر.ي لكل ريال سعودي` : "سعر الصرف غير محدد من المدير بعد") : "المبلغ بالريال اليمني";
+      calcPreviewBox.innerHTML = `نظام الحساب: <strong>${mode === "24h" ? "24 ساعة" : "صباحية"}</strong> | المدة: <strong>${duration}</strong> يوم | الكمية: <strong>${qty}</strong> | المتبقي: <strong>${escapeHtml(formatMoney(remaining,currency))}</strong>`;
+    }
+
+    billingModeSelect.addEventListener("change", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    rentalQtyInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    durationInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      durationInput.dataset.baseDuration = String(Math.max(1,Number(durationInput.value)||1));
+      updateBillingCalculation();
+    });
+    unitPriceInput.addEventListener("input", () => {
+      amountManuallyEdited = false;
+      updateBillingCalculation();
+    });
+    rentalAmountInput.addEventListener("input", () => { amountManuallyEdited = true; updateBillingCalculation(); });
+    ["rentalStartDate","rentalEndDate","rentalStartTime","rentalEndTime","currencySelect","depositInput"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{amountManuallyEdited=false;updateInvoiceStyleDateDisplays();updateBillingCalculation();}));
+    ["dailyDiscountAmountInput","fixedDiscountAmountInput"].forEach(id=>document.getElementById(id).addEventListener("input",()=>{amountManuallyEdited=false;updateBillingCalculation();}));
+    document.getElementById("halfDaySelect").addEventListener("change",()=>{amountManuallyEdited=false;updateBillingCalculation();});
+    document.getElementById("visibleUnitPrice").addEventListener("input",e=>{unitPriceInput.value=e.target.value;amountManuallyEdited=false;updateBillingCalculation();});
+    unitPriceInput.addEventListener("input",()=>{document.getElementById("visibleUnitPrice").value=unitPriceInput.value;});
+    document.querySelectorAll("#accountStatusChoices button").forEach(btn=>btn.addEventListener("click",()=>{
+      const net=Math.max(0,Number(document.getElementById("beforeDepositView").dataset.net)||0);
+      const deposit=Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      if(btn.dataset.status==="accounted"){showToast("اعتماد المحاسب إجراء مستقل بعد السداد والإرجاع من سجل الإيجارات.",true);return;}
+      if(btn.dataset.status==="advance" && deposit<=0){showToast("أدخل مبلغ المقدم أولاً.",true);return;}
+      if(btn.dataset.status==="unaccounted" && deposit>0){showToast("يوجد مبلغ مقدم فعلي؛ ستظهر الحالة قدم من الحساب.",true);return;}
+      document.getElementById("accountStatusInput").value=btn.dataset.status;
+      document.querySelectorAll("#accountStatusChoices button").forEach(x=>x.classList.toggle("active",x===btn));
+      updateBillingCalculation();
+    }));
+    ["rentalStartDate","rentalEndDate"].forEach(id=>document.getElementById(id).addEventListener("change",()=>{amountManuallyEdited=false;updateBillingCalculation();}));
+    document.getElementById("rentalItemSearch").addEventListener("input",renderEquipmentSearch);
+    document.getElementById("rentalItemSearch").addEventListener("focus",renderEquipmentSearch);
+    function renderEquipmentSearch(){
+      const q=document.getElementById("rentalItemSearch").value.trim().toLowerCase();
+      const box=document.getElementById("equipmentSearchResults");
+      const matches=state.inventory.filter(x=>x.available>0 && (!q || x.name.toLowerCase().includes(q)));
+      box.innerHTML=matches.slice(0,30).map(x=>`<button type="button" data-id="${escapeHtml(String(x.id))}">${escapeHtml(x.name)} <span style="color:#9ca3af">— متوفر ${x.available}</span></button>`).join("") || '<div style="padding:12px;color:#9ca3af">لا توجد معدة مطابقة في المخزن</div>';
+      box.classList.add("show");
+      box.querySelectorAll("button[data-id]").forEach(b=>b.addEventListener("click",()=>{rentalItemSelect.value=b.dataset.id;rentalItemSelect.dispatchEvent(new Event("change"));const item=state.inventory.find(x=>String(x.id)===String(b.dataset.id));document.getElementById("rentalItemSearch").value=item?item.name:"";box.classList.remove("show");}));
+    }
+    document.addEventListener("click",e=>{if(!e.target.closest("#rentalItemSearch")&&!e.target.closest("#equipmentSearchResults"))document.getElementById("equipmentSearchResults").classList.remove("show");});
+
+
+    // تطبيع بيانات Bootstrap
+    function normalizeInventoryItem(item, idx) {
+      const id = item.id ?? item.itemId ?? item.code ?? `ITEM-${idx + 1}`;
+      const name = item.name ?? item.itemName ?? item.title ?? `معدة ${idx + 1}`;
+      const available = Number(
+        item.available ?? item.availableQty ?? item.qty ?? item.quantity ?? item.stock ?? 0
+      );
+      const total = Number(
+        item.total ??
+          item.totalQty ??
+          item.maxQty ??
+          Math.max(available, Number(item.quantity ?? available))
+      );
+      const dailyPrice = Number(item.dailyPrice ?? item.price ?? item.rate ?? 0);
+
+      return {
+        ...item,
+        id,
+        name,
+        available: Number.isFinite(available) ? available : 0,
+        total: Number.isFinite(total) ? total : Math.max(0, available),
+        dailyPrice: Number.isFinite(dailyPrice) ? dailyPrice : 0
+      };
+    }
+
+    function normalizeRentalItem(r, idx) {
+      const base = r && typeof r === "object" && r.rental ? r.rental : r;
+      const id = base.id ?? base.rentalId ?? base._id ?? `RNT-${idx + 1}`;
+      const itemId = base.itemId ?? base.equipmentId ?? base.item_id ?? "";
+      const itemName = base.itemName ?? base.equipmentName ?? base.item ?? base.name ?? "معدة";
+      const qty = Number(base.qty ?? base.quantity ?? 1);
+      const billingMode = base.billingMode === "24h" ? "24h" : "morning";
+      const duration = Number(base.duration ?? base.days ?? 1);
+      const customer = base.customer ?? base.customerName ?? base.renter ?? "-";
+      const amount = Number(base.amount ?? base.total ?? base.deposit ?? 0);
+      const depositAmount = Math.max(0,Number(base.depositAmount ?? base.advanceAmount ?? base.paidAmount ?? base.deposit ?? 0)||0);
+      const rawGross = base.grossAmount;
+      const hasSavedGross = rawGross !== null && rawGross !== undefined && rawGross !== "" && Number.isFinite(Number(rawGross));
+      const legacyUnitPrice = Number(base.unitPrice ?? base.dailyPrice ?? base.price ?? 0);
+      const legacyDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
+      const legacyQty = Number.isFinite(qty) && qty > 0 ? qty : 0;
+      const canCalculateLegacyGross = !hasSavedGross && legacyUnitPrice > 0 && legacyDuration > 0 && legacyQty > 0;
+      const grossAmount = hasSavedGross ? Math.max(0,Number(rawGross)) : canCalculateLegacyGross ? legacyUnitPrice * legacyDuration * legacyQty : null;
+      const savedDiscount = Math.max(0,Number(base.discountTotal)||0);
+      const normalizedNet = grossAmount===null ? null : Math.max(0,grossAmount-savedDiscount);
+      const savedAccountState=String(base.accountStatus ?? base.accountingStatus ?? "").toLowerCase();
+      // اعتماد المحاسب قرار صريح محفوظ؛ اكتمال السداد لا ينشئ الاعتماد تلقائياً.
+      const hasExplicitAccountApproval = ["accounted","محاسب"].includes(savedAccountState) && !!String(base.accountedAt||"").trim() && !!String(base.accountedBy||"").trim();
+      const normalizedAccountStatus = hasExplicitAccountApproval
+        ? "accounted"
+        : depositAmount>0 ? "advance" : "unaccounted";
+      const statusRaw = String(base.status ?? base.state ?? "open").toLowerCase();
+      const isClosed =
+        base.closed === true ||
+        ["closed", "returned", "completed", "done"].includes(statusRaw);
+
+      return {
+        ...base,
+        id,
+        itemId,
+        itemName,
+        qty: Number.isFinite(qty) && qty > 0 ? qty : 1,
+        billingMode,
+        duration: Number.isFinite(duration) && duration > 0 ? duration : 1,
+        customer,
+        amount: Number.isFinite(amount) ? amount : 0,
+        depositAmount,
+        grossAmount,
+        accountStatus: normalizedAccountStatus,
+        equipmentReturned: base.equipmentReturned===true || isClosed,
+        status: isClosed ? "closed" : "open",
+        createdAt: base.createdAt || new Date().toISOString()
+      };
+    }
+
+
+    function applyWorkerRules(){
+      const rules=state.rules||{};
+      const customerInput=document.getElementById("rentalCustomerInput");
+      if(customerInput){customerInput.required=rules.requireClientName===true;customerInput.placeholder=customerInput.required?"أدخل اسم المستأجر (إلزامي)":"اسم المستأجر (اختياري)";}
+      const priceInputs=[document.getElementById("unitPriceInput"),document.getElementById("visibleUnitPrice")].filter(Boolean);
+      priceInputs.forEach(el=>{el.readOnly=rules.allowPriceEdit===false;el.disabled=rules.allowPriceEdit===false;});
+      const half=document.getElementById("halfDaySelect");
+      if(half){half.disabled=rules.allowHalfDay!==true;if(half.disabled)half.value="0";}
+      document.querySelectorAll("[data-worker-close-action]").forEach(el=>{el.hidden=rules.allowCloseRental===false;});
+      document.querySelectorAll('button[onclick*="returnRentalEquipment"],button[onclick*="handleCloseRental"]').forEach(el=>{el.hidden=rules.allowCloseRental===false;});
+    }
+
+    function renderBrandingAndRules() {
+      const branding = state.branding || {};
+      const rules = state.rules || {};
+
+      const shopName = branding.shopName ?? branding.name ?? branding.title ?? "المحل";
+      const subtitleParts = [
+        `معرف المحل: ${shopIdInput.value.trim() || "-"}`,
+        `الجهاز: ${deviceIdInput.value.trim() || "-"}`
+      ];
+      if (branding.phone) subtitleParts.push(`هاتف: ${branding.phone}`);
+      if (branding.address) subtitleParts.push(`العنوان: ${branding.address}`);
+
+      shopHeading.textContent = shopName;
+      shopSubtitle.textContent = subtitleParts.join(" | ");
+
+      const ruleEntries = Object.entries(rules);
+      if (!ruleEntries.length) {
+        rulesBox.innerHTML =
+          `<strong>القواعد والتهيئة:</strong> لا توجد قواعد إضافية محددة من السيرفر حالياً.`;
+      } else {
+        const summary = ruleEntries
+          .map(([k, v]) => `${escapeHtml(k)}: <strong>${escapeHtml(String(v))}</strong>`)
+          .join(" • ");
+        rulesBox.innerHTML = `<strong>القواعد والتهيئة:</strong> ${summary}`;
+      }
+    }
+
+    function renderInventory() {
+      if (!state.inventory.length) {
+        inventoryTableBody.innerHTML = `
+          <tr>
+            <td colspan="5" style="text-align: center; color: var(--muted);">
+              لا توجد أصناف في المخزن حالياً.
+            </td>
+          </tr>
+        `;
+        rentalItemSelect.innerHTML = `<option value="">لا توجد معدات متاحة</option>`;
+        return;
+      }
+
+      inventoryTableBody.innerHTML = state.inventory
+        .map((item, idx) => {
+          const isLow = item.available <= 0;
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td><strong>${escapeHtml(item.name)}</strong></td>
+              <td class="ltr-input">${item.available}</td>
+              <td class="ltr-input">${item.total}</td>
+              <td>
+                <span class="pill ${isLow ? "pill-low" : "pill-ok"}">
+                  ${isLow ? "نفد / غير متوفر" : "متوفر"}
+                </span>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      rentalItemSelect.innerHTML = state.inventory
+        .map((item) => {
+          const disabledAttr = item.available <= 0 ? "disabled" : "";
+          const suffix = item.available <= 0 ? " (غير متوفر)" : ` (متوفر: ${item.available})`;
+          return `<option value="${escapeHtml(String(item.id))}" ${disabledAttr}>${escapeHtml(
+            item.name + suffix
+          )}</option>`;
+        })
+        .join("");
+
+      const selectedItem = state.inventory.find(
+        (x) => String(x.id) === String(rentalItemSelect.value)
+      );
+      if (selectedItem && selectedItem.dailyPrice > 0 && !amountManuallyEdited) {
+        unitPriceInput.value = String(selectedItem.dailyPrice);
+        document.getElementById("visibleUnitPrice").value = String(selectedItem.dailyPrice);
+      }
+      if(selectedItem && !document.getElementById("rentalItemSearch").value) document.getElementById("rentalItemSearch").value=selectedItem.name;
+      updateBillingCalculation();
+    }
+
+    rentalItemSelect.addEventListener("change", () => {
+      const selectedItem = state.inventory.find(
+        (x) => String(x.id) === String(rentalItemSelect.value)
+      );
+      if (selectedItem && selectedItem.dailyPrice > 0) {
+        unitPriceInput.value = String(selectedItem.dailyPrice);
+        amountManuallyEdited = false;
+      }
+      updateBillingCalculation();
+    });
+
+    let currentRentalTab = "home";
+    function closeWorkerDrawer(){
+      document.getElementById("workerDrawer").classList.remove("open");
+      document.getElementById("workerDrawerBackdrop").classList.remove("open");
+      document.getElementById("workerDrawer").setAttribute("aria-hidden","true");
+      document.getElementById("workerMenuToggle").setAttribute("aria-expanded","false");
+    }
+    function openWorkerDrawer(){
+      document.getElementById("workerDrawer").classList.add("open");
+      document.getElementById("workerDrawerBackdrop").classList.add("open");
+      document.getElementById("workerDrawer").setAttribute("aria-hidden","false");
+      document.getElementById("workerMenuToggle").setAttribute("aria-expanded","true");
+    }
+    document.getElementById("workerMenuToggle").addEventListener("click",openWorkerDrawer);
+    document.getElementById("workerDrawerBackdrop").addEventListener("click",closeWorkerDrawer);
+    document.getElementById("openWalletFromDrawer").addEventListener("click",()=>{
+      closeWorkerDrawer(); currentRentalTab="wallet";
+      document.body.classList.remove("home-worker-mode");
+      document.body.classList.add("rental-workspace-mode");
+      document.getElementById("rentalSearchInput").value=""; renderRentals();
+      document.getElementById("rentalsOperationsCard").scrollIntoView({behavior:"smooth",block:"start"});
+    });
+    const WORKER_PIN_HASH_KEY = "mustajer_worker_pin_hash_v1";
+    const WORKER_PIN_SALT_KEY = "mustajer_worker_pin_salt_v1";
+    const WORKER_PIN_LOCKED_KEY = "mustajer_worker_pin_locked_v1";
+    async function deriveWorkerSecret(value, salt){
+      const material=await crypto.subtle.importKey("raw",new TextEncoder().encode(value),"PBKDF2",false,["deriveBits"]);
+      const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:new TextEncoder().encode(salt),iterations:150000,hash:"SHA-256"},material,256);
+      return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,"0")).join("");
+    }
+    async function hashWorkerPin(pin, salt){return deriveWorkerSecret(pin,salt);}
+    async function configureWorkerPin(){
+      if(!window.crypto?.subtle){showToast("المتصفح لا يدعم التخزين المشفر للرقم السري.",true);return false;}
+      const pin=prompt("ضع رقماً سرياً للشاشة (4 أرقام على الأقل):");
+      if(pin===null)return false;
+      if(!/^\d{4,12}$/.test(pin)){showToast("الرقم السري يجب أن يكون من 4 إلى 12 رقماً.",true);return false;}
+      const confirmPin=prompt("أعد إدخال الرقم السري للتأكيد:");
+      if(pin!==confirmPin){showToast("الرقمان غير متطابقين.",true);return false;}
+      const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,"0")).join("");
+      localStorage.setItem(WORKER_PIN_SALT_KEY,salt);
+      localStorage.setItem(WORKER_PIN_HASH_KEY,await hashWorkerPin(pin,salt));
+      return true;
+    }
+    async function lockWorkerScreen(){
+      if(!localStorage.getItem(WORKER_PIN_HASH_KEY)){if(!await configureWorkerPin())return;}
+      localStorage.setItem(WORKER_PIN_LOCKED_KEY,"1");
+      document.body.classList.add("worker-screen-locked");
+      document.getElementById("workerLocalLock").classList.add("open");
+      document.getElementById("workerPinInput").value="";
+      document.getElementById("workerPinFeedback").textContent="";
+    }
+    document.getElementById("workerLocalLockBtn").addEventListener("click",()=>{closeWorkerDrawer();lockWorkerScreen();});
+    document.getElementById("workerLocalUnlockBtn").addEventListener("click",async()=>{
+      const pin=document.getElementById("workerPinInput").value;
+      const salt=localStorage.getItem(WORKER_PIN_SALT_KEY)||"";
+      const expected=localStorage.getItem(WORKER_PIN_HASH_KEY)||"";
+      const actual=await hashWorkerPin(pin,salt);
+      if(!expected || actual!==expected){document.getElementById("workerPinFeedback").textContent="الرقم السري غير صحيح.";return;}
+      localStorage.removeItem(WORKER_PIN_LOCKED_KEY);
+      document.getElementById("workerLocalLock").classList.remove("open");
+      document.body.classList.remove("worker-screen-locked");
+    });
+    document.getElementById("workerPinRecoveryBtn").addEventListener("click",async()=>{
+      const recoveryCode=prompt("أدخل رمز الاستعادة الخاص بالمدير:");
+      if(recoveryCode===null)return;
+      try{
+        const verification=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
+        if(!verification.ok)throw new Error(verification.message||"تعذر التحقق من رمز الاستعادة.");
+      }catch(error){document.getElementById("workerPinFeedback").textContent=error.message||"تعذر التحقق من رمز الاستعادة.";return;}
+      const newPin=prompt("أدخل رقماً سرياً جديداً للعامل (4 إلى 12 رقماً):");
+      if(newPin===null)return;
+      if(!/^\d{4,12}$/.test(newPin)){document.getElementById("workerPinFeedback").textContent="الرقم الجديد يجب أن يكون من 4 إلى 12 رقماً.";return;}
+      const confirmNew=prompt("أعد إدخال الرقم السري الجديد:");
+      if(newPin!==confirmNew){document.getElementById("workerPinFeedback").textContent="الرقمان غير متطابقين.";return;}
+      const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,"0")).join("");
+      localStorage.setItem(WORKER_PIN_SALT_KEY,salt);
+      localStorage.setItem(WORKER_PIN_HASH_KEY,await hashWorkerPin(newPin,salt));
+      localStorage.removeItem(WORKER_PIN_LOCKED_KEY);
+      document.getElementById("workerLocalLock").classList.remove("open");
+      document.body.classList.remove("worker-screen-locked");
+      document.getElementById("workerPinFeedback").textContent="";
+      showToast("تم تعيين رقم جديد. الرقم القديم لم يعد صالحاً.");
+    });
+    if(localStorage.getItem(WORKER_PIN_LOCKED_KEY)==="1"){
+      document.body.classList.add("worker-screen-locked");
+      document.getElementById("workerLocalLock").classList.add("open");
+    }
+    document.getElementById("workerThemeToggle").addEventListener("click",()=>{
+      document.body.classList.toggle("light-worker-mode");
+      document.getElementById("workerThemeLabel").textContent=document.body.classList.contains("light-worker-mode")?"تغيير إلى الوضع الداكن":"تغيير الوضع الداكن";
+      closeWorkerDrawer();
+    });
+    document.querySelectorAll("#bottomRentalNav button").forEach(btn=>btn.addEventListener("click",()=>{
+      currentRentalTab=btn.dataset.tab;
+      document.querySelectorAll("#bottomRentalNav button").forEach(b=>{
+        const active=b===btn; b.classList.toggle("active",active);
+        if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+      });
+      if(currentRentalTab==="home"){
+        document.body.classList.remove("rental-workspace-mode");
+        document.body.classList.add("home-worker-mode");
+        window.scrollTo({top:0,behavior:"smooth"});
+        return;
+      }
+      document.body.classList.remove("home-worker-mode");
+      document.body.classList.add("rental-workspace-mode");
+      document.getElementById("rentalSearchInput").value="";
+      renderRentals();
+      const operations=document.getElementById("rentalsOperationsCard");
+      if(operations) operations.scrollIntoView({behavior:"smooth",block:"start"});
+    }));
+    document.getElementById("rentalSearchInput").addEventListener("input",renderRentals);
+    document.getElementById("exitRentalScreensBtn").addEventListener("click",()=>{
+      currentRentalTab="home";
+      document.body.classList.remove("rental-workspace-mode");
+      document.body.classList.add("home-worker-mode");
+      document.querySelectorAll("#bottomRentalNav button").forEach(b=>{const active=b.dataset.tab==="home";b.classList.toggle("active",active);if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");});
+      window.scrollTo({top:0,behavior:"smooth"});
+    });
+    function rentalFinancials(r) {
+      const qty=Math.max(1,Number(r.qty)||1), duration=Math.max(0.5,Number(r.duration)||1);
+      const hasGross=r.grossAmount!==null && r.grossAmount!==undefined && r.grossAmount!=="" && Number.isFinite(Number(r.grossAmount));
+      const legacyUnitPrice=Number(r.unitPrice ?? r.dailyPrice ?? r.price ?? 0);
+      const legacyGross=!hasGross && legacyUnitPrice>0 && qty>0 && duration>0 ? legacyUnitPrice*duration*qty : null;
+      const gross=hasGross?Math.max(0,Number(r.grossAmount)):legacyGross;
+      const type=r.discountType||"none", unit=Math.max(0,Number(r.discountAmount)||0);
+      const daily=Math.max(0,Number(r.dailyDiscountAmount)||0);
+      const fixed=Math.max(0,Number(r.fixedDiscountAmount)||0);
+      const discount=(daily>0 || fixed>0)
+        ? daily*duration*qty+fixed
+        : type==="daily" ? Math.max(0,Number(r.discountTotal)||unit*duration*qty)
+        : type==="fixed" ? Math.max(0,Number(r.discountTotal)||unit)
+        : Math.max(0,Number(r.discountTotal)||0);
+      const deposit=Math.max(0,Number(r.depositAmount)||0);
+      const net=gross===null?null:Math.max(0,gross-discount);
+      const remaining=net===null?null:Math.max(0,net-deposit);
+      return {gross,discount,deposit,remaining,net,valid:gross!==null&&gross>0};
+    }
+    function rentalWasReturned(r){ return r.equipmentReturned===true || r.status==="closed"; }
+    function rentalIsAccounted(r){
+      const explicitlyApproved=(String(r.accountStatus||"").toLowerCase()==="accounted" || r.accountStatus==="محاسب") && !!String(r.accountedAt||"").trim() && !!String(r.accountedBy||"").trim();
+      const f=rentalFinancials(r);
+      // اعتماد صريح + سداد كامل؛ لا يُستنتج الاعتماد من السداد وحده.
+      return explicitlyApproved && (!f.valid || f.remaining===0);
+    }
+    function rentalBelongsToScreen(r,screen){
+      const returned=rentalWasReturned(r), accounted=rentalIsAccounted(r);
+      if(screen==="withCustomer") return !returned;
+      if(screen==="incomplete") return !accounted;
+      return returned && accounted;
+    }
+    function renderWalletScreen(){
+      const movements=currentShiftWalletMovements();
+      const totals={YER:{advance:0,settlement:0,total:0,withdrawals:0,net:0},SAR:{advance:0,settlement:0,total:0,withdrawals:0,net:0}};
+      movements.forEach(m=>{const c=m.currency==="SAR"?"SAR":"YER";totals[c][m.type]+=Number(m.amount)||0;totals[c].total+=Number(m.amount)||0;});
+      const withdrawals=currentShiftWithdrawals();withdrawals.filter(w=>w.status!=="rejected").forEach(w=>{const c=w.currency==="SAR"?"SAR":"YER";totals[c].withdrawals+=Number(w.amount)||0;});
+      ["YER","SAR"].forEach(c=>{const opening=state.shift?.openingCurrency===c?Number(state.shift?.openingCash)||0:0;totals[c].opening=opening;totals[c].net=opening+totals[c].total-totals[c].withdrawals;});
+      const money=(n,c)=>formatMoney(n,c);
+      const dateLabel=value=>{const d=new Date(value);return Number.isNaN(d.getTime())?"غير معروف":d.toLocaleString("ar-YE",{weekday:"long",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"});};
+      const walletBody=document.getElementById("walletScreenBody");
+      walletBody.innerHTML=`
+        <div class="wallet-total-grid">
+          <div class="wallet-total-card"><small>العهدة الافتتاحية - يمني</small><strong>${money(totals.YER.opening,"YER")}</strong></div>
+          <div class="wallet-total-card"><small>العهدة الافتتاحية - سعودي</small><strong>${money(totals.SAR.opening,"SAR")}</strong></div>
+          <div class="wallet-total-card"><small>مستلم الوردية - يمني</small><strong>${money(totals.YER.total,"YER")}</strong></div>
+          <div class="wallet-total-card"><small>مستلم الوردية - سعودي</small><strong>${money(totals.SAR.total,"SAR")}</strong></div>
+          <div class="wallet-total-card"><small>المتبقي بالصندوق - يمني</small><strong>${money(totals.YER.net,"YER")}</strong></div>
+          <div class="wallet-total-card"><small>المتبقي بالصندوق - سعودي</small><strong>${money(totals.SAR.net,"SAR")}</strong></div>
+        </div>
+        <div class="wallet-breakdown">
+          <div><small>مقدمات - يمني</small><strong>${money(totals.YER.advance,"YER")}</strong></div>
+          <div><small>مقدمات - سعودي</small><strong>${money(totals.SAR.advance,"SAR")}</strong></div>
+          <div><small>تسديدات - يمني</small><strong>${money(totals.YER.settlement,"YER")}</strong></div>
+          <div><small>تسديدات - سعودي</small><strong>${money(totals.SAR.settlement,"SAR")}</strong></div>
+          <div><small>السحبيات - يمني</small><strong>${money(totals.YER.withdrawals,"YER")}</strong></div>
+          <div><small>السحبيات - سعودي</small><strong>${money(totals.SAR.withdrawals,"SAR")}</strong></div>
+        </div>
+        <div class="rental-section-title"><span>حركات الاستلام</span><span class="form-note">${movements.length} حركة في الوردية</span></div>
+        ${movements.length?movements.map(m=>`
+          <article class="wallet-movement">
+            <div class="wallet-movement-head"><strong>${m.type==="advance"?"مقدم مستلم":"تسديد متبقي"}</strong><span class="wallet-movement-amount">${money(m.amount,m.currency)}</span></div>
+            <div class="wallet-movement-meta">
+              المستأجر: ${escapeHtml(m.customer)}<br>
+              العامل: ${escapeHtml(m.workerName)}<br>
+              الصندوق المستلم: ${escapeHtml(m.cashBoxName)}<br>
+              وقت الاستلام: ${escapeHtml(dateLabel(m.receivedAt))}<br>
+              رقم العملية: ${escapeHtml(m.rentalId)}
+            </div>
+          </article>`).join(""):`<div class="rental-empty"><strong>لا توجد حركات استلام في هذه الوردية</strong><small>تظهر هنا المقدمات والمبالغ المستلمة فعلياً فقط.</small></div>`}
+        <div class="rental-section-title"><span>السحبيات من الوردية</span><span class="form-note">${withdrawals.length} حركة</span></div>
+        ${withdrawals.length?withdrawals.map(w=>`<article class="wallet-movement"><div class="wallet-movement-head"><strong>سحبية — ${w.status==='pending'?'بانتظار اعتماد المدير':w.status==='approved'?'معتمدة':'مرفوضة'}</strong><span class="wallet-movement-amount">${money(w.amount,w.currency)}</span></div><div class="wallet-movement-meta">السبب: ${escapeHtml(w.reason)}<br>المستلم: ${escapeHtml(w.recipient)}</div></article>`).join(''):'<small>لا توجد سحبيات في هذه الوردية.</small>'}
+      `;
+    }
+
+    function renderRentals(){
+      if(currentRentalTab==="home") return;
+      const walletMode=currentRentalTab==="wallet";
+      const walletBody=document.getElementById("walletScreenBody");
+      const rentalsBody=document.getElementById("rentalsTableBody");
+      document.getElementById("rentalSearchInput").parentElement.hidden=walletMode;
+      document.querySelector(".rental-summary-grid").hidden=walletMode;
+      rentalsBody.hidden=walletMode;
+      walletBody.hidden=!walletMode;
+      if(walletMode){
+        const movements=currentShiftWalletMovements();
+        rentalsCountBadge.textContent=`${movements.length} حركة`;
+        document.getElementById("rentalScreenHeading").textContent="محفظة الوردية";
+        document.getElementById("rentalScreenDescription").textContent="عرض فقط: المبالغ المستلمة فعلياً خلال الوردية الحالية.";
+        document.getElementById("rentalScreenCount").textContent=`${movements.length} حركة`;
+        if(document.getElementById("navCountWallet")) document.getElementById("navCountWallet").textContent=String(movements.length);
+        document.getElementById("rentalSummaryCount").textContent=String(movements.length);
+        document.querySelectorAll("#bottomRentalNav button").forEach(b=>{
+          const active=b.dataset.tab==="wallet";
+          b.classList.toggle("active",active);
+          if(active)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current");
+        });
+        renderWalletScreen();
+        return;
+      }
+      const all=state.rentals.filter(r=>rentalBelongsToScreen(r,currentRentalTab));
+      const search=(document.getElementById("rentalSearchInput")?.value||"").trim().toLowerCase();
+      const rows=all.filter(r=>String(r.customer||"").toLowerCase().includes(search));
+      const screenInfo={
+        withCustomer:{title:"المعدات المؤجرة",description:"كل معدة لا تزال عند المستأجر، مهما كانت حالة الحساب."},
+        incomplete:{title:"غير مكتملة الحساب",description:"كل عملية حالتها غير محاسب أو قدم من الحساب أو سداد مقدم، ولم تسجل محاسب نهائياً."},
+        closed:{title:"الحسابات المقفولة",description:"المعدة رجعت للمخزن والحساب مسجل محاسب نهائياً."}
+      }[currentRentalTab];
+      rentalsCountBadge.textContent=`${all.length} عملية`;
+      document.getElementById("rentalScreenHeading").textContent=screenInfo.title;
+      document.getElementById("rentalScreenDescription").textContent=screenInfo.description;
+      document.getElementById("rentalScreenCount").textContent=`${rows.length} عملية`;
+      document.getElementById("rentalSummaryCount").textContent=String(rows.length);
+      const sumsByCurrency={YER:{gross:0,discount:0,deposit:0,remaining:0},SAR:{gross:0,discount:0,deposit:0,remaining:0}};
+      rows.forEach(r=>{const f=rentalFinancials(r),bucket=sumsByCurrency[r.currency==="SAR"?"SAR":"YER"];bucket.gross+=f.gross;bucket.discount+=f.discount;bucket.deposit+=f.deposit;bucket.remaining+=f.remaining;});
+      const summaryText=key=>["YER","SAR"].filter(c=>sumsByCurrency[c][key]!==0).map(c=>formatMoney(sumsByCurrency[c][key],c)).join(" | ")||formatMoney(0,rows[0]?.currency||"YER");
+      document.getElementById("rentalSummaryGross").textContent=summaryText("gross");
+      document.getElementById("rentalSummaryDiscount").textContent=summaryText("discount");
+      document.getElementById("rentalSummaryDeposit").textContent=summaryText("deposit");
+      document.getElementById("rentalSummaryRemaining").textContent=summaryText("remaining");
+
+      const categories={
+        withCustomer:state.rentals.filter(r=>rentalBelongsToScreen(r,"withCustomer")).length,
+        incomplete:state.rentals.filter(r=>rentalBelongsToScreen(r,"incomplete")).length,
+        closed:state.rentals.filter(r=>rentalBelongsToScreen(r,"closed")).length
+      };
+      document.getElementById("navCountWithCustomer").textContent=String(categories.withCustomer);
+      document.getElementById("navCountIncomplete").textContent=String(categories.incomplete);
+      document.getElementById("navCountClosed").textContent=String(categories.closed);
+      document.querySelectorAll("#bottomRentalNav button").forEach(b=>{
+        const active=b.dataset.tab===currentRentalTab;
+        b.classList.toggle("active",active);
+        if(active) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+      });
+
+      if(!rows.length){
+        rentalsTableBody.innerHTML=`<div class="rental-empty"><span class="rental-empty-icon">⌕</span><strong>لا توجد عمليات هنا حالياً</strong><small>${screenInfo.title}</small></div>`;
+        return;
+      }
+      rentalsTableBody.innerHTML=rows.map((r,i)=>{
+        const returned=rentalWasReturned(r),accounted=rentalIsAccounted(r),f=rentalFinancials(r);
+        const equipmentLabel=returned?"راجعة للمخزن":"عند المستأجر";
+        const accountLabel=accounted?"محاسب":f.deposit>0?"قدم من الحساب":"غير محاسب";
+        let action="";
+        if(currentRentalTab==="withCustomer"&&!returned) action=`<button type="button" class="rental-action return-action" onclick="returnRentalEquipment('${encodeURIComponent(String(r.id))}')">إرجاع المعدة</button>`;
+        else if(currentRentalTab==="incomplete"&&!accounted) action=`<div class="rental-action-stack">${!returned?`<button type="button" class="rental-action return-action" onclick="returnRentalEquipment('${encodeURIComponent(String(r.id))}')">إرجاع المعدة</button>`:""}<button type="button" class="rental-action account-action" onclick="approveRentalAccount('${encodeURIComponent(String(r.id))}')">اعتماد محاسب</button></div>`;
+        else if(currentRentalTab==="closed"&&returned&&accounted) action=`<button type="button" class="rental-action invoice-action" onclick="openInvoiceModal('${encodeURIComponent(String(r.id))}')">عرض الفاتورة</button>`;
+        return `<article class="rental-record-card">
+          <div class="rental-record-top"><div><small>العملية ${i+1}</small><h3>${escapeHtml(r.customer||"مستأجر غير مسجل")}</h3></div><strong class="record-total">${formatMoney(f.remaining,r.currency)}</strong></div>
+          <div class="rental-record-item"><span>المعدة</span><strong>${escapeHtml(r.itemName)}</strong><small>الكمية ${Number(r.qty)||1} · ${r.billingMode==="24h"?"24 ساعة":"صباحية"} · ${Number(r.duration)||1} يوم</small></div>
+          <div class="rental-record-status">
+            <div><small>حالة المعدة</small><strong class="${returned?"status-returned":"status-with-customer"}">${equipmentLabel}</strong></div>
+            <div><small>حالة الحساب</small><strong class="${accounted?"status-accounted":"status-pending"}">${accountLabel}</strong></div>
+          </div>
+          <div class="rental-record-finance">
+            <div><small>الإجمالي</small><strong>${formatMoney(f.gross,r.currency)}</strong></div>
+            <div><small>الخصم</small><strong>${formatMoney(f.discount,r.currency)}</strong></div>
+            <div><small>المقدم</small><strong>${formatMoney(f.deposit,r.currency)}</strong></div>
+            <div><small>المتبقي</small><strong>${formatMoney(f.remaining,r.currency)}</strong></div>
+          </div>
+          <div class="rental-record-actions">${action||`<small>${currentRentalTab==="closed"?"مستوفية شروط الإقفال":"لا يوجد إجراء متاح"}</small>`}</div>
+        </article>`;
+      }).join("");
+    }
+
+    async function persistRentalUpdate(rental,action){
+      const {shopId,deviceId}=getConfig();
+      const updated={...rental,action,deviceId,operationShiftId:state.shift?.shiftId||"",updatedAt:new Date().toISOString()};
+      const response = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/rentals`,{method:"POST",body:JSON.stringify({rental:updated})});
+      const saved = response && response.rental;
+      const canonical = state.rentals.find(x => String(x.id) === String(updated.id));
+      if (canonical && saved) Object.assign(canonical, saved);
+    }
+    const INVENTORY_SYNC_PENDING_KEY = "mustajer_worker_inventory_sync_pending_v1";
+    let inventorySyncPending = false;
+    function renderInventorySyncPending(){
+      const box=document.getElementById("operationsInventorySyncStatus");
+      const message=localStorage.getItem(INVENTORY_SYNC_PENDING_KEY)||"";
+      inventorySyncPending=!!message;
+      if(box){box.hidden=!message;box.querySelector("[data-sync-message]").textContent=message;}
+      if(syncInventoryBtn){syncInventoryBtn.textContent=message?"إعادة مزامنة المخزن":"مزامنة المخزن يدوياً (PUT items)";syncInventoryBtn.classList.toggle("btn-warning",!!message);}
+    }
+    function setInventorySyncPending(message){
+      localStorage.setItem(INVENTORY_SYNC_PENDING_KEY,message||"هناك تغييرات مخزن لم تتم مزامنتها. أعد المحاولة.");
+      renderInventorySyncPending();
+    }
+    function clearInventorySyncPending(){
+      localStorage.removeItem(INVENTORY_SYNC_PENDING_KEY);
+      renderInventorySyncPending();
+    }
+    async function retryInventorySync(){
+      const box=document.getElementById("operationsInventorySyncStatus");
+      const button=box?.querySelector("button");
+      if(button){button.disabled=true;button.textContent="جاري إعادة المزامنة...";}
+      try{
+        await saveInventoryToServer();
+        clearInventorySyncPending();
+        showToast("نجحت إعادة مزامنة المخزن مع السيرفر.");
+        return true;
+      }catch(err){
+        setInventorySyncPending(`فشلت إعادة مزامنة المخزن: ${err.message||"خطأ اتصال"}. ستبقى المحاولة معلقة؛ أعد المحاولة عند توفر الاتصال.`);
+        showToast("فشلت إعادة المزامنة. لم تُحذف حالة التعليق.",true);
+        return false;
+      }finally{
+        if(button){button.disabled=false;button.textContent="إعادة مزامنة الآن";}
+      }
+    }
+    window.retryInventorySync=retryInventorySync;
+
+    async function returnRentalEquipment(encodedId){
+      if(!assertCurrentShift("إرجاع المعدة")) return;
+      if(isLocked){triggerLockScreen();return;}
+      if(state.rules.allowCloseRental===false){showToast("المدير لا يسمح للعامل بإقفال الإيجار.",true);return;}
+      const id=decodeURIComponent(encodedId),r=state.rentals.find(x=>String(x.id)===String(id));
+      if(!r||rentalWasReturned(r))return;
+      if(!state.shift||state.shift.status!=="open"){showToast("يرجى فتح الوردية أولاً لإرجاع المعدة.",true);return;}
+      if(!confirm(`تأكيد استلام المعدة (${r.itemName}) وإعادتها للمخزن؟`))return;
+      try{
+        const item=state.inventory.find(x=>String(x.id)===String(r.itemId)||x.name===r.itemName);
+        if(!item){showToast("لم يتم العثور على المعدة في المخزن.",true);return;}
+        const updated={...r,status:"closed",equipmentReturned:true,returnedAt:new Date().toISOString(),returnedBy:state.shift.workerName,shiftId:state.shift.shiftId};
+        await persistRentalUpdate(updated,"return");
+        item.available=item.total>0?Math.min(item.total,item.available+r.qty):item.available+r.qty;
+        renderRentals();renderInventory();
+        try {
+          await saveInventoryToServer();
+          clearInventorySyncPending();
+          showToast("تم إرجاع المعدة ومزامنة المخزن بنجاح. الحساب غير المسدد يبقى في شاشة غير مكتملة الحساب.");
+        } catch(syncErr) {
+          setInventorySyncPending(`تم حفظ إرجاع المعدة، لكن فشلت مزامنة المخزن: ${syncErr.message || "خطأ اتصال"}. اضغط «إعادة مزامنة المخزن»؛ لا تكرر عملية الإرجاع.`);
+          showToast("تم حفظ الإرجاع، والمخزن ينتظر إعادة المزامنة. لا تكرر الإرجاع.",true);
+        }
+      }catch(e){showToast(e.message||"تعذر إرجاع المعدة",true);}
+    }
+    let pendingAccountRentalId = null;
+    function approveRentalAccount(encodedId){
+      if(!assertCurrentShift("اعتماد المحاسب")) return;
+      if(isLocked){triggerLockScreen();return;}
+      if(!state.shift || state.shift.status!=="open"){
+        showToast("لا يمكن اعتماد الحساب بدون وردية مفتوحة.",true);return;
+      }
+      const id=decodeURIComponent(encodedId),r=state.rentals.find(x=>String(x.id)===String(id));
+      if(!r||rentalIsAccounted(r))return;
+      if(!rentalWasReturned(r)){showToast("أعد المعدة أولاً قبل اعتماد الحساب محاسباً.",true);return;}
+      const f=rentalFinancials(r);
+      if(f.remaining<=0){
+        if(!confirm("تم سداد كامل المبلغ. هل تعتمد هذا الإيجار محاسباً الآن؟"))return;
+        (async()=>{try{const updated={...r,accountStatus:"accounted",accountedAt:new Date().toISOString(),accountedBy:state.shift.workerName,action:"account"};await persistRentalUpdate(updated,"account");renderRentals();showToast("تم اعتماد الحساب محاسباً.");}catch(e){showToast(e.message||"تعذر اعتماد الحساب",true);}})();
+        return;
+      }
+      pendingAccountRentalId=String(r.id);
+      document.getElementById("accountReceiptInfo").textContent=`المستأجر: ${r.customer} — المتبقي: ${formatMoney(f.remaining,r.currency)}`;
+      const amount=document.getElementById("accountReceiptAmount");
+      amount.max=String(f.remaining);amount.value=String(f.remaining);
+      document.getElementById("accountReceiptReceiver").value=(cashBoxInput?.value||state.shift.workerName||"").trim();
+      document.getElementById("accountReceiptModal").classList.add("show");
+    }
+    async function confirmAccountReceipt(){
+      if(!assertCurrentShift("قبض المبلغ المتبقي")) return;
+      if(!state.shift || state.shift.status!=="open"){showToast("الوردية غير مفتوحة.",true);return;}
+      const r=state.rentals.find(x=>String(x.id)===String(pendingAccountRentalId));
+      if(!r)return;
+      const f=rentalFinancials(r);
+      const received=Number(document.getElementById("accountReceiptAmount").value);
+      const receiver=document.getElementById("accountReceiptReceiver").value.trim();
+      if(!Number.isFinite(received)||received<=0||received>f.remaining){showToast("أدخل مبلغاً صحيحاً لا يتجاوز المتبقي.",true);return;}
+      if(!receiver){showToast("اسم موظف الصندوق المستلم مطلوب.",true);return;}
+      const now=new Date().toISOString();
+      const newDeposit=f.deposit+received;
+      const newRemaining=Math.max(0,f.net-newDeposit);
+      const finalAccounted=false;
+      const movement={
+        id:`WAL-${Date.now().toString(36)}`,amount:received,currency:r.currency==="SAR"?"SAR":"YER",
+        type:"settlement",workerName:state.shift.workerName,cashBoxName:receiver,
+        customer:r.customer,rentalId:String(r.id),receivedAt:now,shiftId:state.shift.shiftId
+      };
+      const updated={
+        ...r,depositAmount:newDeposit,amount:newRemaining,
+        accountStatus:String(r.accountStatus||"").toLowerCase()==="accounted"||r.accountStatus==="محاسب"?"accounted":newDeposit>0?"advance":"unaccounted",
+        cashBoxReceiver:receiver,lastReceivedAmount:received,lastReceivedAt:now,
+        walletMovements:[...(Array.isArray(r.walletMovements)?r.walletMovements:[]),movement],
+        action:"account"
+      };
+      const btn=document.getElementById("confirmAccountReceiptBtn");
+      btn.disabled=true;
+      try{
+        await persistRentalUpdate(updated,"account");
+        document.getElementById("accountReceiptModal").classList.remove("show");
+        pendingAccountRentalId=null;
+        rebuildWalletMovementsFromRentals();
+        renderRentals();
+        showToast(newRemaining===0
+          ? "تم استلام كامل المبلغ. يلزم اعتماد المحاسب بشكل مستقل من زر الاعتماد."
+          : `تم تسجيل استلام ${formatMoney(received,r.currency)}. المتبقي ${formatMoney(newRemaining,r.currency)}.`);
+      }catch(e){showToast(e.message||"تعذر تسجيل الاستلام",true);}
+      finally{btn.disabled=false;}
+    }
+    document.getElementById("confirmAccountReceiptBtn").addEventListener("click",confirmAccountReceipt);
+    document.getElementById("cancelAccountReceiptBtn").addEventListener("click",()=>{
+      document.getElementById("accountReceiptModal").classList.remove("show");pendingAccountRentalId=null;
+    });
+
+    function openWorkerMenuModal(id){if(!assertCurrentShift("فتح القسم"))return;closeWorkerDrawer();if(id==="maintenanceModal"){const sel=document.getElementById("maintenanceItemId");sel.innerHTML=state.inventory.map(i=>`<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} — المتاح ${i.available}</option>`).join("");}document.getElementById(id).classList.add("show");}
+    document.getElementById("openMaintenanceFromDrawer").addEventListener("click",()=>openWorkerMenuModal("maintenanceModal"));
+    document.getElementById("openWithdrawalFromDrawer").addEventListener("click",()=>openWorkerMenuModal("withdrawalModal"));
+    document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>document.getElementById(b.dataset.closeModal).classList.remove("show")));
+    document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
+    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
+
+    // 3. قراءة Bootstrap: { branding, rules, inventory, rentals }
+    async function loadBootstrap() {
+      try {
+        bootstrapBtn.disabled = true;
+        setConnStatus("جاري الجلب...", "neutral");
+        const { shopId, deviceId } = getConfig();
+
+        const query = `?deviceId=${encodeURIComponent(deviceId)}`;
+        const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
+          method: "GET"
+        });
+
+        if (data && data.locked === true) {
+          triggerLockScreen(data.message || "النظام مقفل من السيرفر.");
+          return;
+        }
+
+        clearLockScreen();
+
+        state.branding = (data && data.branding) || {};
+        state.rules = (data && data.rules) || {};
+        if(state.shift&&state.shift.status==="open"){
+          try{await registerShiftWithServer(state.shift);}catch(shiftErr){state.shift.serverRegistered=false;saveShiftToStorage();showToast("تعذر مزامنة الوردية مع السيرفر: "+shiftErr.message,true);}
+        }
+        state.withdrawals=Array.isArray(data.withdrawals)?data.withdrawals:[];
+        state.maintenanceReports=Array.isArray(data.maintenanceReports)?data.maintenanceReports:[];
+        applyWorkerRules();
+
+        const rawInv = Array.isArray(data && data.inventory) ? data.inventory : [];
+        state.inventory = rawInv.map(normalizeInventoryItem);
+
+        const rawRentals = Array.isArray(data && data.rentals) ? data.rentals : [];
+        state.rentals = rawRentals.map(normalizeRentalItem);
+        rebuildWalletMovementsFromRentals();
+
+        renderBrandingAndRules();
+        renderInventory();
+        renderRentals();
+        renderInventorySyncPending();
+        setConnStatus("متصل", "ok");
+        showToast("تم تحميل بيانات المحل بنجاح");
+        return true;
+      } catch (err) {
+        if (!isLocked) {
+          setConnStatus("خطأ اتصال", "err");
+        }
+        showToast(err.message || "تعذر جلب بيانات Bootstrap", true);
+        return false;
+      } finally {
+        bootstrapBtn.disabled = false;
+      }
+    }
+
+    // 1. مسار حفظ المخزن: PUT /api/shop/:shopId/inventory مع { items: [...] }
+    async function saveInventoryToServer() {
+      const { shopId, deviceId } = getConfig();
+      const payload = {
+        deviceId,
+        items: state.inventory
+      };
+
+      const res = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
+        method: "PUT",
+        body: JSON.stringify(payload)
+      });
+
+      const updatedItems = Array.isArray(res && res.items)
+        ? res.items
+        : Array.isArray(res && res.inventory)
+        ? res.inventory
+        : null;
+
+      if (updatedItems) {
+        state.inventory = updatedItems.map(normalizeInventoryItem);
+        renderInventory();
+      }
+    }
+
+    // 2. مسار تسجيل التأجير: POST /api/shop/:shopId/rentals مع { rental: { id, itemId, qty, ... } }
+    createRentalForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if(!assertCurrentShift("حفظ الإيجار")) return;
+
+      if (isLocked) {
+        triggerLockScreen();
+        return;
+      }
+
+      if (!state.shift || state.shift.status !== "open") {
+        showToast("يرجى فتح الوردية وتسجيل اسم العامل أولاً.", true);
+        return;
+      }
+
+      const selectedId = rentalItemSelect.value;
+      const qty = Number.parseInt(rentalQtyInput.value, 10);
+      const billingMode = billingModeSelect.value === "24h" ? "24h" : "morning";
+      const duration = Math.max(0.5, Number.parseFloat(durationInput.value) || 1);
+      const customer = (rentalCustomerInput.value || "").trim();
+      const unitPrice = Math.max(0, Number(unitPriceInput.value) || 0);
+      const amount = Math.max(0, Number(rentalAmountInput.value) || 0);
+      const dailyDiscountAmount = Math.max(0, Number(document.getElementById("dailyDiscountAmountInput").value)||0);
+      const fixedDiscountAmount = Math.max(0, Number(document.getElementById("fixedDiscountAmountInput").value)||0);
+      const discountType = dailyDiscountAmount>0 && fixedDiscountAmount>0 ? "both" : dailyDiscountAmount>0 ? "daily" : fixedDiscountAmount>0 ? "fixed" : "none";
+      const discountAmount = dailyDiscountAmount || fixedDiscountAmount;
+      const discountBreakdown = calculateDiscountBreakdown(
+        dailyDiscountAmount,fixedDiscountAmount,duration,qty,
+        Math.max(0,Number(state.rules.maxDiscount)||0),state.rules.allowDiscount !== false
+      );
+      const appliedDailyDiscountAmount = discountBreakdown.effectiveDailyUnit;
+      const appliedFixedDiscountAmount = discountBreakdown.effectiveFixedOnce;
+      const discountTotal = discountBreakdown.total;
+
+      const netBeforeDeposit=Math.max(0,qty*duration*unitPrice-discountTotal);
+      const enteredDeposit=Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      if(enteredDeposit>netBeforeDeposit){showToast("المقدم لا يمكن أن يتجاوز الإجمالي بعد الخصم.",true);return;}
+      if(cashBoxInput && !cashBoxInput.readOnly && !cashBoxInput.value.trim()){
+        showToast("اسم موظف الصندوق الآخر إلزامي عند اختياره.",true);cashBoxInput.focus();return;
+      }
+      const item = state.inventory.find((x) => String(x.id) === String(selectedId));
+      if (!item) {
+        showToast("يرجى اختيار معدة صحيحة من المخزن.", true);
+        return;
+      }
+      if (!Number.isFinite(qty) || qty < 1) {
+        showToast("يرجى إدخال كمية صحيحة (1 فأكثر).", true);
+        return;
+      }
+      if (qty > item.available) {
+        showToast(`الكمية المطلوبة (${qty}) تتجاوز المتوفر (${item.available}).`, true);
+        return;
+      }
+
+      try {
+        createRentalBtn.disabled = true;
+        const { shopId, deviceId } = getConfig();
+
+        const rentalObj = {
+          id: `RNT-${Date.now().toString(36).toUpperCase()}`,
+          itemId: item.id,
+          itemName: item.name,
+          qty,
+          billingMode,
+          duration,
+          unitPrice,
+          amount,
+          discountType,
+          discountAmount,
+          dailyDiscountAmount: appliedDailyDiscountAmount,
+          fixedDiscountAmount: appliedFixedDiscountAmount,
+          halfDayAdjustment: Number(document.getElementById("halfDaySelect").value)||0,
+          discountTotal,
+          customer,
+          customerPhone: document.getElementById("rentalPhoneDisplay").value.trim(),
+          guarantee: document.getElementById("guaranteeInput").value.trim(),
+          startDate: document.getElementById("rentalStartDate").value,
+          endDate: document.getElementById("rentalEndDate").value,
+          startTime: document.getElementById("rentalStartTime").value,
+          endTime: document.getElementById("rentalEndTime").value,
+          currency: document.getElementById("currencySelect").value,
+          accountStatus: enteredDeposit>0 ? "advance" : "unaccounted",
+          depositAmount: Math.max(0,Number(document.getElementById("depositInput").value)||0),
+          cashBox: document.getElementById("cashBoxInput").value.trim(),
+          cashBoxName: document.getElementById("cashBoxInput").value.trim(),
+          notes: document.getElementById("rentalNotesInput").value.trim(),
+          grossAmount: qty * duration * unitPrice,
+          exchangeRate: Number(state.rules.exchangeRate || state.rules.sarToYerRate || state.rules.currencyRate || 0),
+          status: "open",
+          action: "create",
+          workerName: state.shift.workerName,
+          shiftId: state.shift.shiftId,
+          deviceId,
+          createdAt: new Date().toISOString()
+        };
+
+        rentalObj.walletMovements = Number(rentalObj.depositAmount)>0 ? [{
+          id:`WAL-${Date.now().toString(36)}`,amount:Number(rentalObj.depositAmount),
+          currency:rentalObj.currency==="SAR"?"SAR":"YER",
+          type:"advance",
+          workerName:state.shift.workerName,cashBoxName:rentalObj.cashBoxName||state.shift.workerName,
+          customer:rentalObj.customer,rentalId:String(rentalObj.id),receivedAt:new Date().toISOString(),
+          shiftId:state.shift.shiftId
+        }] : [];
+        const res = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/rentals`, {
+          method: "POST",
+          body: JSON.stringify({ rental: rentalObj })
+        });
+
+        const returnedRental = res && (res.rental || (res.data && res.data.rental) || (res.id || res.rentalId ? res : null));
+        if(returnedRental){
+          const savedRental=normalizeRentalItem(returnedRental,state.rentals.length);
+          state.rentals.unshift(savedRental);
+          rebuildWalletMovementsFromRentals();
+        }else{
+          // POST succeeded but returned no saved operation: refresh from server; never fabricate a local rental.
+          try { await loadBootstrap(); }
+          catch(refreshErr){ showToast("تم إرسال الإيجار للسيرفر لكن ردّه لم يتضمن سجل العملية وتعذر تحديث القائمة. لا تعِد التأكيد؛ أعد تحميل البيانات أولاً.",true); }
+        }
+        const currentInventoryItem = state.inventory.find(x => String(x.id) === String(selectedId) || String(x.id) === String(item.id));
+        if (currentInventoryItem) currentInventoryItem.available = Math.max(0, Number(currentInventoryItem.available) - qty);
+        renderInventory();
+        renderRentals();
+        // The rental is already saved. Inventory sync failure must not make the worker repeat the rental.
+        let inventorySynced=true;
+        try { await saveInventoryToServer(); clearInventorySyncPending(); }
+        catch(invErr){ inventorySynced=false; setInventorySyncPending(`تم حفظ الإيجار، لكن فشلت مزامنة المخزن: ${invErr.message || "خطأ اتصال"}. اضغط «إعادة مزامنة المخزن» ولا تعِد تأكيد الإيجار.`); showToast("تم حفظ الإيجار، والمخزن ينتظر إعادة المزامنة. لا تكرر الإيجار.",true); }
+
+        createRentalForm.reset();
+        const resetToday=new Date(),resetTomorrow=new Date(resetToday);resetTomorrow.setDate(resetTomorrow.getDate()+1);
+        const resetIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+        document.getElementById("rentalStartDate").value=resetIso(resetToday);
+        document.getElementById("rentalEndDate").value=resetIso(resetTomorrow);
+        document.getElementById("rentalStartTime").value="10:00";
+        document.getElementById("rentalEndTime").value="06:00";
+        rentalQtyInput.value = "1";
+        durationInput.value = "1";
+        unitPriceInput.value = "0";
+        rentalAmountInput.value = "0";
+        ["dailyDiscountAmountInput","fixedDiscountAmountInput"].forEach(id=>document.getElementById(id).value="0");
+        document.getElementById("halfDaySelect").value="0";
+        ["rentalPhoneDisplay","guaranteeInput","rentalNotesInput","depositInput"].forEach(id=>document.getElementById(id).value="");
+        if (cashBoxInput) { cashBoxInput.value = (state.shift && state.shift.workerName) || ""; cashBoxInput.readOnly = true; }
+        if (rentalWorkerNameInput) rentalWorkerNameInput.value = (state.shift && state.shift.workerName) || "";
+        document.getElementById("accountStatusInput").value="unaccounted";
+        document.querySelectorAll("#accountStatusChoices button").forEach(x=>x.classList.toggle("active",x.dataset.status==="unaccounted"));
+        document.getElementById("rentalItemSearch").value="";
+        amountManuallyEdited = false;
+        updateBillingCalculation();
+        renderInventory();
+
+        if(inventorySynced) showToast("تم تسجيل التأجير ومزامنة المخزن بنجاح");
+      } catch (err) {
+        showToast(err.message || "تعذر تسجيل عملية التأجير", true);
+      } finally {
+        createRentalBtn.disabled = false;
+      }
+    });
+
+    // تقفيل عملية التأجير عبر POST /api/shop/:shopId/rentals مع { rental: { ... } } وتحديث المخزن
+    async function handleCloseRental(encodedRentalId) {
+      if (isLocked) {
+        triggerLockScreen();
+        return;
+      }
+      if(state.rules.allowCloseRental===false){showToast("المدير لا يسمح للعامل بإقفال الإيجار.",true);return;}
+
+      const rentalId = decodeURIComponent(encodedRentalId);
+      const rental = state.rentals.find((r) => String(r.id) === String(rentalId));
+      if (!rental || rental.status === "closed") return;
+
+      if (!state.shift || state.shift.status !== "open") {
+        showToast("يرجى فتح الوردية أولاً لتقفيل العملية.", true);
+        return;
+      }
+
+      if (!confirm(`تأكيد تقفيل عملية التأجير الخاصة بـ (${rental.itemName})؟`)) return;
+
+      try {
+        const { shopId, deviceId } = getConfig();
+
+        const closedRentalObj = {
+          ...rental,
+          status: "closed",
+          action: "close",
+          closedAt: new Date().toISOString(),
+          closedBy: state.shift.workerName,
+          shiftId: state.shift.shiftId,
+          deviceId
+        };
+
+        await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/rentals`, {
+          method: "POST",
+          body: JSON.stringify({ rental: closedRentalObj })
+        });
+
+        rental.status = "closed";
+
+        const targetItem = state.inventory.find(
+          (x) => String(x.id) === String(rental.itemId) || x.name === rental.itemName
+        );
+        if (targetItem) {
+          const nextAvail = targetItem.available + rental.qty;
+          targetItem.available =
+            targetItem.total > 0 ? Math.min(targetItem.total, nextAvail) : nextAvail;
+        }
+
+        renderRentals();
+        renderInventory();
+        await saveInventoryToServer();
+
+        showToast("تم تقفيل العملية وإعادة الكمية للمخزن");
+      } catch (err) {
+        showToast(err.message || "تعذر تقفيل العملية", true);
+      }
+    }
+
+    // 5. عرض وطباعة الفاتورة — تخطيط مطابق للمرجع المرسل
+    function validateWorkerInvoice(rentalId, notify=true){
+      const r=state.rentals.find(x=>String(x.id)===String(rentalId));
+      const f=r?rentalFinancials(r):null;
+      const explicitlyAccounted=!!(r && (String(r.accountStatus||"").toLowerCase()==="accounted" || r.accountStatus==="محاسب") && String(r.accountedAt||"").trim() && String(r.accountedBy||"").trim());
+      const valid=!!(r && rentalWasReturned(r) && f && f.valid && f.remaining===0 && explicitlyAccounted && String(r.invoiceNumber||r.serverInvoiceNumber||"").trim());
+      if(!valid && notify) showToast("الفاتورة غير متاحة: يلزم رجوع المعدة والسداد الكامل والمتبقي صفر وحالة محاسب ورقم فاتورة من السيرفر.",true);
+      return valid;
+    }
+    function openInvoiceModal(encodedRentalId) {
+      if (window.MustajerInvoice && typeof window.MustajerInvoice.clearImage === "function") {
+        window.MustajerInvoice.clearImage();
+      }
+      const rentalId = decodeURIComponent(encodedRentalId);
+      const r = state.rentals.find((x) => String(x.id) === String(rentalId));
+      if (!r) return;
+      if (!validateWorkerInvoice(rentalId)) return;
+      activeInvoiceRentalId=String(rentalId);
+
+      const branding = state.branding || {};
+      const duration = Math.max(0.5, Number(r.duration) || 1);
+      const qty = Math.max(1, Number(r.qty) || 1);
+      const discountType = r.discountType || "none";
+      const discountUnit = Math.max(0, Number(r.discountAmount) || 0);
+      const dailySaved = Math.max(0,Number(r.dailyDiscountAmount)||0);
+      const fixedSaved = Math.max(0,Number(r.fixedDiscountAmount)||0);
+      const hasSavedDiscountTotal = r.discountTotal !== null && r.discountTotal !== undefined && r.discountTotal !== "" && Number.isFinite(Number(r.discountTotal));
+      const discountTotal = hasSavedDiscountTotal
+        ? Math.max(0,Number(r.discountTotal))
+        : (dailySaved>0 || fixedSaved>0)
+          ? dailySaved*duration*qty+fixedSaved
+          : discountType === "daily"
+            ? Math.max(0, Number(r.discountTotal) || discountUnit * duration * qty)
+            : discountType === "fixed"
+              ? Math.max(0, Number(r.discountTotal) || discountUnit)
+              : 0;
+      const hasServerGross = r.grossAmount !== null && r.grossAmount !== undefined && r.grossAmount !== "" && Number.isFinite(Number(r.grossAmount));
+      const invoiceUnitPrice = Number(r.unitPrice ?? r.dailyPrice ?? r.price ?? 0);
+      const grossTotal = hasServerGross ? Math.max(0, Number(r.grossAmount)) : Math.max(0, invoiceUnitPrice) * duration * qty;
+      const deposit = Math.max(0, Number(r.depositAmount) || 0);
+      const invoiceTotal = Math.max(0, grossTotal - discountTotal);
+      const payableTotal = Math.max(0, invoiceTotal);
+
+      const weekdayNames = ["الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
+      const formatInvoiceTime = (timeValue) => {
+        const raw = String(timeValue || "00:00").trim();
+        const match = raw.match(/^(\d{1,2}):(\d{2})/);
+        if (!match) return raw;
+        const hour24 = Math.min(23, Math.max(0, Number(match[1])));
+        const minute = match[2];
+        const hour12 = hour24 % 12 || 12;
+        const period = hour24 < 12 ? "صباحاً" : "مساءً";
+        return `${hour12}:${minute} ${period}`;
+      };
+      const formatInvoiceDate = (dateValue) => {
+        if (!dateValue) return "غير مسجل";
+        const parts = String(dateValue).slice(0, 10).split("-");
+        if (parts.length !== 3) return String(dateValue);
+        const [year, month, day] = parts;
+        const dt = new Date(Number(year), Number(month)-1, Number(day), 12);
+        return `${day}/${month}/${year}`;
+      };
+
+      const startParts=String(r.startDate||"").slice(0,10).split("-").map(Number);
+      const endParts=String(r.endDate||"").slice(0,10).split("-").map(Number);
+      let weekdaySummary="";
+      if(startParts.length===3&&endParts.length===3&&startParts.every(Number.isFinite)&&endParts.every(Number.isFinite)){
+        const cursor=new Date(startParts[0],startParts[1]-1,startParts[2],12);
+        const finish=new Date(endParts[0],endParts[1]-1,endParts[2],12);
+        const days=[]; let guard=0;
+        while(cursor<=finish&&guard++<370){days.push(weekdayNames[cursor.getDay()]);cursor.setDate(cursor.getDate()+1);}
+        weekdaySummary=days.join("، ");
+      }
+      const invoiceNo = String(r.invoiceNumber || r.serverInvoiceNumber || "").trim();
+      if(!invoiceNo){showToast("لا يمكن فتح الفاتورة: رقم الفاتورة المعتمد من السيرفر غير موجود.",true);return;}
+      const invoiceBranding = state.branding || {};
+      const shopName = invoiceBranding.shopName || invoiceBranding.name || invoiceBranding.title || "اسم المحل غير مسجل";
+      const shopPhone = invoiceBranding.shopPhone || invoiceBranding.phone || "غير مسجل";
+      const shopAddress = invoiceBranding.shopAddr || invoiceBranding.address || "غير مسجل";
+      const customerPhone = r.customerPhone || r.phone || "غير مسجل";
+      const itemName = r.itemName || r.equipmentName || "المعدة";
+      const modeLabel = r.billingMode === "24h"
+        ? "24 ساعة"
+        : "صباحية - آخر موعد 7:00 ص";
+      const fridayDeducted = Math.max(0, Number(r.fridaysDeducted ?? r.discountedFridays ?? r.fridayDiscountDays ?? 0) || 0);
+      const money = n => {
+        const value = Number(n) || 0;
+        return Math.abs(value) >= 1500
+          ? Math.round(value).toLocaleString("en-US")
+          : value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+      };
+
+      invShopName.textContent = shopName;
+      invShopSub.innerHTML = `
+        <div class="invoice-meta-line">${escapeHtml(shopPhone)} | ${escapeHtml(shopAddress)}</div>
+      `;
+
+      const invoiceHeader = document.querySelector("#invoicePrintableArea .invoice-header");
+      if (invoiceHeader) invoiceHeader.style.display = "";
+
+      const note = r.billingMode === "24h"
+        ? "نظام تأجير المعدات: يُحسب الإيجار بنظام 24 ساعة وفق وقت الاستلام والتسليم المسجلين."
+        : "نظام تأجير المعدات: من لحظة استلامك للمعدة إلى صباح اليوم التالي. آخر موعد للتسليم الساعة 7:00 صباحاً. التأخير بعد ذلك يُحتسب يوماً إضافياً.";
+
+      invBody.innerHTML = `
+        <div class="invoice-title-line">
+          <div class="invoice-title-text">فاتورة تأجير معدات</div>
+          <div class="invoice-number-line">رقم الفاتورة <b class="invoice-number" dir="ltr">${escapeHtml(invoiceNo)}</b></div><div class="invoice-meta-line">تاريخ الإصدار: ${escapeHtml(new Date(r.createdAt||Date.now()).toLocaleString("ar-YE"))}</div>
+        </div>
+        <div class="invoice-customer">اسم المستأجر: ${escapeHtml(r.tenantName || r.customer || "غير مسجل")}</div>
+        <div class="invoice-detail">${escapeHtml(customerPhone)}</div>
+        <div class="invoice-item"><span class="invoice-item-name">${escapeHtml(itemName)}</span><span class="invoice-qty"> الكمية: ${qty}</span></div>
+        <div class="invoice-detail">من: <span class="invoice-date-ltr" dir="ltr">${escapeHtml(formatInvoiceDate(r.startDate))} - ${escapeHtml(formatInvoiceTime(r.startTime))}</span></div>
+        <div class="invoice-detail">إلى: <span class="invoice-date-ltr" dir="ltr">${escapeHtml(formatInvoiceDate(r.endDate))} - ${escapeHtml(formatInvoiceTime(r.endTime))}</span></div>
+        <div class="invoice-detail">النظام: <strong>${r.billingMode === "24h" ? "24 ساعة" : "صباحية"}</strong></div>
+        <div class="invoice-detail">المدة: ${money(duration)} يوم</div>
+        <div class="invoice-detail">أيام الأسبوع: ${escapeHtml(weekdaySummary||"غير مسجل")}</div>
+        <div class="invoice-rule-note">${escapeHtml(note)}</div>
+        <div class="invoice-price-card">
+          <div class="invoice-price-row"><span>الإجمالي قبل الخصم</span><strong>${money(grossTotal)} ${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</strong></div>
+          <div class="invoice-price-row"><span>الخصم</span><span class="invoice-discount-value">${money(discountTotal)} ${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</span></div>
+          <div class="invoice-price-row"><span>الإجمالي بعد الخصم</span><strong>${money(invoiceTotal)} ${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</strong></div>
+        </div>
+        <div class="invoice-payable"><div class="invoice-payable-line"><span>الإجمالي بعد الخصم</span><strong class="invoice-payable-amount">${money(payableTotal)}</strong></div><div class="invoice-currency">${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</div></div>
+        <div class="invoice-detail">المقدم والتسديدات: ${money(deposit)} ${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</div>
+        <div class="invoice-detail">المتبقي: ${money(Math.max(0,invoiceTotal-deposit))} ${r.currency === "SAR" ? "ريال سعودي" : "ريال يمني"}</div>
+        <div class="invoice-worker">اسم العامل: ${escapeHtml(r.workerName || (state.shift && state.shift.workerName) || "غير مسجل")}</div>
+        <div class="invoice-thanks">شكراً لتعاملكم معنا</div>
+      `;
+      invoiceBackdrop.classList.add("show");
+    }
+
+    function closeInvoiceModal() { invoiceBackdrop.classList.remove("show"); activeInvoiceRentalId=null; }
+    async function shareInvoiceImage(){ if(!activeInvoiceRentalId || !validateWorkerInvoice(activeInvoiceRentalId))return; try { await window.MustajerInvoice.share(); } catch(e){ showToast(e.message || "تعذر مشاركة صورة الفاتورة", true); } }
+    async function printInvoiceImage(width=58){ if(!activeInvoiceRentalId || !validateWorkerInvoice(activeInvoiceRentalId))return; try { await window.MustajerInvoice.print(width); } catch(e){ showToast(e.message || "تعذرت الطباعة", true); } }
+    window.shareInvoiceImage=shareInvoiceImage; window.printInvoiceImage=printInvoiceImage;
+
+    window.handleCloseRental = handleCloseRental;
+    window.returnRentalEquipment = returnRentalEquipment;
+    window.approveRentalAccount = approveRentalAccount;
+    window.openInvoiceModal = openInvoiceModal;
+    window.closeInvoiceModal = closeInvoiceModal;
+
+    syncInventoryBtn.addEventListener("click", async () => {
+      try {
+        syncInventoryBtn.disabled = true;
+        await saveInventoryToServer();
+        clearInventorySyncPending();
+        showToast("تمت مزامنة المخزن مع السيرفر بنجاح");
+      } catch (err) {
+        if(inventorySyncPending) setInventorySyncPending(`لا تزال مزامنة المخزن معلقة: ${err.message || "خطأ اتصال"}. أعد المحاولة بعد عودة الاتصال.`);
+        showToast(err.message || "تعذر مزامنة المخزن", true);
+      } finally {
+        syncInventoryBtn.disabled = false;
+      }
+    });
+
+    regenDeviceBtn.addEventListener("click", () => {
+      deviceIdInput.value = generateDeviceId();
+      localStorage.setItem(STORAGE.deviceId, deviceIdInput.value);
+      renderBrandingAndRules();
+      showToast("تم توليد معرف جهاز جديد");
+    });
+
+    bootstrapBtn.addEventListener("click", loadBootstrap);
+
+    (function init() {
+      apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
+      shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
+
+      const savedDev = localStorage.getItem(STORAGE.deviceId);
+      if (savedDev) {
+        deviceIdInput.value = savedDev;
+      } else {
+        const generated = generateDeviceId();
+        deviceIdInput.value = generated;
+        localStorage.setItem(STORAGE.deviceId, generated);
+      }
+
+      const today = new Date();
+      const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
+      const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      document.getElementById("rentalStartDate").value=iso(today);
+      document.getElementById("rentalEndDate").value=iso(tomorrow);
+      loadShiftFromStorage();
+      document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.shift?.status==="open")assertCurrentShift("متابعة العمل");});
+      window.addEventListener("focus",()=>{if(state.shift?.status==="open")assertCurrentShift("متابعة العمل");});
+      setInterval(()=>{updateShiftPeriodBadge();if(state.shift?.status==="open")assertCurrentShift("متابعة العمل");},30000);
+      renderInventorySyncPending();
+      modalWorkerNameInput.value = "";
+      modalOpeningCashInput.value = "0";
+      if (state.shift && state.shift.status === "open") {
+        shiftModal.classList.remove("show");
+        const workerField = document.getElementById("rentalWorkerNameInput");
+        if (workerField) workerField.value = state.shift.workerName || "";
+        if (cashBoxInput) { cashBoxInput.value = state.shift.workerName || ""; cashBoxInput.readOnly = true; }
+      } else {
+        shiftModal.classList.add("show");
+      }
+      renderBrandingAndRules();
+      renderInventory();
+      renderRentals();
+      updateBillingCalculation();
+      if (shopIdInput.value.trim()) loadBootstrap();
+    })();
+  </script>
+<script id="mustajer-shared-invoice-engine">
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let currentPng = null;
+  async function makeInvoiceImage(widthMm=80){
+    widthMm=Number(widthMm)===58?58:80;
+    const cssWidth=Math.round(widthMm/25.4*96);
+    const pixelWidth=Math.round(widthMm/25.4*203);
+    const outputScale=cssWidth/620;
+    const area = $('invoicePrintableArea');
+    if(!area) throw new Error('منطقة الفاتورة غير متاحة.');
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    const clone = area.cloneNode(true);
+    clone.querySelectorAll('.invoice-actions').forEach(x=>x.remove());
+    clone.querySelectorAll('*').forEach(el=>{
+      el.style.fontFamily='Tahoma,Arial,sans-serif';
+      el.style.backgroundImage='none';
+      el.style.filter='none';
+      el.style.webkitFilter='none';
+    });
+    clone.style.cssText='display:block;visibility:visible;position:static;box-sizing:border-box;width:620px;min-width:620px;max-width:620px;height:auto;min-height:0;max-height:none;overflow:visible;background:#fff;color:#111;border:0;border-radius:0;padding:0;margin:0;box-shadow:none;font-family:Tahoma,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;zoom:'+outputScale+';';
+    const css = `*{box-sizing:border-box;font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif}.invoice-box{display:block;width:620px;min-width:620px;max-width:620px;background:#fff;color:#111;border:0;border-radius:0;padding:0;margin:0;box-shadow:none;max-height:none;overflow:visible}.invoice-paper{width:100%;min-width:0;overflow:visible}.invoice-title-line{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;width:100%;min-width:0;padding:0 4px 10px;border-bottom:3px dashed #111}.invoice-number-line{display:block;width:100%;text-align:center;direction:rtl;white-space:normal}.invoice-pin{font-family:'Noto Color Emoji','Segoe UI Emoji','Apple Color Emoji',sans-serif}.invoice-paper{background:#fff;color:#111;border-radius:0;padding:26px 24px 22px}.invoice-header{text-align:center;border-bottom:3px dashed #111;padding:4px 0 14px;margin-bottom:12px}.invoice-header h3{font-size:27px;font-weight:800;margin:0 0 10px}.invoice-shop-meta{font-size:14px;line-height:1.8}.invoice-title-line{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;width:100%;min-width:0;margin-top:12px;padding:0 4px 10px;border-bottom:3px dashed #111;font-size:17px;font-weight:700}.invoice-title-text,.invoice-number-line{display:block;width:100%;text-align:center}.invoice-meta-line{display:block;text-align:center;overflow-wrap:anywhere}.invoice-date-ltr{direction:ltr;unicode-bidi:isolate;display:inline-block}.invoice-qty{direction:ltr;unicode-bidi:isolate;display:inline-block}.invoice-number{color:#e34d55;font-weight:800}.invoice-customer{font-size:18px;font-weight:700;padding:12px 0 8px}.invoice-detail{font-size:16px;line-height:1.95;padding:1px 0}.invoice-item{font-size:18px;font-weight:800;margin:18px 0 8px}.invoice-price-card{background:#f8fafc;border:1px solid #e1e5e9;border-radius:12px;padding:7px 12px;margin-top:12px}.invoice-price-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 2px;font-size:19px;font-weight:800}.invoice-price-row+.invoice-price-row{border-top:1px solid #d8dce1}.invoice-rule-note{display:block;height:auto;min-height:0;margin:16px 0 12px;padding:12px 13px;border:2px dashed #c5a64c!important;border-style:dashed!important;border-radius:12px;background:#fffdf2;color:#8a6a2c;font-family:'Noto Sans Arabic',Tahoma,Arial,sans-serif;font-size:14px;line-height:1.9;white-space:normal;overflow:visible;overflow-wrap:anywhere;text-align:right}.invoice-payable{margin-top:14px;padding:18px 14px;border-radius:13px;background:#f1f3f5;text-align:center}.invoice-payable-line{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:19px;font-weight:800}.invoice-payable-amount{font-size:27px;font-weight:900;direction:ltr;unicode-bidi:embed}.invoice-currency{font-size:20px;margin-top:8px}.invoice-worker{text-align:center;font-size:14px;margin-top:24px;padding-bottom:12px;border-bottom:3px dashed #111}.invoice-thanks{text-align:center;font-size:17px;margin-top:14px}.invoice-header h3{font-size:30px}.invoice-shop-meta{font-size:17px;line-height:2}.invoice-title-line{font-size:20px}.invoice-customer{font-size:22px;line-height:1.8}.invoice-detail{font-size:19px;line-height:2}.invoice-item{font-size:22px;line-height:1.8}.invoice-price-row{font-size:22px}.invoice-rule-note{font-size:16px;line-height:2}.invoice-payable-line{font-size:22px}.invoice-payable-amount{font-size:30px}.invoice-currency{font-size:23px;font-weight:700}.invoice-worker{font-size:17px}.invoice-date-ltr,.invoice-time-ltr{display:inline-block;direction:ltr;unicode-bidi:isolate;margin-left:4px}`;
+    const wrap=document.createElement('div');
+    wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml');
+    wrap.style.cssText='display:block;position:fixed;left:-100000px;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;background:#fff;color:#111;width:'+cssWidth+'px;min-width:'+cssWidth+'px;max-width:'+cssWidth+'px;padding:0;margin:0;overflow:visible;height:auto;max-height:none;';
+    const style=document.createElement('style'); style.textContent=css; wrap.appendChild(style); wrap.appendChild(clone);
+    document.body.appendChild(wrap);
+    try {
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const measuredHeight=Math.ceil(Math.max(clone.scrollHeight,clone.offsetHeight,clone.getBoundingClientRect().height,area.scrollHeight,240)*outputScale);
+      const finalHeight=measuredHeight+12;
+      const serialized=new XMLSerializer().serializeToString(wrap);
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${cssWidth}" height="${finalHeight}" viewBox="0 0 ${cssWidth} ${finalHeight}"><foreignObject x="0" y="0" width="${cssWidth}" height="${finalHeight}">${serialized}</foreignObject></svg>`;
+      const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'});
+      const url=URL.createObjectURL(blob);
+      try {
+        const img=new Image();
+        await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('تعذر تحويل الفاتورة إلى صورة على هذا المتصفح.'));img.src=url;});
+        const canvas=document.createElement('canvas');canvas.width=pixelWidth;canvas.height=Math.ceil(finalHeight*pixelWidth/cssWidth);
+        const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+        ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        currentPng=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if(!currentPng)throw new Error('تعذر إنشاء صورة الفاتورة.');
+        return currentPng;
+      } finally { URL.revokeObjectURL(url); }
+    } finally { wrap.remove(); }
+  }
+  async function shareInvoice(){ const blob=currentPng||await makeInvoiceImage(80); const file=new File([blob],'mustajer-invoice.png',{type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){ await navigator.share({files:[file],title:'فاتورة مُستأجر'}); return; } const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mustajer-invoice.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500); alert('تم تجهيز صورة الفاتورة. يمكنك إرفاق الصورة من التنزيلات في واتساب أو مشاركتها عبر قائمة النظام.'); }
+  async function printInvoice(width){ const blob=await makeInvoiceImage(width); const url=URL.createObjectURL(blob); const w=window.open('','_blank'); if(!w) throw new Error('اسمح بفتح نافذة الطباعة أولاً.'); w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:${width}mm auto}html,body{margin:0;padding:0;width:${width}mm;background:#fff}img{display:block;width:${width}mm;height:auto}</style></head><body><img src="${url}"></body></html>`);w.document.close();w.onload=()=>{w.focus();w.print();}; }
+  window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng,clearImage:()=>{currentPng=null;}};
+})();
+</script>
+</body>
+</html>

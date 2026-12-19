@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>مُستأجر - لوحة المدير (متصل بالسيرفر)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --input-bg: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary: #334155;
+      --secondary-hover: #475569;
+      --success: #16a34a;
+      --success-hover: #15803d;
+      --success-soft: rgba(22, 163, 74, 0.16);
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-soft: rgba(220, 38, 38, 0.16);
+      --radius: 16px;
+      --radius-sm: 12px;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.6;
+      padding-bottom: 92px;
+    }
+
+    .num-en {
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
+      direction: ltr;
+      display: inline-block;
+    }
+
+    header#managerHeader {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    #managerLogoImg {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      flex-shrink: 0;
+    }
+
+    #managerShopTitle {
+      font-size: 1.08rem;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sub-badge {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-ok {
+      background: var(--success-soft);
+      color: #86efac;
+      border: 1px solid var(--success);
+    }
+
+    .badge-warn {
+      background: var(--danger-soft);
+      color: #fca5a5;
+      border: 1px solid var(--danger);
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 18px auto;
+      padding: 0 14px;
+    }
+
+    .section { display: none; }
+    .section.active {
+      display: block;
+      animation: fadeIn 0.2s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-val {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--input-bg);
+      color: var(--text);
+      font-size: 0.94rem;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus { border-color: var(--primary); }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--input-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+
+    .toggle-info-title { font-size: 0.9rem; font-weight: 700; }
+    .toggle-info-sub { font-size: 0.78rem; color: var(--muted); }
+
+    .switch-btn {
+      min-width: 84px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      color: #fff;
+    }
+
+    .switch-on { background: var(--success); }
+    .switch-off { background: var(--secondary); }
+
+    .btn {
+      padding: 11px 16px;
+      border: none;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: var(--secondary); }
+    .btn-secondary:hover { background: var(--secondary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-sm { padding: 6px 11px; font-size: 0.8rem; border-radius: 8px; }
+
+    .msg {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .msg-ok {
+      background: var(--success-soft);
+      border: 1px solid var(--success);
+      color: #86efac;
+    }
+
+    .msg-err {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      color: #fca5a5;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--input-bg);
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    table.data-table th,
+    table.data-table td {
+      padding: 11px 13px;
+      text-align: right;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.86rem;
+    }
+
+    table.data-table th {
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      font-weight: 700;
+    }
+
+    table.data-table tr:last-child td { border-bottom: none; }
+
+    .price-edit-input {
+      width: 105px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 0.86rem;
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 24px 14px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    #sharedLockScreen {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.95);
+      backdrop-filter: blur(5px);
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    #sharedLockScreen.active { display: flex; }
+
+    .lock-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius);
+      padding: 22px;
+      text-align: right;
+      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+    }
+
+    nav.bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: var(--card);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
+      z-index: 25;
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      flex: 1;
+      padding: 4px;
+    }
+
+    .nav-btn.active { color: #60a5fa; }
+
+    @media (max-width: 760px) {
+      .stats-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .invoice-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;padding:16px;z-index:9999}.invoice-backdrop.show{display:flex}.invoice-box{width:100%;max-width:500px;background:#fff;color:#111827;border-radius:12px;padding:20px;font-variant-numeric:tabular-nums}.invoice-header{text-align:center;border-bottom:2px dashed #d1d5db;padding-bottom:12px;margin-bottom:12px}.invoice-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f3f4f6;color:#111827}.invoice-total{display:flex;justify-content:space-between;padding-top:10px;margin-top:6px;font-weight:700;border-top:2px solid #111827;color:#111827}.invoice-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  
+    .app-menu-toggle{position:fixed;top:14px;left:12px;z-index:10020;width:44px;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:25px;display:grid;place-items:center}
+    .app-drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,82vw);background:var(--card);border-right:1px solid var(--border);z-index:10019;padding:76px 14px 18px;transform:translateX(-105%);transition:transform .2s;display:flex;flex-direction:column;gap:10px}
+    .app-drawer.open{transform:translateX(0)}.app-drawer button{width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border)}
+    .app-drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:10018;display:none}.app-drawer-backdrop.open{display:block}
+    body.light-mode{background:#f1f3f5;color:#18202b}body.light-mode .card,body.light-mode .app-drawer,body.light-mode .app-menu-toggle{background:#fff;color:#18202b}body.light-mode input,body.light-mode select{background:#f8fafc;color:#18202b}
+</style>
+</head>
+<body>
+  <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button>
+  <div id="managerMenuBackdrop" class="app-drawer-backdrop"></div>
+  <aside id="managerMenuDrawer" class="app-drawer" aria-label="القائمة">
+    <button type="button" id="managerMenuSettings">الإعدادات</button>
+    <button type="button" id="managerMenuApprovals">اعتمادات الصيانة والسحبيات</button>
+    <button type="button" id="managerMenuLock">قفل الشاشة</button>
+    <button type="button" id="managerMenuTheme">الوضع الداكن / الفاتح</button>
+  </aside>
+  <div id="managerApprovalsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10030;background:#000b;padding:16px;overflow:auto"><div style="max-width:720px;margin:35px auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>اعتمادات الصيانة والسحبيات</h3><button type="button" id="closeManagerApprovals">إغلاق</button></div><h4>تقارير الخربات والصيانة</h4><div id="managerMaintenanceQueue"></div><h4 style="margin-top:20px">السحبيات</h4><div id="managerWithdrawalsQueue"></div></div></div>
+
+  <!-- شاشة قفل الاشتراك الموحد المتصل بالسيرفر -->
+  <div id="sharedLockScreen">
+    <div class="lock-card">
+      <h2 id="lockTitleText" style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
+        الاشتراك منتهٍ أو غير مفعل
+      </h2>
+      <p id="lockReasonText" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.75;">
+        هذا الاشتراك مشترك بين المدير والمحل عبر السيرفر. تحقق من معرّف المحل ورابط السيرفر أو تواصل مع الإدارة للتجديد.
+      </p>
+
+      <div style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+        <div>معرّف الجهاز: <strong id="lockDeviceIdDisplay" class="num-en" style="color: #93c5fd;">---</strong></div>
+        <button type="button" class="btn btn-secondary btn-sm" onclick="copyLockDeviceId()">نسخ</button>
+      </div>
+
+      <div class="field">
+        <label for="lockServerUrlInput">رابط السيرفر</label>
+        <input type="text" id="lockServerUrlInput" class="num-en" placeholder="http://localhost:3000" />
+      </div>
+
+      <div class="field">
+        <label for="lockShopIdInput">معرّف المحل (shopId)</label>
+        <input type="text" id="lockShopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
+      </div>
+
+      <button type="button" class="btn btn-primary" style="width: 100%;" onclick="recheckSubscriptionFromLock()">
+        حفظ وفحص الاشتراك من السيرفر
+      </button>
+
+      <div id="lockFeedbackBox" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
+    </div>
+  </div>
+
+  <header id="managerHeader">
+    <div class="brand-group">
+      <img id="managerLogoImg" src="" alt="شعار المحل" style="display: none;" />
+      <span id="managerShopTitle">مُستأجر - المدير</span>
+    </div>
+    <span id="managerSubBadge" class="sub-badge badge-warn" onclick="openLockScreenWithCurrent()">جاري الفحص...</span>
+  </header>
+
+  <main class="container">
+    <section id="sec-reports" class="section active">
+      <div class="card">
+        <div class="card-title">
+          <span>مراقبة الحركة اليومية (<span class="num-en" id="todayDateLabel"></span>)</span>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="syncFromServer()">تحديث من السيرفر</button>
+        </div>
+        <div class="stats-grid" id="dailyStatsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>مراقبة الحركة الشهرية (<span class="num-en" id="monthLabel"></span>)</span>
+        </div>
+        <div class="stats-grid" id="monthlyStatsGrid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>سجل العمليات الأخيرة</span>
+        </div>
+        <div id="recentActivityContainer"></div>
+      </div>
+    </section>
+
+    <section id="sec-rules" class="section">
+      <div class="card" id="managerSettingsCard">
+        <div class="card-title">
+          <span>صلاحيات العامل في المحل</span>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info-title">إلزامية اسم العميل عند العامل</div>
+            <div class="toggle-info-sub">مفتوح: اسم العميل إجباري | مغلق: اختياري ويمكن تسجيل العملية بدونه</div>
+          </div>
+          <button type="button" id="toggleRequireClientBtn" class="switch-btn switch-off" onclick="toggleRule('requireClientName')">
+            مغلق
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info-title">السماح للعامل بتعديل السعر اليومي</div>
+            <div class="toggle-info-sub">مفتوح: يستطيع تغيير السعر عند التأجير | مغلق: يلتزم بسعر المخزن المعتمد</div>
+          </div>
+          <button type="button" id="toggleAllowPriceEditBtn" class="switch-btn switch-on" onclick="toggleRule('allowPriceEdit')">
+            مفتوح
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info-title">السماح للعامل بتطبيق خصم</div>
+            <div class="toggle-info-sub">مفتوح: يسمح بالخصم ضمن الحد المسموح | مغلق: يمنع الخصم</div>
+          </div>
+          <button type="button" id="toggleAllowDiscountBtn" class="switch-btn switch-on" onclick="toggleRule('allowDiscount')">
+            مفتوح
+          </button>
+        </div>
+
+        <div class="toggle-row">
+          <div><div class="toggle-info-title">السماح للعامل بإضافة أو خصم نصف يوم</div><div class="toggle-info-sub">مفتوح: يظهر خيار نصف اليوم للعامل | مغلق: يُعطّل</div></div>
+          <button type="button" id="toggleAllowHalfDayBtn" class="switch-btn switch-off" onclick="toggleRule('allowHalfDay')">مغلق</button>
+        </div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-info-title">السماح للعامل بتقفيل العمليات</div>
+            <div class="toggle-info-sub">مفتوح: يمكنه تقفيل وإرجاع المعدات | مغلق: يقتصر على تسجيل التأجير</div>
+          </div>
+          <button type="button" id="toggleAllowCloseBtn" class="switch-btn switch-on" onclick="toggleRule('allowCloseRental')">
+            مفتوح
+          </button>
+        </div>
+
+        <div class="field" style="margin-top: 10px;">
+          <label for="maxDiscountInput">الحد الأقصى للخصم المسموح للعامل (ريال)</label>
+          <input type="number" id="maxDiscountInput" class="num-en" min="0" step="any" value="0" />
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="exchangeRateInput">سعر صرف الريال السعودي مقابل اليمني</label>
+          <input type="number" id="exchangeRateInput" class="num-en" min="0" step="any" value="0" placeholder="مثال: 410" />
+          <small class="hint">يُحفظ ضمن إعدادات المحل ويُعاد للعامل عبر Bootstrap.</small>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="workerPinRecoveryCodeInput">رمز استعادة قفل العامل (خاص بالمدير)</label>
+          <input type="password" id="workerPinRecoveryCodeInput" class="num-en" inputmode="numeric" minlength="8" maxlength="12" placeholder="اضبط رمزاً من 8 إلى 12 رقماً" autocomplete="new-password" />
+          <small class="hint">لا يُحفظ الرمز مكشوفاً؛ يُحفظ مشتقه المشفر ضمن إعدادات المحل، ويستخدمه المدير عند نسيان العامل رقمه.</small>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="saveManagerRulesToServer()">حفظ صلاحيات العامل</button>
+        <div id="rulesFeedbackBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>التحكم بالأسعار في المحل</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:14px;">
+          <div class="field"><label for="newEquipmentName">اسم المعدة الجديدة</label><input id="newEquipmentName" type="text" placeholder="اسم المعدة" /></div>
+          <div class="field"><label for="newEquipmentQty">الكمية</label><input id="newEquipmentQty" type="number" min="1" value="1" /></div>
+          <div class="field"><label for="newEquipmentPrice">السعر اليومي</label><input id="newEquipmentPrice" type="number" min="0" step="any" value="0" /></div>
+          <div class="field" style="display:flex;align-items:end"><button type="button" class="btn btn-primary" onclick="addEquipmentToInventory()">إضافة معدة</button></div>
+        </div>
+        <div id="managerPricingContainer"></div>
+        <div id="pricingFeedbackBox"></div>
+      </div>
+    </section>
+
+    <section id="sec-shop" class="section">
+      <div class="card">
+        <div class="card-title">
+          <span>بيانات المحل وهوية الفاتورة</span>
+        </div>
+
+        <form id="shopSettingsForm">
+          <div class="grid-2">
+            <div class="field">
+              <label for="mgrServerUrlInput">رابط السيرفر</label>
+              <input type="text" id="mgrServerUrlInput" class="num-en" placeholder="http://localhost:3000" required />
+            </div>
+            <div class="field">
+              <label for="mgrShopIdInput">معرّف المحل (shopId)</label>
+              <input type="text" id="mgrShopIdInput" class="num-en" placeholder="SHOP-XXXX" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="mgrShopNameInput">اسم المحل (الرابط المشترك مع واجهة العامل)</label>
+            <input type="text" id="mgrShopNameInput" placeholder="مثال: حماس لتأجير المعدات" required />
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="mgrShopPhoneInput">رقم تواصل المحل (يظهر في الفاتورة)</label>
+              <input type="text" id="mgrShopPhoneInput" class="num-en" placeholder="77XXXXXXX" />
+            </div>
+
+            <div class="field">
+              <label for="mgrShopAddrInput">عنوان المحل (يظهر في الفاتورة)</label>
+              <input type="text" id="mgrShopAddrInput" placeholder="المكلا - ..." />
+            </div>
+          </div>
+
+          <button type="submit" class="btn btn-primary">حفظ بيانات المحل في السيرفر</button>
+        </form>
+
+        <div id="shopFeedbackBox"></div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button type="button" class="nav-btn active" onclick="switchMgrSection('sec-reports', this)">
+      <span>المراقبة والحركة</span>
+    </button>
+    <button type="button" class="nav-btn" onclick="switchMgrSection('sec-rules', this)">
+      <span>الأسعار والصلاحيات</span>
+    </button>
+    <button type="button" class="nav-btn" onclick="switchMgrSection('sec-shop', this)">
+      <span>بيانات المحل</span>
+    </button>
+  </nav>
+
+  <script>
+    const SERVER_URL_KEY = 'mustajer_server_url_v1';
+    const SHOP_ID_KEY = 'mustajer_shop_id_v1';
+    const DEVICE_ID_STORAGE_KEY = 'mustajer_device_id_v1';
+    const DEFAULT_APP_NAME = 'مُستأجر';
+
+    let isSubscriptionValid = false;
+    let currentRules = {
+      requireClientName: false,
+      allowPriceEdit: true,
+      allowDiscount: true,
+      allowCloseRental: true,
+      allowHalfDay: false,
+      maxDiscount: 0,
+      exchangeRate: 0
+    };
+    let currentInventory = [];
+    let currentRentals = [];
+    let currentBranding = {
+      shopName: '',
+      shopPhone: '',
+      shopAddr: '',
+      logoBase64: ''
+    };
+
+    function pad2(n) {
+      return String(n).padStart(2, '0');
+    }
+
+    function getLocalDateStr(d = new Date()) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+    }
+
+    function getLocalMonthStr(d = new Date()) {
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
+    }
+
+    function formatMoney(val) {
+      return (Number(val) || 0).toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function normalizeDeviceId(id) {
+      return String(id || '').trim().toUpperCase();
+    }
+
+    function getOrCreateDeviceId() {
+      let id = normalizeDeviceId(localStorage.getItem(DEVICE_ID_STORAGE_KEY));
+      if (!id) {
+        const rand = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const stamp = Date.now().toString(36).slice(-4).toUpperCase();
+        id = `DEV-${stamp}-${rand}`;
+        localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
+      }
+      return id;
+    }
+
+    function getServerUrl() {
+      const inputEl = document.getElementById('mgrServerUrlInput');
+      const raw = (inputEl && inputEl.value.trim()) || localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      return raw.replace(/\/+$/, '');
+    }
+
+    function getShopId() {
+      const inputEl = document.getElementById('mgrShopIdInput');
+      return ((inputEl && inputEl.value.trim()) || localStorage.getItem(SHOP_ID_KEY) || '').trim();
+    }
+
+    function persistConnectionPrefs(serverUrl, shopId) {
+      if (serverUrl) localStorage.setItem(SERVER_URL_KEY, serverUrl.replace(/\/+$/, ''));
+      if (shopId) localStorage.setItem(SHOP_ID_KEY, shopId.trim());
+    }
+
+    function showFeedback(boxId, text, ok = true) {
+      const box = document.getElementById(boxId);
+      if (!box) return;
+      box.innerHTML = `<div class="msg ${ok ? 'msg-ok' : 'msg-err'}">${escapeHtml(text)}</div>`;
+    }
+
+    function renderManagerHeader() {
+      const titleEl = document.getElementById('managerShopTitle');
+      const logoEl = document.getElementById('managerLogoImg');
+      const name = (currentBranding.shopName && currentBranding.shopName.trim()) || DEFAULT_APP_NAME;
+      const logo = (currentBranding.logoBase64 && currentBranding.logoBase64.trim()) || '';
+
+      if (titleEl) titleEl.textContent = `${name} - المدير`;
+      if (logoEl) {
+        if (logo) {
+          logoEl.src = logo;
+          logoEl.style.display = 'inline-block';
+        } else {
+          logoEl.removeAttribute('src');
+          logoEl.style.display = 'none';
+        }
+      }
+    }
+
+    function showLockScreen(reasonText = '') {
+      isSubscriptionValid = false;
+      const overlay = document.getElementById('sharedLockScreen');
+      const badge = document.getElementById('managerSubBadge');
+      const devEl = document.getElementById('lockDeviceIdDisplay');
+      const reasonEl = document.getElementById('lockReasonText');
+      const srvInput = document.getElementById('lockServerUrlInput');
+      const shopInput = document.getElementById('lockShopIdInput');
+
+      if (devEl) devEl.textContent = getOrCreateDeviceId();
+      if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+      if (srvInput) srvInput.value = getServerUrl();
+      if (shopInput) shopInput.value = getShopId();
+      if (badge) {
+        badge.className = 'sub-badge badge-warn';
+        badge.textContent = 'اشتراك متوقف';
+      }
+      if (overlay) overlay.classList.add('active');
+    }
+
+    function hideLockScreen(remainingDays = 0) {
+      isSubscriptionValid = true;
+      const overlay = document.getElementById('sharedLockScreen');
+      const badge = document.getElementById('managerSubBadge');
+      if (overlay) overlay.classList.remove('active');
+      if (badge) {
+        badge.className = 'sub-badge badge-ok';
+        badge.textContent = remainingDays > 0 ? `ساري (${remainingDays}ي)` : 'اشتراك ساري';
+      }
+    }
+
+    function openLockScreenWithCurrent() {
+      showLockScreen('تحقق من إعدادات الاتصال بالسيرفر أو حالة الاشتراك الموحد.');
+    }
+
+    function copyLockDeviceId() {
+      const devId = getOrCreateDeviceId();
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(devId).then(() => {
+          showFeedback('lockFeedbackBox', 'تم نسخ معرّف الجهاز.', true);
+        }).catch(() => {});
+      }
+    }
+
+    async function recheckSubscriptionFromLock() {
+      const srv = (document.getElementById('lockServerUrlInput').value || '').trim().replace(/\/+$/, '');
+      const sid = (document.getElementById('lockShopIdInput').value || '').trim();
+
+      if (!srv || !sid) {
+        return showFeedback('lockFeedbackBox', 'يرجى إدخال رابط السيرفر ومعرّف المحل (shopId).', false);
+      }
+
+      persistConnectionPrefs(srv, sid);
+      document.getElementById('mgrServerUrlInput').value = srv;
+      document.getElementById('mgrShopIdInput').value = sid;
+      await syncFromServer(true);
+    }
+
+
+    async function mustajerIdempotencyHeaders(url, options={}) {
+      const method=String(options.method||'GET').toUpperCase();
+      if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
+      const bodyText=typeof options.body==='string'?options.body:(options.body==null?'':JSON.stringify(options.body));
+      let fingerprint;
+      if(crypto.subtle?.digest){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bodyText));fingerprint=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+      else {let hash=2166136261;for(let i=0;i<bodyText.length;i++){hash^=bodyText.charCodeAt(i);hash=Math.imul(hash,16777619);}fingerprint=`${bodyText.length}:${(hash>>>0).toString(16)}`;}
+      const storageKey=`mustajer:idempotency:${method}:${url}`;
+      let saved=null; try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
+      if(!saved||saved.fingerprint!==fingerprint){saved={fingerprint,key:(crypto.randomUUID?crypto.randomUUID():`op_${Date.now()}_${Math.random().toString(16).slice(2)}`)};localStorage.setItem(storageKey,JSON.stringify(saved));}
+      return {headers:{'Idempotency-Key':saved.key},storageKey,storedValue:JSON.stringify(saved)};
+    }
+    function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
+
+    async function shopApiRequest(endpoint, options = {}) {
+      const baseUrl = getServerUrl();
+      const shopId = getShopId();
+      const deviceId = getOrCreateDeviceId();
+
+      if (!baseUrl) {
+        showLockScreen('رابط السيرفر غير محدد.');
+        throw new Error('رابط السيرفر غير محدد.');
+      }
+      if (!shopId) {
+        showLockScreen('يرجى إدخال معرّف المحل (shopId) لربطه بالاشتراك.');
+        throw new Error('معرّف المحل مطلوب.');
+      }
+
+      const requestUrl=`${baseUrl}${endpoint}`;
+      const idem=mustajerIdempotencyHeaders(requestUrl,options);
+      const res = await fetch(requestUrl, {
+        ...options,
+        headers: {
+          'Content-Type': 'application/json',
+          'x-device-id': deviceId,
+          ...(options.headers || {}),
+          ...idem.headers
+        }
+      });
+      if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
+
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 403 && data.locked) {
+        showLockScreen(data.error || 'الاشتراك منتهٍ أو غير مفعل.');
+        throw new Error(data.error || 'الاشتراك متوقف.');
+      }
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `تعذر الاتصال بالسيرفر (${res.status})`);
+      }
+      return data;
+    }
+
+    function syncRuleButtonsUI() {
+      const map = [
+        { id: 'toggleRequireClientBtn', key: 'requireClientName' },
+        { id: 'toggleAllowPriceEditBtn', key: 'allowPriceEdit' },
+        { id: 'toggleAllowDiscountBtn', key: 'allowDiscount' },
+        { id: 'toggleAllowCloseBtn', key: 'allowCloseRental' },
+        { id: 'toggleAllowHalfDayBtn', key: 'allowHalfDay' }
+      ];
+
+      map.forEach(({ id, key }) => {
+        const btn = document.getElementById(id);
+        if (!btn) return;
+        const active = Boolean(currentRules[key]);
+        btn.textContent = active ? 'مفتوح' : 'مغلق';
+        btn.className = `switch-btn ${active ? 'switch-on' : 'switch-off'}`;
+      });
+
+      const maxDiscEl = document.getElementById('maxDiscountInput');
+      if (maxDiscEl) maxDiscEl.value = String(currentRules.maxDiscount || 0);
+      const rateEl=document.getElementById('exchangeRateInput'); if(rateEl) rateEl.value=String(currentRules.exchangeRate||0);
+    }
+
+    function toggleRule(key) {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      currentRules[key] = !currentRules[key];
+      syncRuleButtonsUI();
+    }
+
+    async function deriveManagerRecoveryHash(value,salt){
+      const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits']);
+      const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'},material,256);
+      return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');
+    }
+    async function saveManagerRulesToServer() {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      const shopId = getShopId();
+      const maxDisc = Math.max(0, Number(document.getElementById('maxDiscountInput').value) || 0);
+      currentRules.maxDiscount = maxDisc;
+      currentRules.exchangeRate = Math.max(0,Number(document.getElementById('exchangeRateInput')?.value)||0);
+      const recoveryInput=document.getElementById('workerPinRecoveryCodeInput');
+      const recoveryCode=(recoveryInput?.value||'').trim();
+      if(recoveryCode){
+        if(!/^\d{8,12}$/.test(recoveryCode)){showFeedback('rulesFeedbackBox','رمز الاستعادة يجب أن يتكون من 8 إلى 12 رقماً.',false);return;}
+        const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
+        currentRules.pinRecoverySalt=salt;
+        currentRules.pinRecoveryHash=await deriveManagerRecoveryHash(recoveryCode,salt);
+      }
+
+      try {
+        await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/settings`, {
+          method: 'PUT',
+          body: JSON.stringify({ rules: currentRules })
+        });
+        if(recoveryCode) recoveryInput.value='';
+        showFeedback('rulesFeedbackBox', recoveryCode?'تم حفظ الصلاحيات وسر الاستعادة المشفر. احتفظ بالرمز لدى المدير فقط.':'تم حفظ صلاحيات العامل في السيرفر وتطبيقها على المحل.');
+      } catch (err) {
+        showFeedback('rulesFeedbackBox', err.message, false);
+      }
+    }
+
+    function renderPricingTable() {
+      const container = document.getElementById('managerPricingContainer');
+      if (!container) return;
+
+      if (!currentInventory.length) {
+        container.innerHTML = `<div class="empty-box">لا توجد أصناف في المخزن لتعديل أسعارها.</div>`;
+        return;
+      }
+
+      const rows = currentInventory.map((item, idx) => `
+        <tr>
+          <td class="num-en">${idx + 1}</td>
+          <td><strong>${escapeHtml(item.name)}</strong></td>
+          <td class="num-en">${item.qty}</td>
+          <td>
+            <input type="number" id="priceField_${escapeHtml(item.id)}" class="price-edit-input num-en" min="0" step="any" value="${item.price}" />
+          </td>
+          <td>
+            <button type="button" class="btn btn-success btn-sm" onclick="updateItemPriceInServer('${escapeHtml(item.id)}')">حفظ السعر</button>
+          </td>
+        </tr>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الصنف</th>
+                <th>الكمية</th>
+                <th>السعر اليومي</th>
+                <th>تحديث</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    async function addEquipmentToInventory() {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      const name = document.getElementById('newEquipmentName').value.trim();
+      const qty = Math.max(1, Number.parseInt(document.getElementById('newEquipmentQty').value, 10) || 1);
+      const price = Math.max(0, Number(document.getElementById('newEquipmentPrice').value) || 0);
+      if (!name) return showFeedback('pricingFeedbackBox', 'أدخل اسم المعدة.', false);
+      const item = { id: `EQ-${Date.now().toString(36).toUpperCase()}`, name, qty, total: qty, available: qty, price, dailyPrice: price };
+      const updatedList = [...currentInventory, item];
+      try {
+        await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/inventory`, { method: 'PUT', body: JSON.stringify({ items: updatedList }) });
+        currentInventory = updatedList; renderPricingTable();
+        document.getElementById('newEquipmentName').value = '';
+        showFeedback('pricingFeedbackBox', 'تم إرسال المعدة الجديدة إلى السيرفر وحفظها.');
+      } catch (err) { showFeedback('pricingFeedbackBox', `لم يقبل السيرفر إضافة المعدة أو تعذر الحفظ: ${err.message}`, false); }
+    }
+
+    async function updateItemPriceInServer(itemId) {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      const input = document.getElementById(`priceField_${itemId}`);
+      if (!input) return;
+      const newPrice = Number(input.value);
+      if (!Number.isFinite(newPrice) || newPrice < 0) {
+        return showFeedback('pricingFeedbackBox', 'يرجى إدخال سعر صحيح.', false);
+      }
+
+      const shopId = getShopId();
+      const updatedList = currentInventory.map(item =>
+        String(item.id) === String(itemId) ? { ...item, price: newPrice } : item
+      );
+
+      try {
+        await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
+          method: 'PUT',
+          body: JSON.stringify({ items: updatedList })
+        });
+        currentInventory = updatedList;
+        renderPricingTable();
+        showFeedback('pricingFeedbackBox', 'تم تحديث السعر في السيرفر بنجاح.');
+      } catch (err) {
+        showFeedback('pricingFeedbackBox', err.message, false);
+      }
+    }
+
+    function renderReportsAndActivity() {
+      const todayStr = getLocalDateStr();
+      const monthStr = getLocalMonthStr();
+
+      document.getElementById('todayDateLabel').textContent = todayStr;
+      document.getElementById('monthLabel').textContent = monthStr;
+
+      const dailyList = currentRentals.filter(r => String(r.createdAt || r.startDate || '').startsWith(todayStr));
+      const monthlyList = currentRentals.filter(r => String(r.createdAt || r.startDate || '').startsWith(monthStr));
+
+      const calcBucketStats = (list) => {
+        const totalOps = list.length;
+        const activeOps = list.filter(r => r.status !== 'closed').length;
+        const closedOps = list.filter(r => r.status === 'closed').length;
+        const revenue = list.reduce((sum, r) => {
+          if (r.status === 'closed') {
+            return sum + (Number(r.netDue ?? r.grossTotal ?? 0) + (Number(r.advanceAmount) || 0));
+          }
+          return sum + (Number(r.advanceAmount) || 0);
+        }, 0);
+        return { totalOps, activeOps, closedOps, revenue };
+      };
+
+      const dStats = calcBucketStats(dailyList);
+      const mStats = calcBucketStats(monthlyList);
+
+      document.getElementById('dailyStatsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-label">عمليات اليوم</div><div class="stat-val num-en">${dStats.totalOps}</div></div>
+        <div class="stat-box"><div class="stat-label">مؤجرة حالياً</div><div class="stat-val num-en">${dStats.activeOps}</div></div>
+        <div class="stat-box"><div class="stat-label">مقفلة اليوم</div><div class="stat-val num-en">${dStats.closedOps}</div></div>
+        <div class="stat-box"><div class="stat-label">حركة اليوم (ريال)</div><div class="stat-val num-en">${formatMoney(dStats.revenue)}</div></div>
+      `;
+
+      document.getElementById('monthlyStatsGrid').innerHTML = `
+        <div class="stat-box"><div class="stat-label">عمليات الشهر</div><div class="stat-val num-en">${mStats.totalOps}</div></div>
+        <div class="stat-box"><div class="stat-label">مؤجرة حالياً</div><div class="stat-val num-en">${mStats.activeOps}</div></div>
+        <div class="stat-box"><div class="stat-label">مقفلة هذا الشهر</div><div class="stat-val num-en">${mStats.closedOps}</div></div>
+        <div class="stat-box"><div class="stat-label">حركة الشهر (ريال)</div><div class="stat-val num-en">${formatMoney(mStats.revenue)}</div></div>
+      `;
+
+      const activityContainer = document.getElementById('recentActivityContainer');
+      if (!currentRentals.length) {
+        activityContainer.innerHTML = `<div class="empty-box">لا توجد عمليات مسجلة في السيرفر حتى الآن.</div>`;
+        return;
+      }
+
+      const rows = currentRentals.slice(0, 25).map((r, i) => `
+        <tr>
+          <td class="num-en">${i + 1}</td>
+          <td>${escapeHtml(r.clientName || 'بدون اسم')}</td>
+          <td>${escapeHtml(r.itemName)} (<span class="num-en">${r.qty}</span>)</td>
+          <td>${r.status === 'closed' ? 'مقفل' : 'مؤجر'}</td>
+          <td><strong>${escapeHtml(r.issuedByWorker || '-')}</strong></td>
+          <td class="num-en">${formatMoney(r.status === 'closed' ? (r.netDue ?? r.grossTotal ?? r.amount ?? 0) : (r.advanceAmount || r.amount || 0))}</td>
+          <td>${managerInvoiceGate(r,false)?`<button type="button" class="btn btn-primary btn-sm" onclick="openManagerInvoice('${encodeURIComponent(String(r.id || r.rentalId || ''))}')">عرض الفاتورة</button>`:'<span class="hint">غير مستوفية الشروط</span>'}</td>
+        </tr>
+      `).join('');
+
+      activityContainer.innerHTML = `
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>الصنف</th>
+                <th>الحالة</th>
+                <th>العامل</th>
+                <th>المبلغ</th>
+                <th>الفاتورة</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+
+    let activeManagerInvoiceId = null;
+    function managerInvoiceFacts(r){
+      const qty=Math.max(1,Number(r.qty??r.quantity??1)||1);
+      const days=Math.max(0.5,Number(r.duration??r.days??1)||1);
+      const unit=Math.max(0,Number(r.unitPrice??r.dailyPrice??r.priceAtRental??r.price??0)||0);
+      const gross=Math.max(0,Number(r.grossAmount??r.grossTotal??(unit*qty*days))||0);
+      const savedDaily=Math.max(0,Number(r.dailyDiscountAmount)||0),savedFixed=Math.max(0,Number(r.fixedDiscountAmount)||0);
+      const discount=r.discountTotal!==undefined&&r.discountTotal!==null&&r.discountTotal!==''&&Number.isFinite(Number(r.discountTotal))?Math.max(0,Number(r.discountTotal)||0):(savedDaily||savedFixed)?savedDaily*days*qty+savedFixed:r.discountType==='daily'?Math.max(0,Number(r.discountAmount)||0)*days*qty:r.discountType==='fixed'?Math.max(0,Number(r.discountAmount)||0):0;
+      const net=Math.max(0,gross-discount);
+      const deposit=Math.max(0,Number(r.depositAmount??r.advanceAmount??0)||0);
+      const remaining=Math.max(0,net-deposit);
+      const returned=r.equipmentReturned===true||r.returned===true||r.status==='closed';
+      const accounted=(String(r.accountStatus||'').toLowerCase()==='accounted'||r.accountStatus==='محاسب')&&!!String(r.accountedAt||'').trim()&&!!String(r.accountedBy||'').trim()&&remaining===0;
+      return {gross,discount,net,deposit,remaining,returned,accounted};
+    }
+    function managerInvoiceGate(r,notify=true){
+      const f=managerInvoiceFacts(r);
+      const number=String(r.invoiceNumber||r.serverInvoiceNumber||'').trim();
+      const ok=!!(r&&f.returned&&f.remaining===0&&f.accounted&&number);
+      if(!ok&&notify)showFeedback('pricingFeedbackBox','الفاتورة غير متاحة: يلزم رجوع المعدة والسداد الكامل والمتبقي صفر وحالة محاسب ورقم صادر من السيرفر.',false);
+      return ok;
+    }
+    function openManagerInvoice(encodedId) {
+      const id = decodeURIComponent(encodedId);
+      const r = currentRentals.find(x => String(x.id || x.rentalId || x._id) === String(id));
+      if (!r) return showFeedback('pricingFeedbackBox', 'لا توجد بيانات إيجار حقيقية لهذه الفاتورة.', false);
+      if (!managerInvoiceGate(r)) return;
+      activeManagerInvoiceId=String(r.id||r.rentalId||r._id);
+      const client = r.clientName || r.customer || r.customerName || '-';
+      const itemName = r.itemName || r.equipmentName || r.item || 'معدة';
+      const qty = Number(r.qty ?? r.quantity ?? 1);
+      const duration = Number(r.duration ?? r.days ?? 1);
+      const mode = r.billingMode === '24h' ? '24 ساعة' : 'صباحية';
+      const amount = r.amount ?? r.netDue ?? r.grossTotal ?? r.advanceAmount ?? 0;
+      let backdrop = document.getElementById('invoiceBackdrop');
+      if (!backdrop) {
+        backdrop = document.createElement('div'); backdrop.id='invoiceBackdrop'; backdrop.className='invoice-backdrop';
+        backdrop.innerHTML='<div class="invoice-box" id="invoicePrintableArea"><div class="invoice-header"><h3 id="invShopName"></h3><div id="invShopSub" style="font-size:.82rem;color:#4b5563"></div></div><div id="invBody"></div><div class="invoice-actions"><button type="button" class="btn btn-primary" onclick="managerShareInvoice()">إرسال صورة</button><button type="button" class="btn btn-success" onclick="managerPrintInvoice(58)">طباعة 58mm</button><button type="button" class="btn btn-ghost" onclick="managerPrintInvoice(80)">طباعة 80mm</button><button type="button" class="btn btn-ghost" onclick="document.getElementById(\'invoiceBackdrop\').classList.remove(\'show\')">إغلاق</button></div></div>';
+        document.body.appendChild(backdrop);
+      }
+      document.getElementById('invShopName').textContent = currentBranding.shopName || 'المحل';
+      const facts=managerInvoiceFacts(r);
+      const invoiceNo=String(r.invoiceNumber||r.serverInvoiceNumber||'');
+      const currency=r.currency==='SAR'?'ريال سعودي':'ريال يمني';
+      const brandPhone=currentBranding.shopPhone||''; const brandAddress=currentBranding.shopAddr||'';
+      document.getElementById('invShopSub').innerHTML = `${escapeHtml(brandPhone)} | ${escapeHtml(brandAddress)}<br>رقم الفاتورة: ${escapeHtml(invoiceNo)} | تاريخ الإصدار: ${new Date(r.createdAt || Date.now()).toLocaleString('ar-YE')}`;
+      const weekdays=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+      const dayList=[]; const a=new Date(`${String(r.startDate||'').slice(0,10)}T12:00:00`), b=new Date(`${String(r.endDate||'').slice(0,10)}T12:00:00`);
+      if(!Number.isNaN(a.getTime())&&!Number.isNaN(b.getTime())){for(let d=new Date(a),i=0;d<=b&&i<370;d.setDate(d.getDate()+1),i++)dayList.push(weekdays[d.getDay()]);}
+      const fmtDate=v=>{if(!v)return 'غير مسجل';const z=String(v).slice(0,10).split('-');return z.length===3?`${z[2]}/${z[1]}/${z[0]}`:String(v)};
+      const rentalRuleNote=r.billingMode==='24h'?'نظام التأجير: يحسب الإيجار بنظام 24 ساعة وفق وقت الاستلام والتسليم.':'نظام التأجير الصباحي: آخر موعد للتسليم الساعة 7:00 صباحاً، والتأخير بعد ذلك يحتسب يوماً إضافياً.';
+      document.getElementById('invBody').innerHTML = `<div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(itemName)}</strong></div><div class="invoice-row"><span>العميل</span><strong>${escapeHtml(client)}</strong></div><div class="invoice-row"><span>هاتف المستأجر</span><strong>${escapeHtml(r.customerPhone||r.phone||'غير مسجل')}</strong></div><div class="invoice-row"><span>الكمية</span><strong>${qty}</strong></div><div class="invoice-row"><span>نظام الحساب</span><strong>${mode}</strong></div><div class="invoice-row"><span>من</span><strong>${fmtDate(r.startDate)} ${escapeHtml(r.startTime||'')}</strong></div><div class="invoice-row"><span>إلى</span><strong>${fmtDate(r.endDate)} ${escapeHtml(r.endTime||'')}</strong></div><div class="invoice-row"><span>المدة</span><strong>${duration} يوم</strong></div><div class="invoice-row"><span>أيام الأسبوع</span><strong>${escapeHtml(dayList.join('، ')||'غير مسجل')}</strong></div><div class="invoice-row"><span>قاعدة التأجير</span><strong>${escapeHtml(rentalRuleNote)}</strong></div><div class="invoice-row"><span>العامل</span><strong>${escapeHtml(r.issuedByWorker || r.workerName || '-')}</strong></div><div class="invoice-row"><span>الإجمالي قبل الخصم</span><strong>${formatMoney(facts.gross)} ${currency}</strong></div><div class="invoice-row"><span>الخصم</span><strong>${formatMoney(facts.discount)} ${currency}</strong></div><div class="invoice-total"><span>الإجمالي بعد الخصم</span><span>${formatMoney(facts.net)} ${currency}</span></div><div class="invoice-row"><span>المقدم والتسديدات</span><strong>${formatMoney(Number(r.depositAmount)||0)} ${currency}</strong></div><div class="invoice-row"><span>المتبقي</span><strong>${formatMoney(Math.max(0,facts.net-(Number(r.depositAmount)||0)))} ${currency}</strong></div><div style="text-align:center;padding:14px">شكراً لتعاملكم معنا</div>`;
+      backdrop.classList.add('show');
+    }
+    function getActiveManagerInvoice(){return currentRentals.find(x=>String(x.id||x.rentalId||x._id)===String(activeManagerInvoiceId));}
+    async function managerShareInvoice(){const r=getActiveManagerInvoice();if(!r||!managerInvoiceGate(r))return;try{await window.MustajerInvoice.share()}catch(e){showFeedback('pricingFeedbackBox',e.message,false)}}
+    async function managerPrintInvoice(w){const r=getActiveManagerInvoice();if(!r||!managerInvoiceGate(r))return;try{await window.MustajerInvoice.print(w)}catch(e){showFeedback('pricingFeedbackBox',e.message,false)}}
+    window.openManagerInvoice=openManagerInvoice; window.addEquipmentToInventory=addEquipmentToInventory;
+
+    async function loadManagerApprovals(){
+      const shopId=getShopId();
+      try{
+        const data=await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`,{method:'GET'});
+        const maint=data.maintenanceReports||[];
+        const withdrawals=data.withdrawals||[];
+        document.getElementById('managerMaintenanceQueue').innerHTML=maint.length?maint.map(x=>`<div class="card"><b>${escapeHtml(x.itemName)}</b> — كمية ${x.quantity}<p>${escapeHtml(x.reason||'بدون وصف')}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerMaintenanceDecision('${x.id}','approve_replacement')">اعتماد القطعة البديلة</button> <button onclick="managerMaintenanceDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد تقارير صيانة.';
+        document.getElementById('managerWithdrawalsQueue').innerHTML=withdrawals.length?withdrawals.map(x=>`<div class="card"><b>${Number(x.amount).toLocaleString('en-US')} ${x.currency}</b><p>${escapeHtml(x.reason)} — المستلم: ${escapeHtml(x.recipient)} — العامل: ${escapeHtml(x.workerName)}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerWithdrawalDecision('${x.id}','approve')">اعتماد</button> <button onclick="managerWithdrawalDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد سحبيات.';
+      }catch(e){document.getElementById('managerMaintenanceQueue').textContent=e.message;}
+    }
+    async function managerMaintenanceDecision(id,decision){try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/maintenance/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await syncFromServer();await loadManagerApprovals();}catch(e){alert(e.message);}}
+    async function managerWithdrawalDecision(id,decision){try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/withdrawals/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await loadManagerApprovals();}catch(e){alert(e.message);}}
+    document.getElementById('managerMenuApprovals').addEventListener('click',async()=>{document.getElementById('managerMenuDrawer').classList.remove('open');document.getElementById('managerMenuBackdrop').classList.remove('open');document.getElementById('managerApprovalsModal').style.display='block';await loadManagerApprovals();});
+    document.getElementById('closeManagerApprovals').addEventListener('click',()=>document.getElementById('managerApprovalsModal').style.display='none');
+    window.managerMaintenanceDecision=managerMaintenanceDecision;window.managerWithdrawalDecision=managerWithdrawalDecision;
+
+    async function syncFromServer(fromLock = false) {
+      const shopId = getShopId();
+      if (!shopId) {
+        showLockScreen('يرجى إدخال معرّف المحل (shopId) لبدء المزامنة مع السيرفر.');
+        return;
+      }
+
+      try {
+        const data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET' });
+        hideLockScreen(data.subscription ? data.subscription.remainingDays : 0);
+
+        if (data.branding) {
+          currentBranding = {
+            shopName: data.branding.shopName || '',
+            shopPhone: data.branding.shopPhone || '',
+            shopAddr: data.branding.shopAddr || '',
+            logoBase64: data.branding.logoBase64 || ''
+          };
+          document.getElementById('mgrShopNameInput').value = currentBranding.shopName;
+          document.getElementById('mgrShopPhoneInput').value = currentBranding.shopPhone;
+          document.getElementById('mgrShopAddrInput').value = currentBranding.shopAddr;
+          renderManagerHeader();
+        }
+
+        if (data.rules && typeof data.rules === 'object') {
+          currentRules = {
+            requireClientName: Boolean(data.rules.requireClientName),
+            allowPriceEdit: data.rules.allowPriceEdit !== false,
+            allowDiscount: data.rules.allowDiscount !== false,
+            allowCloseRental: data.rules.allowCloseRental !== false,
+            allowHalfDay: data.rules.allowHalfDay === true,
+            maxDiscount: Math.max(0, Number(data.rules.maxDiscount) || 0),
+            exchangeRate: Math.max(0, Number(data.rules.exchangeRate || data.rules.sarToYerRate || data.rules.currencyRate) || 0),
+            pinRecoverySalt: String(data.rules.pinRecoverySalt || ''),
+            pinRecoveryHash: String(data.rules.pinRecoveryHash || '')
+          };
+          syncRuleButtonsUI();
+        }
+
+        currentInventory = Array.isArray(data.inventory) ? data.inventory : [];
+        currentRentals = Array.isArray(data.rentals) ? data.rentals : [];
+
+        renderPricingTable();
+        renderReportsAndActivity();
+        if (fromLock) {
+          document.getElementById('lockFeedbackBox').innerHTML = '';
+        }
+      } catch (err) {
+        if (fromLock) {
+          showFeedback('lockFeedbackBox', err.message, false);
+        }
+      }
+    }
+
+    function switchMgrSection(secId, btnEl) {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      const target = document.getElementById(secId);
+      if (target) target.classList.add('active');
+
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      if (btnEl) btnEl.classList.add('active');
+
+      syncFromServer();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      getOrCreateDeviceId();
+      document.getElementById('mgrServerUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      document.getElementById('mgrShopIdInput').value = localStorage.getItem(SHOP_ID_KEY) || '';
+
+      renderManagerHeader();
+      syncRuleButtonsUI();
+      renderPricingTable();
+      renderReportsAndActivity();
+      syncFromServer();
+
+      document.getElementById('shopSettingsForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const srv = document.getElementById('mgrServerUrlInput').value.trim();
+        const sid = document.getElementById('mgrShopIdInput').value.trim();
+        persistConnectionPrefs(srv, sid);
+
+        if (!isSubscriptionValid) {
+          await syncFromServer();
+          if (!isSubscriptionValid) return;
+        }
+
+        const shopName = document.getElementById('mgrShopNameInput').value.trim();
+        const shopPhone = document.getElementById('mgrShopPhoneInput').value.trim();
+        const shopAddr = document.getElementById('mgrShopAddrInput').value.trim();
+
+        try {
+          await shopApiRequest(`/api/shop/${encodeURIComponent(sid)}/settings`, {
+            method: 'PUT',
+            body: JSON.stringify({ branding: { shopName, shopPhone, shopAddr } })
+          });
+          currentBranding = { ...currentBranding, shopName, shopPhone, shopAddr };
+          renderManagerHeader();
+          showFeedback('shopFeedbackBox', 'تم حفظ بيانات المحل في السيرفر وستظهر في الهيدر والفاتورة.');
+        } catch (err) {
+          showFeedback('shopFeedbackBox', err.message, false);
+        }
+      });
+    });
+  </script>
+<script id="mustajer-shared-invoice-engine">
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let currentPng = null;
+  async function makeInvoiceImage(widthMm=80){
+    widthMm=Number(widthMm)===58?58:80;
+    const cssWidth=Math.round(widthMm/25.4*96);
+    const pixelWidth=Math.round(widthMm/25.4*203);
+    const outputScale=cssWidth/620;
+    const area = $('invoicePrintableArea');
+    if(!area) throw new Error('منطقة الفاتورة غير متاحة.');
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    const clone = area.cloneNode(true);
+    clone.querySelectorAll('.invoice-actions').forEach(x=>x.remove());
+    clone.style.cssText='width:500px;max-width:none;background:#fff;color:#111827;border-radius:0;padding:20px;font-family:system-ui,Tahoma,sans-serif;font-variant-numeric:tabular-nums;';
+    const css = `*{box-sizing:border-box} .invoice-header{border-bottom:2px dashed #d1d5db;padding-bottom:12px;margin-bottom:12px;text-align:center}.invoice-header h3{font-size:18px;margin:0 0 4px}.invoice-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #f3f4f6;font-size:14px}.invoice-total{display:flex;justify-content:space-between;padding-top:10px;margin-top:6px;font-weight:700;font-size:16px;border-top:2px solid #111827}`;
+    const wrap=document.createElement('div'); wrap.setAttribute('xmlns','http://www.w3.org/1999/xhtml'); wrap.style.cssText='background:#fff;color:#111827;width:500px;padding:0;margin:0;';
+    const style=document.createElement('style'); style.textContent=css; wrap.appendChild(style); wrap.appendChild(clone);
+    const serialized=new XMLSerializer().serializeToString(wrap);
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="540" height="${Math.max(160,area.scrollHeight+8)}"><foreignObject width="540" height="100%">${serialized}</foreignObject></svg>`;
+    const blob=new Blob([svg],{type:'image/svg+xml;charset=utf-8'}); const url=URL.createObjectURL(blob);
+    try { const img=new Image(); await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('تعذر تحويل الفاتورة إلى صورة على هذا المتصفح.'));img.src=url;}); const canvas=document.createElement('canvas'); canvas.width=1080; canvas.height=Math.ceil(img.height*2); const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height); currentPng=await new Promise(resolve=>canvas.toBlob(resolve,'image/png')); if(!currentPng) throw new Error('تعذر إنشاء صورة الفاتورة.'); return currentPng; } finally { URL.revokeObjectURL(url); }
+  }
+  async function shareInvoice(){ const blob=currentPng||await makeInvoiceImage(80); const file=new File([blob],'mustajer-invoice.png',{type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){ await navigator.share({files:[file],title:'فاتورة مُستأجر'}); return; } const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mustajer-invoice.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500); alert('تم تجهيز صورة الفاتورة. يمكنك إرفاق الصورة من التنزيلات في واتساب أو مشاركتها عبر قائمة النظام.'); }
+  async function printInvoice(width){ const blob=await makeInvoiceImage(width); const url=URL.createObjectURL(blob); const w=window.open('','_blank'); if(!w) throw new Error('اسمح بفتح نافذة الطباعة أولاً.'); w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:${width}mm auto}html,body{margin:0;padding:0;width:${width}mm;background:#fff}img{display:block;width:${width}mm;height:auto}</style></head><body><img src="${url}">
+</body></html>`);w.document.close();w.onload=()=>{w.focus();w.print();}; }
+  window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng};
+})();
+</script>
+
+<script>
+(()=>{const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuSettings').addEventListener('click',()=>{close();document.getElementById('managerSettingsCard')?.scrollIntoView({behavior:'smooth'})});document.getElementById('managerMenuLock').addEventListener('click',()=>{close();if(typeof openLockScreenWithCurrent==='function')openLockScreenWithCurrent();else document.getElementById('lockScreen')?.classList.add('show')});document.getElementById('managerMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_manager_light',document.body.classList.contains('light-mode')?'1':'0')});if(localStorage.getItem('mustajer_manager_light')==='1')document.body.classList.add('light-mode')})();
+</script>
+</body>
+</html>
