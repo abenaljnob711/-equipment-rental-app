@@ -1,0 +1,100 @@
+name: Build Mustajer Android APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build ${{ matrix.label }} APK
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: admin
+            label: Administration
+            artifact: mustajer-admin-debug-apk
+          - variant: manager
+            label: Manager
+            artifact: mustajer-manager-debug-apk
+          - variant: worker
+            label: Worker
+            artifact: mustajer-worker-debug-apk
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Prepare selected root interface and app identity
+        working-directory: mobile
+        env:
+          APP_VARIANT: ${{ matrix.variant }}
+        run: npm run prepare-variant -- "$APP_VARIANT"
+
+      - name: Install Capacitor dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+
+      - name: Install image generation dependency
+        run: python3 -m pip install Pillow
+
+      - name: Generate Android project
+        working-directory: mobile
+        run: npx cap add android
+
+      - name: Generate shared approved Android launcher icons
+        working-directory: mobile
+        run: npm run generate-icons
+
+      - name: Enforce Android 6.0 minimum (API 23)
+        working-directory: mobile
+        shell: bash
+        run: |
+          test -f android/variables.gradle
+          sed -i -E 's/minSdkVersion = [0-9]+/minSdkVersion = 23/' android/variables.gradle
+          grep -q 'minSdkVersion = 23' android/variables.gradle
+
+      - name: Sync selected interface and Capacitor plugins
+        working-directory: mobile
+        run: npx cap sync android
+
+      - name: Assemble debug APK
+        working-directory: mobile/android
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Verify APK output and calculate fingerprint
+        env:
+          VARIANT: ${{ matrix.variant }}
+        run: |
+          APK="mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          echo "Variant: $VARIANT"
+          sha256sum "$APK"
+          stat -c 'APK size: %s bytes' "$APK"
+
+      - name: Upload ${{ matrix.label }} debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
