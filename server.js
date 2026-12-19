@@ -90,8 +90,20 @@ function expiry({planType='months',months=1,days=null}) {
   const d=new Date(); if(days!=null && Number(days)>0) d.setTime(d.getTime()+Number(days)*86400000);
   else d.setMonth(d.getMonth()+Math.max(1,Number(months)||1)); return d.toISOString();
 }
+function readAdminSecret(req) {
+  const encoded=req.headers['x-admin-secret-encoded'];
+  if(typeof encoded==='string' && encoded) {
+    if(!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
+    try {
+      const bytes=Buffer.from(encoded,'base64url');
+      if(bytes.toString('base64url')!==encoded) return null;
+      return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+    } catch (_) { return null; }
+  }
+  return req.headers['x-admin-secret']||req.headers['x-admin-key']||null;
+}
 function requireAdmin(req,res,next) {
-  const key=req.headers['x-admin-secret']||req.headers['x-admin-key'];
+  const key=readAdminSecret(req);
   if(!key||key!==ADMIN_SECRET) return res.status(401).json({ok:false,message:'غير مصرّح لك بالدخول كإدارة رسمية'});
   next();
 }

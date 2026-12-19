@@ -126,6 +126,11 @@
     function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
     function getCleanApiUrl(){ const raw=(apiUrlInput.value||"").trim().replace(/\/+$/,""); if(!raw) throw new Error("يرجى إدخال رابط الاتصال."); return raw; }
     function getAdminSecret(){ const secret=(adminSecretInput.value||"").trim(); if(!secret) throw new Error("يرجى إدخال رمز الإدارة."); return secret; }
+    function encodeAdminSecretHeader(secret){
+      const bytes=new TextEncoder().encode(secret); let binary="";
+      for(let i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+    }
     function saveConfig(){ const apiUrl=getCleanApiUrl(); const secret=getAdminSecret(); localStorage.setItem(STORAGE_KEYS.apiUrl,apiUrl); localStorage.setItem(STORAGE_KEYS.secret,secret); return {apiUrl,secret}; }
     function updatePlanFields(){
       const v = planTypeInput.value;
@@ -163,7 +168,7 @@
         options={...options,body:JSON.stringify(payload)};
       }
       const idem=await mustajerAdminIdempotency(url,options);
-      const headers={"x-admin-secret":secret, ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
+      const headers={"x-admin-secret-encoded":encodeAdminSecretHeader(secret), ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
       let response; try{ response=await fetch(url,{...options,headers}); if(idem.storageKey && response.status<500) clearAdminIdempotency(idem);
         if((cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
       const contentType=response.headers.get("content-type")||""; let data;
