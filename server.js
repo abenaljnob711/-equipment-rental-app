@@ -235,8 +235,24 @@ app.post(['/admin/recovery/issue','/api/admin/recovery/issue'],requireAdmin,asyn
 }));
 
 app.post(['/auth/activate','/api/auth/activate'],asyncRoute(async(req,res)=>{
-  const {code,deviceId}=req.body||{};if(!code||!deviceId)return res.status(400).json({ok:false,message:'كود التحقق ومعرّف الجهاز مطلوبان'});const license=await Store.read(r=>r.findLicenseByCodeHash(sha256(String(code).trim())));if(!license||!license.active)return res.status(403).json({ok:false,message:'كود التحقق غير صحيح أو موقوف'});
-  const result=await idempotent(req,license.shop_id,'activate-device',async repo=>{const l=await repo.getLicense(license.shop_id,license.id),s=shopOut(await repo.getShop(license.shop_id));if(!l||!l.active||!s||!s.active)return{status:403,body:{ok:false,message:'حساب المحل غير نشط'}};if(l.device_id&&l.device_id!==deviceId)return{status:403,body:{ok:false,message:'هذا الكود مرتبط بجهاز آخر ولا يمكن نقله'}};const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});const sub=subscriptionStatus(s);return{status:200,body:{ok:true,activated:true,shopId:s.shopId,shopName:s.shopName,logoData:s.logoData||null,planType:s.planType,expiresAt:s.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};});sendResult(res,result);
+  const code=String(req.body?.code||'').trim(),deviceId=String(req.body?.deviceId||'').trim(),requestedRole=String(req.body?.role||'').trim();
+  if(!code||!deviceId||!['manager','worker'].includes(requestedRole))return res.status(400).json({ok:false,message:'كود التفعيل ومعرّف الجهاز ونوع التطبيق مطلوبة'});
+  const license=await Store.read(r=>r.findLicenseByCodeHash(sha256(code)));
+  if(!license)return res.status(403).json({ok:false,reason:'invalid_code',message:'كود التفعيل غير صحيح'});
+  if(license.role!==requestedRole)return res.status(403).json({ok:false,reason:'role_mismatch',message:requestedRole==='manager'?'هذا الكود مخصص للعامل ولا يصلح لتفعيل تطبيق المدير':'هذا الكود مخصص للمدير ولا يصلح لتفعيل تطبيق العامل'});
+  if(!license.active)return res.status(403).json({ok:false,reason:'license_inactive',message:'كود التفعيل موقوف من الإدارة'});
+  const result=await idempotent(req,license.shop_id,'activate-device',async repo=>{
+    const l=await repo.getLicense(license.shop_id,license.id),s=shopOut(await repo.getShop(license.shop_id));
+    if(!l||!l.active)return{status:403,body:{ok:false,reason:'license_inactive',message:'كود التفعيل موقوف من الإدارة'}};
+    if(l.role!==requestedRole)return{status:403,body:{ok:false,reason:'role_mismatch',message:'نوع كود التفعيل لا يطابق التطبيق'}};
+    if(!s||!s.active)return{status:403,body:{ok:false,reason:'shop_inactive',message:'المحل موقوف من الإدارة'}};
+    const sameRoleDevices=await repo.findLicensesByDeviceRole(deviceId,requestedRole);
+    const otherRoleDevices=await repo.findLicensesByDeviceRole(deviceId,requestedRole==='manager'?'worker':'manager');
+    if([...sameRoleDevices,...otherRoleDevices].some(x=>x.active&&x.device_id===deviceId&&x.shop_id!==s.shopId))return{status:403,body:{ok:false,reason:'device_other_shop',message:'هذا الجهاز مرتبط بمحل آخر. اطلب من الإدارة فك ارتباط الجهاز أولاً'}};
+    if(l.device_id&&l.device_id!==deviceId)return{status:403,body:{ok:false,reason:'device_bound',message:'كود التفعيل مرتبط بجهاز آخر'}};
+    const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});
+    const sub=subscriptionStatus(s);return{status:200,body:{ok:true,activated:true,shopId:s.shopId,shopName:s.shopName,logoData:s.logoData||null,planType:s.planType,expiresAt:s.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};
+  });sendResult(res,result);
 }));
 app.post(['/auth/verify-device','/api/auth/verify-device'],asyncRoute(async(req,res)=>{
   const {deviceId,shopId}=req.body||{};if(!deviceId)return res.status(400).json({ok:false,valid:false,message:'معرف الجهاز مطلوب'});const l=await Store.read(async r=>{const found=shopId?await r.findLicenseByDeviceAndId(deviceId,req.body.licenseId||''):null;return found;});

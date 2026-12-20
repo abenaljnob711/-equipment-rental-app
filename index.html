@@ -636,12 +636,12 @@
           />
         </div>
         <div class="field">
-          <label for="shopIdInput">معرف المحل (shopId)</label>
+          <label for="shopIdInput">كود التفعيل</label>
           <input
             type="text"
             id="shopIdInput"
             class="ltr-input"
-            placeholder="أدخل shopId"
+            placeholder="أدخل كود التفعيل" autocomplete="one-time-code"
           />
         </div>
         <div class="field">
@@ -1105,11 +1105,11 @@
 
     function getConfig() {
       const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
-      const shopId = (shopIdInput.value || "").trim();
+      const shopId = (localStorage.getItem(STORAGE.shopId) || "").trim();
       const deviceId = (deviceIdInput.value || "").trim();
 
       if (!apiUrl) throw new Error("يرجى إدخال رابط السيرفر (API_URL).");
-      if (!shopId) throw new Error("يرجى إدخال معرف المحل (shopId).");
+      if (!shopId) throw new Error("يرجى إدخال كود التفعيل ثم الضغط على جلب البيانات.");
       if (!deviceId) throw new Error("يرجى إدخال معرف الجهاز (deviceId).");
 
       localStorage.setItem(STORAGE.apiUrl, apiUrl);
@@ -1171,7 +1171,7 @@
       if (res.status === 403 || isLockedPayload) {
         const lockMsg =
           (data && typeof data === "object" && (data.message || data.error)) ||
-          "تم قفل الوصول للنظام من السيرفر (HTTP 403).";
+          "رفض السيرفر التفعيل أو الوصول؛ تحقق من كود التفعيل وحالة المحل والجهاز.";
         triggerLockScreen(lockMsg);
         throw new Error(lockMsg);
       }
@@ -1314,7 +1314,7 @@
     // لا نعرض نافذة تسجيل العامل إذا كانت هناك وردية مفتوحة؛ يستمر العامل على نفس الوردية.
 
     async function registerShiftWithServer(shift){
-      const shopId=(shopIdInput.value||"").trim(),deviceId=(deviceIdInput.value||"").trim();
+      const shopId=(localStorage.getItem(STORAGE.shopId)||"").trim(),deviceId=(deviceIdInput.value||"").trim();
       if(!shopId||!deviceId)return false;
       await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/shifts/open`,{method:"POST",body:JSON.stringify({shiftId:shift.shiftId,workerName:shift.workerName,periodKey:shift.periodKey,openingCash:shift.openingCash,openingCurrency:shift.openingCurrency||"YER",openedAt:shift.openedAt})});
       shift.serverRegistered=true;saveShiftToStorage();return true;
@@ -1338,7 +1338,7 @@
       } else {
         state.shift = {
           shiftId: `SHF-${now.getTime().toString(36).toUpperCase()}`,
-          shopId: (shopIdInput.value || "").trim() || null,
+          shopId: (localStorage.getItem(STORAGE.shopId) || "").trim() || null,
           workerName,
           periodCode: win.code,
           periodKey: win.periodKey,
@@ -1352,7 +1352,7 @@
         };
       }
 
-      if((shopIdInput.value||"").trim()){
+      if((localStorage.getItem(STORAGE.shopId)||"").trim()){
         try{await registerShiftWithServer(state.shift);}catch(err){state.shift=null;saveShiftToStorage();showToast(err.message||"تعذر تسجيل الوردية على السيرفر؛ لم يتم فتحها.",true);return;}
       }
       saveShiftToStorage();
@@ -1394,7 +1394,7 @@
       if(!state.shift||state.shift.status!=="open")return;
       const closingCash=Number(document.getElementById("closingCashInput").value);
       if(!Number.isFinite(closingCash)||closingCash<0){showToast("أدخل مبلغ صندوق صحيحاً.",true);return;}
-      try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
+      try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
       state.shift.closingCash=closingCash;
       state.shift.status="closed";
       state.shift.closedAt=new Date().toISOString();
@@ -1666,7 +1666,6 @@
 
       const shopName = branding.shopName ?? branding.name ?? branding.title ?? "المحل";
       const subtitleParts = [
-        `معرف المحل: ${shopIdInput.value.trim() || "-"}`,
         `الجهاز: ${deviceIdInput.value.trim() || "-"}`
       ];
       if (branding.phone) subtitleParts.push(`هاتف: ${branding.phone}`);
@@ -1817,7 +1816,7 @@
       const recoveryCode=prompt("أدخل رمز الاستعادة الخاص بالمدير:");
       if(recoveryCode===null)return;
       try{
-        const verification=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
+        const verification=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
         if(!verification.ok)throw new Error(verification.message||"تعذر التحقق من رمز الاستعادة.");
       }catch(error){document.getElementById("workerPinFeedback").textContent=error.message||"تعذر التحقق من رمز الاستعادة.";return;}
       const newPin=prompt("أدخل رقماً سرياً جديداً للعامل (4 إلى 12 رقماً):");
@@ -2176,15 +2175,28 @@
     document.getElementById("openMaintenanceFromDrawer").addEventListener("click",()=>openWorkerMenuModal("maintenanceModal"));
     document.getElementById("openWithdrawalFromDrawer").addEventListener("click",()=>openWorkerMenuModal("withdrawalModal"));
     document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>document.getElementById(b.dataset.closeModal).classList.remove("show")));
-    document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
-    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
+    document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
+    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
 
     // 3. قراءة Bootstrap: { branding, rules, inventory, rentals }
     async function loadBootstrap() {
       try {
         bootstrapBtn.disabled = true;
         setConnStatus("جاري الجلب...", "neutral");
-        const { shopId, deviceId } = getConfig();
+        const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
+        const activationCode = (shopIdInput.value || "").trim();
+        const deviceId = (deviceIdInput.value || "").trim();
+        if (!apiUrl) throw new Error("يرجى إدخال رابط السيرفر.");
+        if (!deviceId) throw new Error("معرف الجهاز غير متوفر.");
+        if (activationCode) {
+          const activationResponse = await fetch(`${apiUrl}/api/auth/activate`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:activationCode,deviceId,role:"worker"})});
+          const activationData = await activationResponse.json().catch(()=>({}));
+          if (!activationResponse.ok || !activationData.ok) throw new Error(activationData.message || `فشل التفعيل (${activationResponse.status})`);
+          if (activationData.role !== "worker") throw new Error("هذا الكود ليس كود تفعيل العامل.");
+          localStorage.setItem(STORAGE.shopId, activationData.shopId);
+          shopIdInput.value = "";
+        }
+        const { shopId } = getConfig();
 
         const query = `?deviceId=${encodeURIComponent(deviceId)}`;
         const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
@@ -2642,7 +2654,7 @@
 
     (function init() {
       apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
-      shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
+      shopIdInput.value = "";
 
       const savedDev = localStorage.getItem(STORAGE.deviceId);
       if (savedDev) {
@@ -2677,7 +2689,7 @@
       renderInventory();
       renderRentals();
       updateBillingCalculation();
-      if (shopIdInput.value.trim()) loadBootstrap();
+      if ((localStorage.getItem(STORAGE.shopId) || "").trim()) loadBootstrap();
     })();
   </script>
 <script id="mustajer-shared-invoice-engine">

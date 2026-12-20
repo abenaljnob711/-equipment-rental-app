@@ -420,8 +420,8 @@
       </div>
 
       <div class="field">
-        <label for="lockShopIdInput">معرّف المحل (shopId)</label>
-        <input type="text" id="lockShopIdInput" class="num-en" placeholder="مثال: SHOP-HAMAS-01" />
+        <label for="lockShopIdInput">كود التفعيل</label>
+        <input type="text" id="lockShopIdInput" class="num-en" placeholder="أدخل كود التفعيل" autocomplete="one-time-code" />
       </div>
 
       <button type="button" class="btn btn-primary" style="width: 100%;" onclick="recheckSubscriptionFromLock()">
@@ -562,8 +562,7 @@
               <input type="text" id="mgrServerUrlInput" class="num-en" placeholder="http://localhost:3000" required />
             </div>
             <div class="field">
-              <label for="mgrShopIdInput">معرّف المحل (shopId)</label>
-              <input type="text" id="mgrShopIdInput" class="num-en" placeholder="SHOP-XXXX" required />
+              <input type="hidden" id="mgrShopIdInput" />
             </div>
           </div>
 
@@ -680,7 +679,7 @@
 
     function getShopId() {
       const inputEl = document.getElementById('mgrShopIdInput');
-      return ((inputEl && inputEl.value.trim()) || localStorage.getItem(SHOP_ID_KEY) || '').trim();
+      return (localStorage.getItem(SHOP_ID_KEY) || '').trim();
     }
 
     function persistConnectionPrefs(serverUrl, shopId) {
@@ -724,7 +723,7 @@
       if (devEl) devEl.textContent = getOrCreateDeviceId();
       if (reasonEl && reasonText) reasonEl.textContent = reasonText;
       if (srvInput) srvInput.value = getServerUrl();
-      if (shopInput) shopInput.value = getShopId();
+      if (shopInput) shopInput.value = localStorage.getItem('mustajer_manager_activation_code') || ''; 
       if (badge) {
         badge.className = 'sub-badge badge-warn';
         badge.textContent = 'اشتراك متوقف';
@@ -758,16 +757,20 @@
 
     async function recheckSubscriptionFromLock() {
       const srv = (document.getElementById('lockServerUrlInput').value || '').trim().replace(/\/+$/, '');
-      const sid = (document.getElementById('lockShopIdInput').value || '').trim();
-
-      if (!srv || !sid) {
-        return showFeedback('lockFeedbackBox', 'يرجى إدخال رابط السيرفر ومعرّف المحل (shopId).', false);
-      }
-
-      persistConnectionPrefs(srv, sid);
-      document.getElementById('mgrServerUrlInput').value = srv;
-      document.getElementById('mgrShopIdInput').value = sid;
-      await syncFromServer(true);
+      const code = (document.getElementById('lockShopIdInput').value || '').trim();
+      if (!srv || !code) return showFeedback('lockFeedbackBox', 'يرجى إدخال رابط السيرفر وكود التفعيل.', false);
+      try {
+        const response = await fetch(`${srv}/api/auth/activate`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,deviceId:getOrCreateDeviceId(),role:'manager'})});
+        const data = await response.json().catch(()=>({}));
+        if (!response.ok || !data.ok) throw new Error(data.message || `فشل التفعيل (${response.status})`);
+        if (data.role !== 'manager') throw new Error('هذا الكود ليس كود تفعيل المدير.');
+        localStorage.setItem(SHOP_ID_KEY, data.shopId);
+        localStorage.setItem('mustajer_manager_activation_code', code);
+        document.getElementById('mgrServerUrlInput').value = srv;
+        document.getElementById('mgrShopIdInput').value = '';
+        persistConnectionPrefs(srv, data.shopId);
+        await syncFromServer(true);
+      } catch (err) { showFeedback('lockFeedbackBox', err.message || 'تعذر تفعيل المدير.', false); }
     }
 
 
@@ -818,7 +821,7 @@
         throw new Error(data.error || 'الاشتراك متوقف.');
       }
       if (!res.ok || data.ok === false) {
-        throw new Error(data.error || `تعذر الاتصال بالسيرفر (${res.status})`);
+        throw new Error(data.message || data.error || `فشل طلب السيرفر (${res.status})`);
       }
       return data;
     }
@@ -1190,7 +1193,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       getOrCreateDeviceId();
       document.getElementById('mgrServerUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
-      document.getElementById('mgrShopIdInput').value = localStorage.getItem(SHOP_ID_KEY) || '';
+      document.getElementById('mgrShopIdInput').value = ''; 
 
       renderManagerHeader();
       syncRuleButtonsUI();
@@ -1201,7 +1204,7 @@
       document.getElementById('shopSettingsForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const srv = document.getElementById('mgrServerUrlInput').value.trim();
-        const sid = document.getElementById('mgrShopIdInput').value.trim();
+        const sid = getShopId();
         persistConnectionPrefs(srv, sid);
 
         if (!isSubscriptionValid) {
