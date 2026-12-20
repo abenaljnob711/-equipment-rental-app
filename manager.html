@@ -386,6 +386,43 @@
     .app-drawer.open{transform:translateX(0)}.app-drawer button{width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border)}
     .app-drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:10018;display:none}.app-drawer-backdrop.open{display:block}
     body.light-mode{background:#f1f3f5;color:#18202b}body.light-mode .card,body.light-mode .app-drawer,body.light-mode .app-menu-toggle{background:#fff;color:#18202b}body.light-mode input,body.light-mode select{background:#f8fafc;color:#18202b}
+
+/* توحيد المقاسات المضغوطة مع واجهة العامل — دون تغيير ترتيب الأقسام */
+:root { --manager-ui-icon:17px; }
+body { padding-bottom:72px; line-height:1.45; }
+#managerMenuToggle { width:34px; height:34px; font-size:19px; border-radius:9px; }
+#managerHeader { min-height:54px; padding:7px 10px; gap:7px; }
+#managerLogoImg { width:28px; height:28px; border-radius:7px; }
+#managerShopTitle { font-size:.95rem; }
+.sub-badge { font-size:.68rem; padding:3px 7px; }
+.container { margin:9px auto; padding:0 8px; }
+.card { padding:10px; margin-bottom:8px; border-radius:12px; }
+.card-title { font-size:.9rem; margin-bottom:8px; gap:6px; }
+.stats-grid { gap:6px; margin-bottom:8px; }
+.stat-box { padding:8px; border-radius:9px; }
+.stat-label { font-size:.7rem; margin-bottom:2px; }
+.stat-val { font-size:1rem; }
+.grid-2 { gap:7px; }
+.field { gap:3px; margin-bottom:7px; }
+.field label { font-size:.75rem; margin-bottom:2px; }
+input, select, textarea { min-height:34px; padding:6px 8px; border-radius:8px; font-size:.85rem; }
+button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.78rem; }
+.btn-sm { min-height:27px; padding:4px 7px; font-size:.7rem; }
+.toggle-row { gap:8px; padding:8px 9px; margin-bottom:6px; border-radius:9px; }
+.toggle-info-title { font-size:.8rem; }
+.toggle-info-sub { font-size:.68rem; line-height:1.4; }
+.switch-btn { min-width:65px; padding:5px 8px; font-size:.72rem; }
+#managerSettingsCard > .field { margin-top:7px!important; }
+#managerSettingsCard > button.btn { margin-top:5px; }
+#managerPricingContainer, #recentActivityContainer { font-size:.82rem; }
+.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); gap:3px; }
+.nav-btn { min-height:48px; padding:4px 3px; gap:2px; font-size:.68rem; }
+.app-drawer { gap:6px; padding:58px 10px 12px; }
+.app-drawer button { min-height:35px; padding:7px 9px; border-radius:8px; font-size:.8rem; }
+#managerApprovalsModal > div { padding:12px!important; border-radius:12px!important; }
+#managerApprovalsModal button { min-height:30px; padding:5px 8px; }
+@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px; } }
+
 </style>
 </head>
 <body>

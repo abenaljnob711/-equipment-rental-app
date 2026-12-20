@@ -602,7 +602,83 @@
         .legacy-controls{display:none!important}
     @media(max-width:520px){body{padding:9px}.container{gap:10px}.card{padding:12px}.rental-info-tile{padding:10px;gap:8px;min-height:86px}.tile-icon{width:39px;height:39px;flex-basis:39px}.rental-info-tile input,.rental-info-tile select{font-size:.96rem}.date-tile{min-height:112px}.grand-total strong{font-size:1.8rem}.rental-section-title{font-size:1.02rem}}
 
-  </style>
+  
+/* توحيد المقاسات المضغوطة — تسليم تصميم 2026-12-20 */
+:root { --ui-icon-size:17px; }
+.header { position:relative; gap:8px; padding:8px 4px; }
+.header-meta { gap:6px; }
+#connBadge { order:3; margin-inline-start:0; margin-inline-end:auto; }
+#shiftPeriodBadge, #shiftBadge { order:1; }
+.badge { font-size:.72rem; padding:4px 8px; line-height:1.25; }
+#workerMenuToggle { width:34px; height:34px; min-width:34px; font-size:19px; border-radius:9px; }
+.card { padding:11px; border-radius:15px; }
+.card-title { font-size:.94rem; margin-bottom:8px; gap:6px; }
+#newRentalCard { padding:11px; }
+#createRentalForm { gap:8px; }
+.new-rental-heading { margin-bottom:0; }
+.new-rental-heading h2 { font-size:1.2rem; }
+.rental-top-grid { grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr); gap:7px; }
+.rental-meta-grid { gap:7px; }
+.rental-info-tile { min-height:0; padding:7px 9px; gap:7px; border-radius:12px; }
+.rental-info-tile label { font-size:.75rem; margin-bottom:2px; line-height:1.25; }
+.rental-info-tile input, .rental-info-tile select { min-height:29px; padding:1px 0; font-size:.9rem; line-height:1.25; }
+.tile-icon { width:25px; height:25px; flex:0 0 25px; border-radius:8px; font-size:var(--ui-icon-size); border:0; background:transparent; }
+.rental-top-grid .rental-info-tile { min-height:61px; }
+.rental-meta-grid:has(#rentalItemSearch) { grid-template-columns:1fr; }
+.rental-meta-grid:has(#rentalItemSearch) > .rental-info-tile { min-height:0; }
+.rental-meta-grid:has(#rentalItemSearch) > .rental-info-tile:first-child { padding:7px 9px; }
+.rental-meta-grid:has(#rentalItemSearch) > .rental-info-tile:first-child > div { gap:7px!important; }
+.equipment-search { margin-top:2px; }
+.rental-section-title { font-size:.95rem; margin:1px 1px 5px; gap:5px; }
+.date-tile, .date-tile.return { min-height:0; padding:7px 8px; gap:6px; }
+.date-tile .tile-icon { display:none; }
+.date-tile .tile-content { width:100%; }
+.date-tile input { min-height:27px; font-size:.88rem; }
+.date-tile input[type=time] { min-height:24px; font-size:.76rem; }
+.date-tile .weekday { font-size:.7rem; margin-top:1px; }
+.days-summary { display:grid; grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr) minmax(0,.9fr); gap:7px; padding:7px 9px; border-radius:10px; border-right-width:3px; }
+.days-summary > div { min-width:0; }
+.days-summary strong { font-size:1.1rem; }
+.days-summary .form-note { font-size:.68rem; line-height:1.35; }
+.days-summary .field { margin:0!important; gap:2px; }
+.days-summary label { font-size:.68rem; }
+.days-summary select { min-height:27px; padding:2px 5px; font-size:.75rem; }
+#createRentalForm > .field { gap:3px; }
+#createRentalForm > .field input { min-height:34px; padding:6px 9px; }
+.legacy-controls { gap:7px; }
+.price-panel { border-radius:11px; }
+.price-line { min-height:34px; padding:6px 9px; gap:8px; font-size:.82rem; }
+.price-line .price-label { font-size:.78rem; }
+.price-line strong { font-size:.9rem; }
+.rental-meta-grid[style*="margin-top:9px"] { margin-top:6px!important; }
+.rental-meta-grid .field { gap:3px; min-width:0; }
+.rental-meta-grid .field input, .rental-meta-grid .field select { min-height:34px; padding:6px 8px; font-size:.85rem; }
+.segmented { gap:3px; padding:3px; border-radius:10px; }
+.segmented button { min-height:34px; padding:5px 3px; font-size:.78rem; border-radius:7px; }
+.deposit-input { min-height:35px!important; padding:6px 9px!important; font-size:.92rem!important; }
+.grand-total { min-height:43px; padding:5px 10px; border-radius:9px; box-shadow:none; }
+.grand-total > div { font-size:.8rem; line-height:1.25; }
+.grand-total .form-note { font-size:.66rem; }
+.grand-total strong { font-size:1.15rem; line-height:1.1; }
+#createRentalForm > .rental-meta-grid:has([data-shift-private]) { grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; }
+#createRentalForm [data-shift-private] { min-width:0; gap:3px; }
+#createRentalForm [data-shift-private] input { min-height:34px; padding:6px 8px; font-size:.85rem; }
+#cashBoxOtherBtn { min-height:32px; margin-top:3px!important; padding:5px 7px; font-size:.75rem; white-space:nowrap; }
+#createRentalForm > .rental-meta-grid:has(#rentalNotesInput) { grid-template-columns:1fr; }
+#createRentalForm #rentalNotesInput { min-height:35px; padding:6px 9px; }
+.calc-preview { min-height:35px; margin-top:0; padding:6px 9px; border-radius:9px; font-size:.76rem; }
+.primary-confirm { min-height:39px; padding:7px 10px; font-size:.95rem; border-radius:10px; }
+.bottom-rental-nav { gap:2px; padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
+.bottom-rental-nav button { min-height:53px; padding:4px 2px; gap:2px; font-size:clamp(9px,2.35vw,10px); }
+.bottom-rental-nav .nav-symbol { font-size:17px; line-height:1; }
+.bottom-rental-nav small { font-size:.58rem; }
+.worker-drawer button { min-height:43px; padding:7px 9px; gap:8px; font-size:.86rem; }
+.worker-drawer .drawer-icon { width:25px; height:25px; border-radius:7px; font-size:16px; }
+.worker-drawer .drawer-brand { padding:10px 4px 2px; font-size:.72rem; }
+button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { border-radius:8px; }
+@media (max-width:520px) { body { padding:7px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); } .container { gap:8px; } .card { padding:9px; } .rental-top-grid { grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr); } .rental-top-grid .rental-info-tile { padding:6px 7px; min-height:56px; } .rental-info-tile input, .rental-info-tile select { font-size:.84rem; } .date-tile { min-width:0; } .date-tile label { font-size:.7rem; } .days-summary { grid-template-columns:.8fr 1.15fr .9fr; } }
+
+</style>
 </head>
 <body class="home-worker-mode">
   <div class="container">
@@ -689,7 +765,7 @@
           <div class="rental-info-tile"><div class="tile-icon">📞</div><div class="tile-content"><label for="rentalPhoneDisplay">رقم الجوال</label><input id="rentalPhoneDisplay" type="tel" placeholder="7XXXXXXXX" inputmode="numeric"/></div></div>
         </div>
         <div class="rental-meta-grid">
-          <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🚜</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
+          <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🛠️</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
           <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><input id="guaranteeInput" type="text" placeholder="اكتب نوع الضمانة يدوياً"/></div></div>
         </div>
         <div>
@@ -818,7 +894,7 @@
       <span class="nav-symbol">⌂</span><span>الشاشة الرئيسية</span>
     </button>
     <button type="button" data-tab="withCustomer">
-      <span class="nav-symbol">🚜</span><span>المعدات المؤجرة</span><small id="navCountWithCustomer">0</small>
+      <span class="nav-symbol">🛠️</span><span>المعدات المؤجرة</span><small id="navCountWithCustomer">0</small>
     </button>
     <button type="button" data-tab="incomplete">
       <span class="nav-symbol">◷</span><span>الحسابات غير المكتملة</span><small id="navCountIncomplete">0</small>
@@ -835,7 +911,7 @@
     <button type="button" id="workerLocalLockBtn"><span class="drawer-icon">🔒</span><span>قفل الشاشة</span></button>
     <button type="button" id="workerThemeToggle"><span class="drawer-icon">☾</span><span id="workerThemeLabel">تغيير الوضع الداكن</span></button>
     <div class="drawer-spacer"></div>
-    <div class="drawer-brand">🚜<br>نظام تأجير المعدات<br>الإصدار 1.0.0</div>
+    <div class="drawer-brand">🛠️<br>نظام تأجير المعدات<br>الإصدار 1.0.0</div>
   </aside>
   <div id="workerLocalLock" class="worker-local-lock" role="dialog" aria-modal="true" aria-label="الشاشة مقفلة">
     <div class="worker-local-lock-card"><div style="font-size:2.4rem;margin-bottom:10px">🔒</div><h2 style="margin-bottom:10px">الشاشة مقفلة</h2><p style="color:#aab7ca;margin-bottom:18px">أدخل الرقم السري للمتابعة.</p><input id="workerPinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري" style="width:100%;padding:13px;border-radius:10px;margin-bottom:12px"><button type="button" id="workerLocalUnlockBtn" class="btn-primary">فتح القفل</button><button type="button" id="workerPinRecoveryBtn" class="btn-ghost" style="width:100%;margin-top:10px">استعادة الرقم بواسطة المدير</button><p id="workerPinFeedback" style="margin-top:12px;color:#fca5a5"></p></div>
