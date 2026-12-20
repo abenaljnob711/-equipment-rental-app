@@ -61,10 +61,6 @@ jobs:
         working-directory: mobile
         run: npx cap add android
 
-      - name: Generate shared approved Android launcher icons
-        working-directory: mobile
-        run: npm run generate-icons
-
       - name: Enforce Android 6.0 minimum (API 23)
         working-directory: mobile
         shell: bash
@@ -76,6 +72,12 @@ jobs:
       - name: Sync selected interface and Capacitor plugins
         working-directory: mobile
         run: npx cap sync android
+
+      # Generate launcher resources after cap sync so Capacitor cannot replace
+      # the approved icons with its default white launcher placeholders.
+      - name: Generate shared approved Android launcher icons
+        working-directory: mobile
+        run: npm run generate-icons
 
       - name: Assemble debug APK
         working-directory: mobile/android
