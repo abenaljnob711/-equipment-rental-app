@@ -400,7 +400,7 @@
   <div id="managerApprovalsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10030;background:#000b;padding:16px;overflow:auto"><div style="max-width:720px;margin:35px auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>اعتمادات الصيانة والسحبيات</h3><button type="button" id="closeManagerApprovals">إغلاق</button></div><h4>تقارير الخربات والصيانة</h4><div id="managerMaintenanceQueue"></div><h4 style="margin-top:20px">السحبيات</h4><div id="managerWithdrawalsQueue"></div></div></div>
 
   <!-- شاشة قفل الاشتراك الموحد المتصل بالسيرفر -->
-  <div id="sharedLockScreen">
+  <div id="sharedLockScreen" class="active">
     <div class="lock-card">
       <h2 id="lockTitleText" style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
         الاشتراك منتهٍ أو غير مفعل
@@ -420,12 +420,12 @@
       </div>
 
       <div class="field">
-        <label for="lockShopIdInput">كود التفعيل</label>
-        <input type="text" id="lockShopIdInput" class="num-en" placeholder="أدخل كود التفعيل" autocomplete="one-time-code" />
+        <label for="managerActivationCodeInput">كود التفعيل</label>
+        <input type="text" id="managerActivationCodeInput" class="num-en" inputmode="numeric" autocomplete="one-time-code" placeholder="الصق كود التفعيل" />
       </div>
 
       <button type="button" class="btn btn-primary" style="width: 100%;" onclick="recheckSubscriptionFromLock()">
-        حفظ وفحص الاشتراك من السيرفر
+        تفعيل / إعادة التحقق من الاشتراك
       </button>
 
       <div id="lockFeedbackBox" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
@@ -561,7 +561,7 @@
               <label for="mgrServerUrlInput">رابط السيرفر</label>
               <input type="text" id="mgrServerUrlInput" class="num-en" placeholder="http://localhost:3000" required />
             </div>
-            <div class="field">
+            <div class="field" hidden aria-hidden="true">
               <input type="hidden" id="mgrShopIdInput" />
             </div>
           </div>
@@ -679,7 +679,7 @@
 
     function getShopId() {
       const inputEl = document.getElementById('mgrShopIdInput');
-      return (localStorage.getItem(SHOP_ID_KEY) || '').trim();
+      return ((inputEl && inputEl.value.trim()) || localStorage.getItem(SHOP_ID_KEY) || '').trim();
     }
 
     function persistConnectionPrefs(serverUrl, shopId) {
@@ -718,12 +718,10 @@
       const devEl = document.getElementById('lockDeviceIdDisplay');
       const reasonEl = document.getElementById('lockReasonText');
       const srvInput = document.getElementById('lockServerUrlInput');
-      const shopInput = document.getElementById('lockShopIdInput');
 
       if (devEl) devEl.textContent = getOrCreateDeviceId();
       if (reasonEl && reasonText) reasonEl.textContent = reasonText;
       if (srvInput) srvInput.value = getServerUrl();
-      if (shopInput) shopInput.value = localStorage.getItem('mustajer_manager_activation_code') || ''; 
       if (badge) {
         badge.className = 'sub-badge badge-warn';
         badge.textContent = 'اشتراك متوقف';
@@ -757,21 +755,39 @@
 
     async function recheckSubscriptionFromLock() {
       const srv = (document.getElementById('lockServerUrlInput').value || '').trim().replace(/\/+$/, '');
-      const code = (document.getElementById('lockShopIdInput').value || '').trim();
-      if (!srv || !code) return showFeedback('lockFeedbackBox', 'يرجى إدخال رابط السيرفر وكود التفعيل.', false);
+      const code = (document.getElementById('managerActivationCodeInput').value || '').trim();
+      const deviceId = getOrCreateDeviceId();
+      if (!srv) return showFeedback('lockFeedbackBox', 'رابط السيرفر غير محدد.', false);
+      if (!code) return showFeedback('lockFeedbackBox', 'أدخل كود التفعيل الذي استلمته من الإدارة.', false);
       try {
-        const response = await fetch(`${srv}/api/auth/activate`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,deviceId:getOrCreateDeviceId(),role:'manager'})});
-        const data = await response.json().catch(()=>({}));
-        if (!response.ok || !data.ok) throw new Error(data.message || `فشل التفعيل (${response.status})`);
-        if (data.role !== 'manager') throw new Error('هذا الكود ليس كود تفعيل المدير.');
-        localStorage.setItem(SHOP_ID_KEY, data.shopId);
-        localStorage.setItem('mustajer_manager_activation_code', code);
-        document.getElementById('mgrServerUrlInput').value = srv;
-        document.getElementById('mgrShopIdInput').value = '';
+        const res = await fetch(`${srv}/api/auth/activate`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code,deviceId,role:'manager'}) });
+        const data = await res.json().catch(()=>({}));
+        if (!res.ok || data.ok !== true || data.role !== 'manager') throw new Error(data.message || 'فشل تفعيل المدير.');
         persistConnectionPrefs(srv, data.shopId);
+        document.getElementById('mgrServerUrlInput').value = srv;
+        document.getElementById('mgrShopIdInput').value = data.shopId;
+        localStorage.setItem('mustajer_manager_role','manager');
+        document.getElementById('managerActivationCodeInput').value = '';
+        if (data.subscription && data.subscription.active === false) throw new Error(data.subscription.expired ? 'انتهى اشتراك المحل.' : 'اشتراك المحل غير نشط.');
         await syncFromServer(true);
       } catch (err) { showFeedback('lockFeedbackBox', err.message || 'تعذر تفعيل المدير.', false); }
     }
+
+    async function verifyManagerActivation() {
+      showLockScreen('جاري التحقق من تفعيل تطبيق المدير...');
+      const srv=getServerUrl(), deviceId=getOrCreateDeviceId(), savedShop=getShopId();
+      if(!savedShop){showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
+      try {
+        const res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok||data.ok!==true||data.role!=='manager')throw new Error(data.message||'الجهاز غير مفعّل. أدخل كود التفعيل.');
+        document.getElementById('mgrShopIdInput').value=data.shopId;
+        persistConnectionPrefs(srv,data.shopId);
+        hideLockScreen(data.subscription?.remainingDays||0);
+        await syncFromServer();
+      } catch(err){showLockScreen(err.message||'تعذر التحقق من تفعيل المدير.');}
+    }
+
 
 
     async function mustajerIdempotencyHeaders(url, options={}) {
@@ -816,13 +832,8 @@
       if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
 
       const data = await res.json().catch(() => ({}));
-      if (res.status === 403 && data.locked) {
-        showLockScreen(data.error || 'الاشتراك منتهٍ أو غير مفعل.');
-        throw new Error(data.error || 'الاشتراك متوقف.');
-      }
-      if (!res.ok || data.ok === false) {
-        throw new Error(data.message || data.error || `فشل طلب السيرفر (${res.status})`);
-      }
+      if (res.status === 403) { const reason=data.message||data.error||'رفض السيرفر الطلب.'; showLockScreen(reason); throw new Error(reason); }
+      if (!res.ok || data.ok === false) throw new Error(data.message || data.error || `فشل الطلب (${res.status})`);
       return data;
     }
 
@@ -1178,8 +1189,12 @@
       }
     }
 
+    const managerSectionHistory=[];
+    let managerBackNavigation=false;
     function switchMgrSection(secId, btnEl) {
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      const current=document.querySelector('.section.active')?.id;
+      if(current&&current!==secId&&!managerBackNavigation)managerSectionHistory.push(current);
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       const target = document.getElementById(secId);
       if (target) target.classList.add('active');
@@ -1190,21 +1205,33 @@
       syncFromServer();
     }
 
+
+    window.__mustajerBackHandler=function(){
+      const drawer=document.getElementById('managerMenuDrawer'),backdrop=document.getElementById('managerMenuBackdrop');
+      if(drawer?.classList.contains('open')){drawer.classList.remove('open');backdrop?.classList.remove('open');return true;}
+      const approvals=document.getElementById('managerApprovalsModal');if(approvals&&approvals.style.display!=='none'){approvals.style.display='none';return true;}
+      const lock=document.getElementById('sharedLockScreen');if(lock?.classList.contains('active'))return true;
+      const previous=managerSectionHistory.pop();
+      if(previous){const btn=[...document.querySelectorAll('.nav-btn')].find(x=>(x.getAttribute('onclick')||'').includes(`'${previous}'`));managerBackNavigation=true;switchMgrSection(previous,btn||null);managerBackNavigation=false;return true;}
+      return false;
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
       getOrCreateDeviceId();
       document.getElementById('mgrServerUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
-      document.getElementById('mgrShopIdInput').value = ''; 
+      document.getElementById('mgrShopIdInput').value = localStorage.getItem(SHOP_ID_KEY) || '';
+      document.getElementById('lockServerUrlInput').value = getServerUrl();
 
       renderManagerHeader();
       syncRuleButtonsUI();
       renderPricingTable();
       renderReportsAndActivity();
-      syncFromServer();
+      verifyManagerActivation();
 
       document.getElementById('shopSettingsForm').addEventListener('submit', async (e) => {
         e.preventDefault();
         const srv = document.getElementById('mgrServerUrlInput').value.trim();
-        const sid = getShopId();
+        const sid = document.getElementById('mgrShopIdInput').value.trim();
         persistConnectionPrefs(srv, sid);
 
         if (!isSubscriptionValid) {
@@ -1263,5 +1290,5 @@
 <script>
 (()=>{const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuSettings').addEventListener('click',()=>{close();document.getElementById('managerSettingsCard')?.scrollIntoView({behavior:'smooth'})});document.getElementById('managerMenuLock').addEventListener('click',()=>{close();if(typeof openLockScreenWithCurrent==='function')openLockScreenWithCurrent();else document.getElementById('lockScreen')?.classList.add('show')});document.getElementById('managerMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_manager_light',document.body.classList.contains('light-mode')?'1':'0')});if(localStorage.getItem('mustajer_manager_light')==='1')document.body.classList.add('light-mode')})();
 </script>
-</body>
+<script src="capacitor-app-bridge.js"></script></body>
 </html>

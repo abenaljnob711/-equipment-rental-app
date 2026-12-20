@@ -90,20 +90,8 @@ function expiry({planType='months',months=1,days=null}) {
   const d=new Date(); if(days!=null && Number(days)>0) d.setTime(d.getTime()+Number(days)*86400000);
   else d.setMonth(d.getMonth()+Math.max(1,Number(months)||1)); return d.toISOString();
 }
-function readAdminSecret(req) {
-  const encoded=req.headers['x-admin-secret-encoded'];
-  if(typeof encoded==='string' && encoded) {
-    if(!/^[A-Za-z0-9_-]+$/.test(encoded)) return null;
-    try {
-      const bytes=Buffer.from(encoded,'base64url');
-      if(bytes.toString('base64url')!==encoded) return null;
-      return new TextDecoder('utf-8',{fatal:true}).decode(bytes);
-    } catch (_) { return null; }
-  }
-  return req.headers['x-admin-secret']||req.headers['x-admin-key']||null;
-}
 function requireAdmin(req,res,next) {
-  const key=readAdminSecret(req);
+  const key=req.headers['x-admin-secret']||req.headers['x-admin-key'];
   if(!key||key!==ADMIN_SECRET) return res.status(401).json({ok:false,message:'غير مصرّح لك بالدخول كإدارة رسمية'});
   next();
 }
@@ -235,29 +223,42 @@ app.post(['/admin/recovery/issue','/api/admin/recovery/issue'],requireAdmin,asyn
 }));
 
 app.post(['/auth/activate','/api/auth/activate'],asyncRoute(async(req,res)=>{
-  const code=String(req.body?.code||'').trim(),deviceId=String(req.body?.deviceId||'').trim(),requestedRole=String(req.body?.role||'').trim();
-  if(!code||!deviceId||!['manager','worker'].includes(requestedRole))return res.status(400).json({ok:false,message:'كود التفعيل ومعرّف الجهاز ونوع التطبيق مطلوبة'});
+  const code=String(req.body?.code||'').trim(),deviceId=String(req.body?.deviceId||'').trim(),role=String(req.body?.role||'').trim();
+  if(!code||!deviceId||!['manager','worker'].includes(role))return res.status(400).json({ok:false,message:'كود التفعيل ومعرّف الجهاز ونوع التطبيق مطلوبة'});
   const license=await Store.read(r=>r.findLicenseByCodeHash(sha256(code)));
-  if(!license)return res.status(403).json({ok:false,reason:'invalid_code',message:'كود التفعيل غير صحيح'});
-  if(license.role!==requestedRole)return res.status(403).json({ok:false,reason:'role_mismatch',message:requestedRole==='manager'?'هذا الكود مخصص للعامل ولا يصلح لتفعيل تطبيق المدير':'هذا الكود مخصص للمدير ولا يصلح لتفعيل تطبيق العامل'});
-  if(!license.active)return res.status(403).json({ok:false,reason:'license_inactive',message:'كود التفعيل موقوف من الإدارة'});
+  if(!license)return res.status(403).json({ok:false,message:'كود التفعيل غير صحيح'});
+  if(license.role!==role)return res.status(403).json({ok:false,message:role==='manager'?'هذا كود العامل ولا يصلح لتطبيق المدير':'هذا كود المدير ولا يصلح لتطبيق العامل'});
+  if(!license.active)return res.status(403).json({ok:false,message:'كود التفعيل موقوف من الإدارة'});
   const result=await idempotent(req,license.shop_id,'activate-device',async repo=>{
-    const l=await repo.getLicense(license.shop_id,license.id),s=shopOut(await repo.getShop(license.shop_id));
-    if(!l||!l.active)return{status:403,body:{ok:false,reason:'license_inactive',message:'كود التفعيل موقوف من الإدارة'}};
-    if(l.role!==requestedRole)return{status:403,body:{ok:false,reason:'role_mismatch',message:'نوع كود التفعيل لا يطابق التطبيق'}};
-    if(!s||!s.active)return{status:403,body:{ok:false,reason:'shop_inactive',message:'المحل موقوف من الإدارة'}};
-    const sameRoleDevices=await repo.findLicensesByDeviceRole(deviceId,requestedRole);
-    const otherRoleDevices=await repo.findLicensesByDeviceRole(deviceId,requestedRole==='manager'?'worker':'manager');
-    if([...sameRoleDevices,...otherRoleDevices].some(x=>x.active&&x.device_id===deviceId&&x.shop_id!==s.shopId))return{status:403,body:{ok:false,reason:'device_other_shop',message:'هذا الجهاز مرتبط بمحل آخر. اطلب من الإدارة فك ارتباط الجهاز أولاً'}};
-    if(l.device_id&&l.device_id!==deviceId)return{status:403,body:{ok:false,reason:'device_bound',message:'كود التفعيل مرتبط بجهاز آخر'}};
-    const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});
-    const sub=subscriptionStatus(s);return{status:200,body:{ok:true,activated:true,shopId:s.shopId,shopName:s.shopName,logoData:s.logoData||null,planType:s.planType,expiresAt:s.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};
+    const l=await repo.getLicense(license.shop_id,license.id),rawShop=await repo.getShop(license.shop_id),shop=shopOut(rawShop);
+    if(!l||!l.active)return{status:403,body:{ok:false,message:'كود التفعيل موقوف من الإدارة'}};
+    if(!shop)return{status:403,body:{ok:false,message:'المحل غير موجود أو تم حذفه'}};
+    if(!shop.active)return{status:403,body:{ok:false,message:'المحل موقوف من الإدارة'}};
+    if(l.role!==role)return{status:403,body:{ok:false,message:'نوع كود التفعيل لا يطابق التطبيق'}};
+    // Reinstallation recovery: the same role-specific code may move to the new device.
+    const previousDeviceId=l.device_id||null;
+    const updated=await repo.updateLicense(shop.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});
+    // Preserve this worker license's open shift across reinstall by reassigning its old device owner.
+    if(role==='worker'&&previousDeviceId&&previousDeviceId!==deviceId){
+      const shifts=await repo.listShifts(shop.shopId);
+      for(const sh of shifts.filter(x=>x.status==='open'&&x.device_id===previousDeviceId))await repo.upsertShift(shop.shopId,{id:sh.id,deviceId,workerName:sh.worker_name,periodKey:sh.period_key,openingCash:Number(sh.opening_cash)||0,openingCurrency:sh.opening_currency,status:sh.status,openedAt:sh.opened_at,closedAt:sh.closed_at,closingCash:sh.closing_cash,expiredAt:sh.expired_at});
+    }
+    const sub=subscriptionStatus(shop);
+    return{status:200,body:{ok:true,activated:true,shopId:shop.shopId,shopName:shop.shopName,logoData:shop.logoData||null,planType:shop.planType,expiresAt:shop.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};
   });sendResult(res,result);
 }));
 app.post(['/auth/verify-device','/api/auth/verify-device'],asyncRoute(async(req,res)=>{
-  const {deviceId,shopId}=req.body||{};if(!deviceId)return res.status(400).json({ok:false,valid:false,message:'معرف الجهاز مطلوب'});const l=await Store.read(async r=>{const found=shopId?await r.findLicenseByDeviceAndId(deviceId,req.body.licenseId||''):null;return found;});
-  let license=l;if(!license){const matches=await Store.read(r=>r.findLicensesByDeviceRole(deviceId,'manager'));const workers=await Store.read(r=>r.findLicensesByDeviceRole(deviceId,'worker'));license=[...matches,...workers].find(x=>!shopId||x.shop_id===shopId)||null;}
-  const shop=license?shopOut(await Store.read(r=>r.getShop(license.shop_id))):null;if(!license||!license.active||!shop||!shop.active)return res.status(403).json({ok:false,valid:false,message:'الجهاز غير مفعّل أو تم إيقاف الترخيص'});const sub=subscriptionStatus(shop);res.json({ok:true,valid:true,shopId:shop.shopId,shopName:shop.shopName,logoData:shop.logoData||null,planType:shop.planType,expiresAt:shop.expiresAt,subscription:sub,settlementOnly:!sub.active,role:license.role});
+  const deviceId=String(req.body?.deviceId||'').trim(),role=String(req.body?.role||'').trim(),requestedShopId=String(req.body?.shopId||'').trim();
+  if(!deviceId||!['manager','worker'].includes(role))return res.status(400).json({ok:false,valid:false,message:'معرّف الجهاز ونوع التطبيق مطلوبان'});
+  const licenses=await Store.read(r=>r.findLicensesByDeviceRole(deviceId,role));
+  const license=licenses.find(x=>x.active&&(!requestedShopId||x.shop_id===requestedShopId))||null;
+  const shop=license?shopOut(await Store.read(r=>r.getShop(license.shop_id))):null;
+  if(!license)return res.status(403).json({ok:false,valid:false,message:'هذا الجهاز غير مفعّل لهذا الدور؛ أدخل كود التفعيل'});
+  if(!shop)return res.status(403).json({ok:false,valid:false,message:'المحل غير موجود أو تم حذفه'});
+  if(!shop.active)return res.status(403).json({ok:false,valid:false,message:'المحل موقوف من الإدارة'});
+  const sub=subscriptionStatus(shop);
+  if(!sub.active)return res.status(403).json({ok:false,valid:false,message:sub.expired?'انتهى اشتراك المحل':'اشتراك المحل غير نشط',subscription:sub});
+  res.json({ok:true,valid:true,shopId:shop.shopId,shopName:shop.shopName,logoData:shop.logoData||null,planType:shop.planType,expiresAt:shop.expiresAt,subscription:sub,settlementOnly:false,role:license.role});
 }));
 
 app.post(['/auth/forgot-password/request','/api/auth/forgot-password/request'],asyncRoute(async(req,res)=>{

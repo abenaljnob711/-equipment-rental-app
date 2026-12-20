@@ -636,13 +636,7 @@
           />
         </div>
         <div class="field">
-          <label for="shopIdInput">كود التفعيل</label>
-          <input
-            type="text"
-            id="shopIdInput"
-            class="ltr-input"
-            placeholder="أدخل كود التفعيل" autocomplete="one-time-code"
-          />
+          <input type="hidden" id="shopIdInput" />
         </div>
         <div class="field">
           <label for="deviceIdInput">معرف الجهاز (deviceId)</label>
@@ -891,16 +885,16 @@
   </div>
 
   <!-- شاشة القفل عند HTTP 403 أو locked: true -->
-  <div id="lockScreen" class="lock-screen">
+  <div id="lockScreen" class="lock-screen active">
     <div class="lock-card">
       <h2>تم إيقاف أو قفل الوصول للنظام</h2>
       <p id="lockReasonText" style="font-size: 0.92rem; color: var(--muted); margin-bottom: 16px;">
         الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).
       </p>
+      <div class="field"><label for="workerActivationCodeInput">كود التفعيل</label><input type="text" id="workerActivationCodeInput" class="ltr-input" inputmode="numeric" autocomplete="one-time-code" placeholder="الصق كود التفعيل" /></div>
       <div class="actions" style="justify-content: center;">
-        <button type="button" id="retryBootstrapFromLockBtn" class="btn-primary">
-          إعادة التحقق من السيرفر
-        </button>
+        <button type="button" id="activateWorkerBtn" class="btn-primary">تفعيل تطبيق العامل</button>
+        <button type="button" id="retryBootstrapFromLockBtn" class="btn-ghost">إعادة التحقق</button>
       </div>
     </div>
   </div>
@@ -1005,7 +999,7 @@
     const toastEl = document.getElementById("toast");
 
     let toastTimer = null;
-    let isLocked = false;
+    let isLocked = true;
     let activeInvoiceRentalId = null;
     let amountManuallyEdited = false;
 
@@ -1099,18 +1093,55 @@
       lockScreen.classList.remove("active");
     }
 
-    retryBootstrapFromLockBtn.addEventListener("click", () => {
-      loadBootstrap();
-    });
+    retryBootstrapFromLockBtn.addEventListener("click", () => verifyWorkerActivation());
+    document.getElementById("activateWorkerBtn").addEventListener("click", activateWorker);
+    document.getElementById("workerActivationCodeInput").addEventListener("change",e=>{e.target.value=e.target.value.trim();});
+
+    async function activateWorker(){
+      const code=document.getElementById("workerActivationCodeInput").value.trim();
+      const apiUrl=(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,"");
+      const deviceId=(deviceIdInput.value||"").trim();
+      if(!code){triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة.");return;}
+      try{
+        const res=await fetch(`${apiUrl}/api/auth/activate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,deviceId,role:"worker"})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok||data.ok!==true||data.role!=="worker")throw new Error(data.message||"فشل تفعيل العامل.");
+        localStorage.setItem(STORAGE.apiUrl,apiUrl);localStorage.setItem(STORAGE.shopId,data.shopId);localStorage.setItem(STORAGE.deviceId,deviceId);
+        shopIdInput.value=data.shopId;apiUrlInput.value=apiUrl;document.getElementById("workerActivationCodeInput").value="";
+        if(data.subscription?.active===false)throw new Error(data.subscription.expired?"انتهى اشتراك المحل.":"اشتراك المحل غير نشط.");
+        clearLockScreen();await startAuthorizedWorker();
+      }catch(err){triggerLockScreen(err.message||"تعذر تفعيل العامل.");showToast(err.message||"تعذر التفعيل",true);}
+    }
+
+    async function verifyWorkerActivation(){
+      triggerLockScreen("جاري التحقق من تفعيل تطبيق العامل...");
+      const apiUrl=(apiUrlInput.value||localStorage.getItem(STORAGE.apiUrl)||DEFAULT_API_URL).trim().replace(/\/+$/,"");
+      const deviceId=(deviceIdInput.value||localStorage.getItem(STORAGE.deviceId)||"").trim();
+      const shopId=localStorage.getItem(STORAGE.shopId)||"";
+      apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
+      if(!shopId){triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
+      try{
+        const res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});
+        const data=await res.json().catch(()=>({}));
+        if(!res.ok||data.ok!==true||data.role!=="worker")throw new Error(data.message||"الجهاز غير مفعّل؛ أدخل كود العامل.");
+        shopIdInput.value=data.shopId;localStorage.setItem(STORAGE.shopId,data.shopId);clearLockScreen();await startAuthorizedWorker();
+      }catch(err){triggerLockScreen(err.message||"تعذر التحقق من التفعيل.");}
+    }
+
+    async function startAuthorizedWorker(){
+      loadShiftFromStorage();
+      await loadBootstrap();
+    }
 
     function getConfig() {
       const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
-      const shopId = (localStorage.getItem(STORAGE.shopId) || "").trim();
+      const shopId = (shopIdInput.value || "").trim();
       const deviceId = (deviceIdInput.value || "").trim();
 
       if (!apiUrl) throw new Error("يرجى إدخال رابط السيرفر (API_URL).");
-      if (!shopId) throw new Error("يرجى إدخال كود التفعيل ثم الضغط على جلب البيانات.");
+      if (!shopId) throw new Error("يلزم إكمال تفعيل المحل أولاً.");
       if (!deviceId) throw new Error("يرجى إدخال معرف الجهاز (deviceId).");
+      if (isLocked) throw new Error("يجب تفعيل تطبيق العامل قبل تنفيذ أي عملية.");
 
       localStorage.setItem(STORAGE.apiUrl, apiUrl);
       localStorage.setItem(STORAGE.shopId, shopId);
@@ -1171,7 +1202,7 @@
       if (res.status === 403 || isLockedPayload) {
         const lockMsg =
           (data && typeof data === "object" && (data.message || data.error)) ||
-          "رفض السيرفر التفعيل أو الوصول؛ تحقق من كود التفعيل وحالة المحل والجهاز.";
+          "رفض السيرفر الطلب (HTTP 403).";
         triggerLockScreen(lockMsg);
         throw new Error(lockMsg);
       }
@@ -1314,7 +1345,7 @@
     // لا نعرض نافذة تسجيل العامل إذا كانت هناك وردية مفتوحة؛ يستمر العامل على نفس الوردية.
 
     async function registerShiftWithServer(shift){
-      const shopId=(localStorage.getItem(STORAGE.shopId)||"").trim(),deviceId=(deviceIdInput.value||"").trim();
+      const shopId=(shopIdInput.value||"").trim(),deviceId=(deviceIdInput.value||"").trim();
       if(!shopId||!deviceId)return false;
       await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/shifts/open`,{method:"POST",body:JSON.stringify({shiftId:shift.shiftId,workerName:shift.workerName,periodKey:shift.periodKey,openingCash:shift.openingCash,openingCurrency:shift.openingCurrency||"YER",openedAt:shift.openedAt})});
       shift.serverRegistered=true;saveShiftToStorage();return true;
@@ -1323,6 +1354,7 @@
     shiftModalForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const workerName = modalWorkerNameInput.value.trim();
+      if (isLocked || !(localStorage.getItem(STORAGE.shopId)||"").trim()) { triggerLockScreen("يجب تفعيل تطبيق العامل بكود صحيح قبل فتح الوردية."); return; }
       if (!workerName) {
         showToast("يرجى إدخال اسم العامل لفتح الوردية.", true);
         return;
@@ -1338,7 +1370,7 @@
       } else {
         state.shift = {
           shiftId: `SHF-${now.getTime().toString(36).toUpperCase()}`,
-          shopId: (localStorage.getItem(STORAGE.shopId) || "").trim() || null,
+          shopId: (shopIdInput.value || "").trim() || null,
           workerName,
           periodCode: win.code,
           periodKey: win.periodKey,
@@ -1352,9 +1384,7 @@
         };
       }
 
-      if((localStorage.getItem(STORAGE.shopId)||"").trim()){
-        try{await registerShiftWithServer(state.shift);}catch(err){state.shift=null;saveShiftToStorage();showToast(err.message||"تعذر تسجيل الوردية على السيرفر؛ لم يتم فتحها.",true);return;}
-      }
+      try{const registered=await registerShiftWithServer(state.shift);if(!registered)throw new Error("يلزم تفعيل المحل على السيرفر قبل فتح الوردية.");}catch(err){state.shift=null;saveShiftToStorage();showToast(err.message||"تعذر تسجيل الوردية على السيرفر؛ لم يتم فتحها.",true);return;}
       saveShiftToStorage();
       const workerField = document.getElementById("rentalWorkerNameInput");
       if (workerField) workerField.value = workerName;
@@ -1394,7 +1424,7 @@
       if(!state.shift||state.shift.status!=="open")return;
       const closingCash=Number(document.getElementById("closingCashInput").value);
       if(!Number.isFinite(closingCash)||closingCash<0){showToast("أدخل مبلغ صندوق صحيحاً.",true);return;}
-      try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
+      try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
       state.shift.closingCash=closingCash;
       state.shift.status="closed";
       state.shift.closedAt=new Date().toISOString();
@@ -1751,6 +1781,8 @@
     });
 
     let currentRentalTab = "home";
+    const workerTabHistory=[];
+    let workerBackNavigation=false;
     function closeWorkerDrawer(){
       document.getElementById("workerDrawer").classList.remove("open");
       document.getElementById("workerDrawerBackdrop").classList.remove("open");
@@ -1766,7 +1798,7 @@
     document.getElementById("workerMenuToggle").addEventListener("click",openWorkerDrawer);
     document.getElementById("workerDrawerBackdrop").addEventListener("click",closeWorkerDrawer);
     document.getElementById("openWalletFromDrawer").addEventListener("click",()=>{
-      closeWorkerDrawer(); currentRentalTab="wallet";
+      closeWorkerDrawer(); if(currentRentalTab!=="wallet")workerTabHistory.push(currentRentalTab); currentRentalTab="wallet";
       document.body.classList.remove("home-worker-mode");
       document.body.classList.add("rental-workspace-mode");
       document.getElementById("rentalSearchInput").value=""; renderRentals();
@@ -1816,7 +1848,7 @@
       const recoveryCode=prompt("أدخل رمز الاستعادة الخاص بالمدير:");
       if(recoveryCode===null)return;
       try{
-        const verification=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
+        const verification=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
         if(!verification.ok)throw new Error(verification.message||"تعذر التحقق من رمز الاستعادة.");
       }catch(error){document.getElementById("workerPinFeedback").textContent=error.message||"تعذر التحقق من رمز الاستعادة.";return;}
       const newPin=prompt("أدخل رقماً سرياً جديداً للعامل (4 إلى 12 رقماً):");
@@ -2175,28 +2207,15 @@
     document.getElementById("openMaintenanceFromDrawer").addEventListener("click",()=>openWorkerMenuModal("maintenanceModal"));
     document.getElementById("openWithdrawalFromDrawer").addEventListener("click",()=>openWorkerMenuModal("withdrawalModal"));
     document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>document.getElementById(b.dataset.closeModal).classList.remove("show")));
-    document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
-    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent((localStorage.getItem(STORAGE.shopId) || "").trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
+    document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
+    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
 
     // 3. قراءة Bootstrap: { branding, rules, inventory, rentals }
     async function loadBootstrap() {
       try {
         bootstrapBtn.disabled = true;
         setConnStatus("جاري الجلب...", "neutral");
-        const apiUrl = (apiUrlInput.value || "").trim().replace(/\/+$/, "");
-        const activationCode = (shopIdInput.value || "").trim();
-        const deviceId = (deviceIdInput.value || "").trim();
-        if (!apiUrl) throw new Error("يرجى إدخال رابط السيرفر.");
-        if (!deviceId) throw new Error("معرف الجهاز غير متوفر.");
-        if (activationCode) {
-          const activationResponse = await fetch(`${apiUrl}/api/auth/activate`, {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:activationCode,deviceId,role:"worker"})});
-          const activationData = await activationResponse.json().catch(()=>({}));
-          if (!activationResponse.ok || !activationData.ok) throw new Error(activationData.message || `فشل التفعيل (${activationResponse.status})`);
-          if (activationData.role !== "worker") throw new Error("هذا الكود ليس كود تفعيل العامل.");
-          localStorage.setItem(STORAGE.shopId, activationData.shopId);
-          shopIdInput.value = "";
-        }
-        const { shopId } = getConfig();
+        const { shopId, deviceId } = getConfig();
 
         const query = `?deviceId=${encodeURIComponent(deviceId)}`;
         const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
@@ -2212,6 +2231,10 @@
 
         state.branding = (data && data.branding) || {};
         state.rules = (data && data.rules) || {};
+        if(!state.shift || state.shift.status!=="open"){
+          const remoteShift=(Array.isArray(data.shifts)?data.shifts:[]).find(x=>x.status==="open"&&x.periodKey===getShiftWindowInfo(new Date()).periodKey);
+          if(remoteShift){state.shift={shiftId:remoteShift.shiftId||remoteShift.id,shopId,workerName:remoteShift.workerName||"",periodKey:remoteShift.periodKey,periodLabel:getShiftWindowInfo(new Date()).label,openingCash:Number(remoteShift.openingCash)||0,openingCurrency:remoteShift.openingCurrency||"YER",serverRegistered:true,status:"open",openedAt:remoteShift.openedAt,closedAt:null};saveShiftToStorage();shiftModal.classList.remove("show");}
+        }
         if(state.shift&&state.shift.status==="open"){
           try{await registerShiftWithServer(state.shift);}catch(shiftErr){state.shift.serverRegistered=false;saveShiftToStorage();showToast("تعذر مزامنة الوردية مع السيرفر: "+shiftErr.message,true);}
         }
@@ -2654,7 +2677,7 @@
 
     (function init() {
       apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
-      shopIdInput.value = "";
+      shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
 
       const savedDev = localStorage.getItem(STORAGE.deviceId);
       if (savedDev) {
@@ -2670,27 +2693,34 @@
       const iso = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
       document.getElementById("rentalStartDate").value=iso(today);
       document.getElementById("rentalEndDate").value=iso(tomorrow);
-      loadShiftFromStorage();
       document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.shift?.status==="open")assertCurrentShift("متابعة العمل");});
       window.addEventListener("focus",()=>{if(state.shift?.status==="open")assertCurrentShift("متابعة العمل");});
       setInterval(()=>{updateShiftPeriodBadge();if(state.shift?.status==="open")assertCurrentShift("متابعة العمل");},30000);
       renderInventorySyncPending();
       modalWorkerNameInput.value = "";
       modalOpeningCashInput.value = "0";
-      if (state.shift && state.shift.status === "open") {
-        shiftModal.classList.remove("show");
-        const workerField = document.getElementById("rentalWorkerNameInput");
-        if (workerField) workerField.value = state.shift.workerName || "";
-        if (cashBoxInput) { cashBoxInput.value = state.shift.workerName || ""; cashBoxInput.readOnly = true; }
-      } else {
-        shiftModal.classList.add("show");
-      }
       renderBrandingAndRules();
       renderInventory();
       renderRentals();
       updateBillingCalculation();
-      if ((localStorage.getItem(STORAGE.shopId) || "").trim()) loadBootstrap();
+      verifyWorkerActivation();
     })();
+
+    // Android native back: close the topmost UI first, then return through worker tabs.
+    window.__mustajerBackHandler = function(){
+      const lock=document.getElementById("lockScreen");if(lock?.classList.contains("active"))return true;
+      const drawer=document.getElementById("workerDrawer");
+      if(drawer?.classList.contains("open")){closeWorkerDrawer();return true;}
+      const modalIds=["invoiceBackdrop","accountReceiptModal","closeShiftModal","shiftModal","maintenanceModal","withdrawalModal"];
+      for(const id of modalIds){const el=document.getElementById(id);if(el?.classList.contains("show")){el.classList.remove("show");return true;}}
+      const search=document.getElementById("equipmentSearchResults");if(search?.classList.contains("show")){search.classList.remove("show");return true;}
+      const previous=workerTabHistory.pop();
+      if(previous){workerBackNavigation=true;if(previous==="wallet"){currentRentalTab="wallet";renderRentals();}else{document.querySelector(`[data-tab="${previous}"]`)?.click();}workerBackNavigation=false;return true;}
+      if(currentRentalTab&&currentRentalTab!=="home"){document.querySelector('[data-tab="home"]')?.click();return true;}
+      return false;
+    };
+    document.addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab&&currentRentalTab&&tab.dataset.tab!==currentRentalTab&&!workerBackNavigation)workerTabHistory.push(currentRentalTab);},true);
+
   </script>
 <script id="mustajer-shared-invoice-engine">
 (function(){
@@ -2744,5 +2774,5 @@
   window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng,clearImage:()=>{currentPng=null;}};
 })();
 </script>
-</body>
+<script src="capacitor-app-bridge.js"></script></body>
 </html>
