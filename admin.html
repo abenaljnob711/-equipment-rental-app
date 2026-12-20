@@ -56,6 +56,7 @@
     .pill { display:inline-block; padding:3px 9px; border-radius:999px; font-size:.78rem; font-weight:700; } .pill-active { background:rgba(16,185,129,.15); color:#6ee7b7; } .pill-inactive { background:rgba(239,68,68,.15); color:#fca5a5; }
     .row-actions { display:flex; flex-wrap:wrap; gap:6px; }
     .toast { position:fixed; bottom:18px; left:18px; right:18px; max-width:540px; margin:0 auto; padding:12px 16px; border-radius:10px; background:var(--card-2); border:1px solid var(--border); color:var(--text); font-size:.9rem; z-index:999; display:none; box-shadow:0 10px 25px rgba(0,0,0,.45); } .toast.show { display:block; }
+    .generated-code-toast{display:grid;gap:9px}.generated-code-heading{font-weight:600}.generated-code-row{display:flex;align-items:stretch;gap:8px;min-width:0}.generated-code-value{flex:1;min-width:0;padding:10px 11px;border:1px solid var(--border);border-radius:8px;background:var(--card);color:var(--text);font:600 .95rem ui-monospace,monospace;letter-spacing:.03em;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default}.generated-code-copy{flex:0 0 auto;padding:9px 13px;border:1px solid #2563eb;border-radius:8px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer}.generated-code-copy:active{background:#1d4ed8}@media(max-width:420px){.generated-code-row{gap:6px}.generated-code-copy{padding:8px 10px;font-size:.82rem}.generated-code-value{font-size:.86rem}}
     .hint { font-size:.8rem; color:var(--muted); }
   
     .app-menu-toggle{position:fixed;top:14px;left:12px;z-index:10020;width:44px;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:25px;display:grid;place-items:center}
@@ -124,6 +125,23 @@
     function formatPrice(v){ const n = Number(v)||0; if(n===0) return "0"; if(n<=1500) return String(n); return n.toLocaleString("en-US"); }
     let toastTimer = null;
     function showToast(message, isError=false){ toastEl.textContent=message; toastEl.style.borderColor=isError?"rgba(239,68,68,.6)":"rgba(16,185,129,.6)"; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),3800); }
+    function showGeneratedCodeToast(message, code){
+      const wrap=document.createElement("div"); wrap.className="generated-code-toast";
+      const heading=document.createElement("div"); heading.className="generated-code-heading"; heading.textContent=message;
+      const row=document.createElement("div"); row.className="generated-code-row";
+      const field=document.createElement("input"); field.className="generated-code-value"; field.type="text"; field.value=String(code); field.readOnly=true; field.dir="ltr"; field.setAttribute("aria-label","كود التفعيل - اضغط مطولاً لتحديده ونسخه"); field.autocomplete="off"; field.spellcheck=false;
+      const copy=document.createElement("button"); copy.type="button"; copy.className="generated-code-copy"; copy.textContent="نسخ الكود";
+      copy.addEventListener("click",async()=>{
+        let copied=false;
+        try{ if(navigator.clipboard && window.isSecureContext){ await navigator.clipboard.writeText(field.value); copied=true; } }catch(_e){}
+        if(!copied){
+          try{ field.focus(); field.select(); field.setSelectionRange(0,field.value.length); copied=!!document.execCommand("copy"); }catch(_e){}
+        }
+        if(copied){ copy.textContent="تم النسخ"; showToast("تم نسخ الكود."); }
+        else { field.focus(); field.select(); field.setSelectionRange(0,field.value.length); heading.textContent="تعذر النسخ التلقائي؛ اضغط مطولاً على الكود لنسخه."; toastEl.style.borderColor="rgba(239,68,68,.6)"; clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),20000); }
+      });
+      row.append(field,copy); wrap.append(heading,row); toastEl.replaceChildren(wrap); toastEl.style.borderColor="rgba(16,185,129,.6)"; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),12000);
+    }
     function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
     function getCleanApiUrl(){ const raw=(apiUrlInput.value||"").trim().replace(/\/+$/,""); if(!raw) throw new Error("يرجى إدخال رابط الاتصال."); return raw; }
     function getAdminSecret(){ const secret=(adminSecretInput.value||"").trim(); if(!secret) throw new Error("يرجى إدخال رمز الإدارة."); return secret; }
@@ -229,11 +247,11 @@
       if(planType==="months"){ const months=Number.parseInt(monthsRaw,10); if(!Number.isFinite(months)||months<1){ showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).",true); return; } bodyPayload.months=months; bodyPayload.days=null; }
       if(planType==="days"){ const days=Number.parseInt(daysRaw,10); if(!Number.isFinite(days)||days<1){ showToast("يرجى إدخال عدد أيام صحيح (1 فأكثر).",true); return; } bodyPayload.days=days; bodyPayload.months=1; }
       if(planType==="free"){ bodyPayload.months=1; bodyPayload.days=null; }
-      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); const vcode = created && (created.verificationCode || created.code || (created.shop && created.shop.verificationCode) || (created.license && created.license.code)); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(vcode){ showToast("تمت إضافة المحل بنجاح - كود التحقق: " + vcode + " - انسخه واعطه لصاحب المحل"); } else { showToast("تمت إضافة المحل بنجاح"); } await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
+      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); const vcode = created && (created.verificationCode || created.code || (created.shop && created.shop.verificationCode) || (created.license && created.license.code)); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(vcode){ showGeneratedCodeToast("تمت إضافة المحل بنجاح - كود التحقق:",vcode); } else { showToast("تمت إضافة المحل بنجاح"); } await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
     });
     async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`,{method:"PATCH",body:JSON.stringify({active:Boolean(nextActive)})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
     async function handleResetDevice(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } if(!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return; try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`,{method:"PATCH"}); showToast("تم فك ارتباط الجهاز بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر فك ارتباط الجهاز",true); } }
-    async function handleNewCode(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId, role:"manager"})}); const c=res && (res.verificationCode||res.code||""); if(c) showToast("كود جديد: " + c + " - انسخه واعطه لصاحب المحل"); else showToast("تم توليد كود جديد"); await loadShops(); }catch(err){ showToast(err.message||"تعذر توليد كود جديد",true); } }
+    async function handleNewCode(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId, role:"manager"})}); const c=res && (res.verificationCode||res.code||""); if(c) showGeneratedCodeToast("تم توليد كود جديد:",c); else showToast("تم توليد كود جديد"); await loadShops(); }catch(err){ showToast(err.message||"تعذر توليد كود جديد",true); } }
     window.handleNewCode=handleNewCode;
     window.handleStatusChange=handleStatusChange; window.handleResetDevice=handleResetDevice;
     saveAndLoadBtn.addEventListener("click", loadShops);
