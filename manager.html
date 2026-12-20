@@ -420,6 +420,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 .app-drawer { gap:6px; padding:58px 10px 12px; }
 .app-drawer button { min-height:35px; padding:7px 9px; border-radius:8px; font-size:.8rem; }
 #managerApprovalsModal > div { padding:12px!important; border-radius:12px!important; }
+.mustajer-refresh-btn{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:10010;min-height:31px;padding:5px 10px;font-size:.72rem;box-shadow:0 4px 14px #0005;}
 #managerApprovalsModal button { min-height:30px; padding:5px 8px; }
 @media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px; } }
 
@@ -453,7 +454,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 
       <div class="field">
         <label for="lockServerUrlInput">رابط السيرفر</label>
-        <input type="text" id="lockServerUrlInput" class="num-en" placeholder="http://localhost:3000" />
+        <input type="text" id="lockServerUrlInput" class="num-en" placeholder="https://equipment-rental-app-4zpm.onrender.com" />
       </div>
 
       <div class="field">
@@ -475,6 +476,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       <span id="managerShopTitle">مُستأجر - المدير</span>
     </div>
     <span id="managerSubBadge" class="sub-badge badge-warn" onclick="openLockScreenWithCurrent()">جاري الفحص...</span>
+    <button type="button" id="managerRefreshBtn" class="btn btn-secondary btn-sm mustajer-refresh-btn">تحديث الواجهة</button>
   </header>
 
   <main class="container">
@@ -596,7 +598,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
           <div class="grid-2">
             <div class="field">
               <label for="mgrServerUrlInput">رابط السيرفر</label>
-              <input type="text" id="mgrServerUrlInput" class="num-en" placeholder="http://localhost:3000" required />
+              <input type="text" id="mgrServerUrlInput" class="num-en" placeholder="https://equipment-rental-app-4zpm.onrender.com" required />
             </div>
             <div class="field" hidden aria-hidden="true">
               <input type="hidden" id="mgrShopIdInput" />
@@ -710,7 +712,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 
     function getServerUrl() {
       const inputEl = document.getElementById('mgrServerUrlInput');
-      const raw = (inputEl && inputEl.value.trim()) || localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      const raw = (inputEl && inputEl.value.trim()) || localStorage.getItem(SERVER_URL_KEY) || 'https://equipment-rental-app-4zpm.onrender.com';
       return raw.replace(/\/+$/, '');
     }
 
@@ -1219,19 +1221,41 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         if (fromLock) {
           document.getElementById('lockFeedbackBox').innerHTML = '';
         }
+        return true;
       } catch (err) {
         if (fromLock) {
           showFeedback('lockFeedbackBox', err.message, false);
+        } else {
+          const refreshBtn=document.getElementById('managerRefreshBtn');
+          if(refreshBtn) refreshBtn.title=`تعذر تحديث البيانات: ${err.message||err}`;
         }
+        return false;
       }
     }
+
+    function captureManagerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id).map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
+    function restoreManagerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&Array.from(el.options||[]).some(o=>o.value===item.value))el.value=item.value;else if(!el.options)el.value=item.value;}}
+    document.getElementById('managerRefreshBtn').addEventListener('click',async()=>{
+      const btn=document.getElementById('managerRefreshBtn'),draft=captureManagerDraft();
+      btn.disabled=true;
+      try{
+        const refreshed=await syncFromServer();
+        restoreManagerDraft(draft);
+        const approvals=document.getElementById('managerApprovalsModal');
+        if(refreshed&&approvals&&approvals.style.display!=='none')await loadManagerApprovals();
+        btn.title=refreshed?'تم تحديث بيانات الواجهة مع الحفاظ على الإدخالات الحالية':(btn.title||'تعذر تحديث البيانات؛ راجع الاتصال بالسيرفر');
+      }finally{btn.disabled=false;}
+    });
 
     const managerSectionHistory=[];
     let managerBackNavigation=false;
     function switchMgrSection(secId, btnEl) {
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const current=document.querySelector('.section.active')?.id;
-      if(current&&current!==secId&&!managerBackNavigation)managerSectionHistory.push(current);
+      if(!managerBackNavigation){
+        if(secId==='sec-reports') managerSectionHistory.length=0;
+        else if(current&&current!==secId) managerSectionHistory.push(current);
+      }
       document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
       const target = document.getElementById(secId);
       if (target) target.classList.add('active');
@@ -1246,16 +1270,30 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
     window.__mustajerBackHandler=function(){
       const drawer=document.getElementById('managerMenuDrawer'),backdrop=document.getElementById('managerMenuBackdrop');
       if(drawer?.classList.contains('open')){drawer.classList.remove('open');backdrop?.classList.remove('open');return true;}
-      const approvals=document.getElementById('managerApprovalsModal');if(approvals&&approvals.style.display!=='none'){approvals.style.display='none';return true;}
-      const lock=document.getElementById('sharedLockScreen');if(lock?.classList.contains('active'))return true;
-      const previous=managerSectionHistory.pop();
-      if(previous){const btn=[...document.querySelectorAll('.nav-btn')].find(x=>(x.getAttribute('onclick')||'').includes(`'${previous}'`));managerBackNavigation=true;switchMgrSection(previous,btn||null);managerBackNavigation=false;return true;}
+      const approvals=document.getElementById('managerApprovalsModal');
+      if(approvals&&approvals.style.display!=='none'){approvals.style.display='none';return true;}
+      const lock=document.getElementById('sharedLockScreen');
+      if(lock?.classList.contains('active'))return true;
+      const current=document.querySelector('.section.active')?.id;
+      if(current==='sec-reports'){managerSectionHistory.length=0;}
+      const previous=current!=='sec-reports'?managerSectionHistory.pop():null;
+      if(previous){
+        const btn=[...document.querySelectorAll('.nav-btn')].find(x=>(x.getAttribute('onclick')||'').includes(`'${previous}'`));
+        managerBackNavigation=true;
+        try{switchMgrSection(previous,btn||null);}finally{managerBackNavigation=false;}
+        return true;
+      }
+      if(window.scrollY>8){window.scrollTo({top:0,behavior:'smooth'});return true;}
       return false;
     };
 
     document.addEventListener('DOMContentLoaded', () => {
       getOrCreateDeviceId();
-      document.getElementById('mgrServerUrlInput').value = localStorage.getItem(SERVER_URL_KEY) || 'http://localhost:3000';
+      const savedServerUrl=localStorage.getItem(SERVER_URL_KEY)||'';
+      const defaultServerUrl='https://equipment-rental-app-4zpm.onrender.com';
+      const serverUrl=/^https?:\/\/localhost(?::\d+)?\/?$/i.test(savedServerUrl)?defaultServerUrl:(savedServerUrl||defaultServerUrl);
+      document.getElementById('mgrServerUrlInput').value = serverUrl;
+      if(serverUrl!==savedServerUrl)localStorage.setItem(SERVER_URL_KEY,serverUrl);
       document.getElementById('mgrShopIdInput').value = localStorage.getItem(SHOP_ID_KEY) || '';
       document.getElementById('lockServerUrlInput').value = getServerUrl();
 

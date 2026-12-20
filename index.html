@@ -611,6 +611,7 @@
 #shiftPeriodBadge, #shiftBadge { order:1; }
 .badge { font-size:.72rem; padding:4px 8px; line-height:1.25; }
 #workerMenuToggle { width:34px; height:34px; min-width:34px; font-size:19px; border-radius:9px; }
+.mustajer-refresh-btn{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:10010;min-height:31px;padding:5px 10px;font-size:.72rem;box-shadow:0 4px 14px #0005;}
 .card { padding:11px; border-radius:15px; }
 .card-title { font-size:.94rem; margin-bottom:8px; gap:6px; }
 #newRentalCard { padding:11px; }
@@ -691,6 +692,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
           بانتظار جلب بيانات المحل...
         </div>
       </div>
+      <button type="button" id="workerRefreshBtn" class="btn-ghost mustajer-refresh-btn">تحديث الواجهة</button>
       <div class="header-meta">
         <span id="shiftPeriodBadge" class="badge">الفترة: --</span>
         <span id="shiftBadge" class="badge warn">الوردية: مغلقة</span>
@@ -1257,8 +1259,9 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       try {
         res = await fetch(url, { ...options, headers });
         if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
-      } catch {
-        throw new Error("تعذر الاتصال بالسيرفر. تحقق من الرابط أو إعدادات CORS.");
+      } catch (networkErr) {
+        const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة");
+        throw new Error(`تعذر تنفيذ طلب الاتصال: ${detail}. تحقق من رابط السيرفر واتصال الإنترنت وشهادة HTTPS.`);
       }
 
       const contentType = res.headers.get("content-type") || "";
@@ -1971,6 +1974,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     }));
     document.getElementById("rentalSearchInput").addEventListener("input",renderRentals);
     document.getElementById("exitRentalScreensBtn").addEventListener("click",()=>{
+      workerTabHistory.length=0;
       currentRentalTab="home";
       document.body.classList.remove("rental-workspace-mode");
       document.body.classList.add("home-worker-mode");
@@ -2782,20 +2786,43 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       verifyWorkerActivation();
     })();
 
+    function captureWorkerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id&&el.type!=='hidden').map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
+    function restoreWorkerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&el.tagName==='SELECT'){if([...el.options].some(o=>o.value===item.value))el.value=item.value;}else if(el.value!==item.value)el.value=item.value;}}
+    document.getElementById('workerRefreshBtn').addEventListener('click',async()=>{const btn=document.getElementById('workerRefreshBtn'),draft=captureWorkerDraft(),pendingInventory=inventorySyncPending,localInventory=pendingInventory?state.inventory.map(x=>({...x})):null;btn.disabled=true;try{const ok=await loadBootstrap();if(pendingInventory&&localInventory){state.inventory=localInventory;renderInventory();renderInventorySyncPending();}restoreWorkerDraft(draft);if(ok)showToast('تم تحديث بيانات الواجهة مع الحفاظ على الإدخالات الحالية');}finally{btn.disabled=false;}});
+
     // Android native back: close the topmost UI first, then return through worker tabs.
     window.__mustajerBackHandler = function(){
       const lock=document.getElementById("lockScreen");if(lock?.classList.contains("active"))return true;
+      const localLock=document.getElementById("workerLocalLock");if(localLock?.classList.contains("open"))return true;
       const drawer=document.getElementById("workerDrawer");
       if(drawer?.classList.contains("open")){closeWorkerDrawer();return true;}
       const modalIds=["invoiceBackdrop","accountReceiptModal","closeShiftModal","shiftModal","maintenanceModal","withdrawalModal"];
-      for(const id of modalIds){const el=document.getElementById(id);if(el?.classList.contains("show")){el.classList.remove("show");return true;}}
+      for(const id of modalIds){const el=document.getElementById(id);if(el?.classList.contains("show")){el.classList.remove("show");if(id==="invoiceBackdrop")activeInvoiceRentalId=null;return true;}}
       const search=document.getElementById("equipmentSearchResults");if(search?.classList.contains("show")){search.classList.remove("show");return true;}
-      const previous=workerTabHistory.pop();
-      if(previous){workerBackNavigation=true;if(previous==="wallet"){currentRentalTab="wallet";renderRentals();}else{document.querySelector(`[data-tab="${previous}"]`)?.click();}workerBackNavigation=false;return true;}
-      if(currentRentalTab&&currentRentalTab!=="home"){document.querySelector('[data-tab="home"]')?.click();return true;}
+      if(currentRentalTab&&currentRentalTab!=="home"){
+        const previous=workerTabHistory.pop();
+        if(previous){
+          workerBackNavigation=true;
+          try{
+            if(previous==="wallet"){currentRentalTab="wallet";document.body.classList.remove("home-worker-mode");document.body.classList.add("rental-workspace-mode");renderRentals();}
+            else{document.querySelector(`[data-tab="${previous}"]`)?.click();}
+          }finally{workerBackNavigation=false;}
+          return true;
+        }
+        document.querySelector('[data-tab="home"]')?.click();
+        workerTabHistory.length=0;
+        return true;
+      }
+      workerTabHistory.length=0;
+      if(window.scrollY>8){window.scrollTo({top:0,behavior:"smooth"});return true;}
       return false;
     };
-    document.addEventListener("click",e=>{const tab=e.target.closest("[data-tab]");if(tab&&currentRentalTab&&tab.dataset.tab!==currentRentalTab&&!workerBackNavigation)workerTabHistory.push(currentRentalTab);},true);
+    document.addEventListener("click",e=>{
+      const tab=e.target.closest("[data-tab]");
+      if(!tab||!currentRentalTab||tab.dataset.tab===currentRentalTab||workerBackNavigation)return;
+      if(tab.dataset.tab==="home") workerTabHistory.length=0;
+      else workerTabHistory.push(currentRentalTab);
+    },true);
 
   </script>
 <script id="mustajer-shared-invoice-engine">
