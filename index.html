@@ -611,7 +611,7 @@
 #shiftPeriodBadge, #shiftBadge { order:1; }
 .badge { font-size:.72rem; padding:4px 8px; line-height:1.25; }
 #workerMenuToggle { width:34px; height:34px; min-width:34px; font-size:19px; border-radius:9px; }
-.mustajer-refresh-btn{position:fixed;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:10010;min-height:31px;padding:5px 10px;font-size:.72rem;box-shadow:0 4px 14px #0005;}
+.mustajer-refresh-btn{position:fixed;left:58px;right:auto;top:10px;bottom:auto;z-index:10021;min-width:88px;min-height:42px;padding:8px 12px;font-size:.82rem;box-shadow:0 4px 14px #0005;display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;}
 .card { padding:11px; border-radius:15px; }
 .card-title { font-size:.94rem; margin-bottom:8px; gap:6px; }
 #newRentalCard { padding:11px; }
@@ -677,8 +677,67 @@
 .worker-drawer .drawer-icon { width:25px; height:25px; border-radius:7px; font-size:16px; }
 .worker-drawer .drawer-brand { padding:10px 4px 2px; font-size:.72rem; }
 button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { border-radius:8px; }
-@media (max-width:520px) { body { padding:7px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); } .container { gap:8px; } .card { padding:9px; } .rental-top-grid { grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr); } .rental-top-grid .rental-info-tile { padding:6px 7px; min-height:56px; } .rental-info-tile input, .rental-info-tile select { font-size:.84rem; } .date-tile { min-width:0; } .date-tile label { font-size:.7rem; } .days-summary { grid-template-columns:.8fr 1.15fr .9fr; } }
+@media (max-width:520px) { body { padding:7px; padding-bottom:calc(76px + env(safe-area-inset-bottom)); } .container { gap:8px; } .header { padding-left:158px!important; min-height:62px; } .header h1 { max-width:100%; font-size:1rem; } .header-meta { max-width:100%; } .card { padding:9px; } .rental-top-grid { grid-template-columns:minmax(0,1.4fr) minmax(0,.9fr); } .rental-top-grid .rental-info-tile { padding:6px 7px; min-height:56px; } .rental-info-tile input, .rental-info-tile select { font-size:.84rem; } .date-tile { min-width:0; } .date-tile label { font-size:.7rem; } .days-summary { grid-template-columns:.8fr 1.15fr .9fr; } }
 
+
+/* أوضاع ألوان متكاملة */
+body.light-worker-mode {
+  --bg:#f1f4f8!important; --card:#ffffff!important; --card-2:#edf1f6!important;
+  --border:#cbd5e1!important; --text:#172033!important; --muted:#475569!important;
+}
+body.light-worker-mode, body.light-worker-mode .container { background:var(--bg)!important;color:var(--text)!important; }
+body.light-worker-mode .header, body.light-worker-mode .card, body.light-worker-mode .rental-record-card,
+body.light-worker-mode .price-panel, body.light-worker-mode .days-summary, body.light-worker-mode .calc-preview,
+body.light-worker-mode .rental-info-tile, body.light-worker-mode .date-tile,
+body.light-worker-mode .worker-drawer, body.light-worker-mode .modal-card,
+body.light-worker-mode .invoice-card, body.light-worker-mode .wallet-card,
+body.light-worker-mode .equipment-search, body.light-worker-mode #equipmentSearchResults,
+body.light-worker-mode .bottom-rental-nav {
+  background:#fff!important;color:#172033!important;border-color:#cbd5e1!important;
+}
+body.light-worker-mode input, body.light-worker-mode select, body.light-worker-mode textarea,
+body.light-worker-mode .field input, body.light-worker-mode .field select,
+body.light-worker-mode .field textarea {
+  background:#f8fafc!important;color:#172033!important;border-color:#cbd5e1!important;
+}
+body.light-worker-mode input::placeholder, body.light-worker-mode textarea::placeholder { color:#64748b!important;opacity:1; }
+body.light-worker-mode button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-warning),
+body.light-worker-mode .btn-ghost, body.light-worker-mode .worker-drawer button,
+body.light-worker-mode .bottom-rental-nav button { color:#172033!important; }
+body.light-worker-mode .workerMenuToggle, body.light-worker-mode #workerMenuToggle,
+body.light-worker-mode #workerRefreshBtn { background:#fff!important;color:#172033!important;border-color:#94a3b8!important; }
+body.light-worker-mode table, body.light-worker-mode th, body.light-worker-mode td { color:#172033!important;border-color:#cbd5e1!important; }
+body.light-worker-mode th, body.light-worker-mode .table-head { background:#e9eef5!important;color:#334155!important; }
+body.light-worker-mode .bottom-rental-nav { box-shadow:0 -4px 18px #0f172a18!important; }
+body.light-worker-mode .badge, body.light-worker-mode .pill { color:#334155; }
+body.light-worker-mode .badge.ok, body.light-worker-mode .pill-ok { color:#047857!important;background:#d1fae5!important; }
+body.light-worker-mode .badge.warn, body.light-worker-mode .pill-low { color:#92400e!important;background:#fef3c7!important; }
+body.light-worker-mode .badge.err { color:#b91c1c!important;background:#fee2e2!important; }
+
+
+/* منزلق نظام حساب الأيام: صباحية يمين / 24 ساعة يسار */
+.billing-mode-switch{grid-column:1 / -1;position:relative;display:flex;direction:rtl;align-items:stretch;width:100%;min-height:46px;margin-top:9px;padding:3px;border:1px solid var(--border);border-radius:999px;background:var(--card-2);overflow:hidden;touch-action:pan-y;user-select:none}
+.billing-mode-option{position:relative;z-index:2;flex:1;min-height:40px;border:0!important;border-radius:999px!important;background:transparent!important;color:var(--muted)!important;font-weight:800;font-size:.9rem!important;padding:7px 12px!important;transition:color .18s ease}
+.billing-mode-option.is-active{color:#fff!important}
+.billing-mode-indicator{position:absolute;z-index:1;top:3px;bottom:3px;right:3px;width:calc(50% - 3px);border-radius:999px;background:var(--accent);box-shadow:0 2px 8px #0002;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+.billing-mode-switch[data-mode="24h"] .billing-mode-indicator{transform:translateX(calc(-100% - 3px))}
+body.light-worker-mode .billing-mode-switch{background:#e8edf4!important;border-color:#b8c4d3!important}
+body.light-worker-mode .billing-mode-option{color:#475569!important}
+body.light-worker-mode .billing-mode-option.is-active{color:#fff!important}
+
+body.light-worker-mode .worker-menu-toggle, body.light-worker-mode #workerRefreshBtn,
+body.light-worker-mode .worker-drawer button, body.light-worker-mode .modal-card button:not(.btn-primary):not(.btn-success):not(.btn-danger),
+body.light-worker-mode .bottom-rental-nav button { color:#172033!important; }
+body.light-worker-mode .modal-backdrop .modal-card, body.light-worker-mode .worker-local-lock-card,
+body.light-worker-mode .shift-modal-card, body.light-worker-mode .rental-modal-card,
+body.light-worker-mode .drawer-section, body.light-worker-mode .search-results,
+body.light-worker-mode #equipmentSearchResults button { background:#fff!important;color:#172033!important;border-color:#cbd5e1!important; }
+body.light-worker-mode .modal-card h3, body.light-worker-mode .modal-card h4,
+body.light-worker-mode .modal-card p, body.light-worker-mode .modal-card label { color:#172033!important; }
+body.light-worker-mode #equipmentSearchResults button:hover { background:#e9eef5!important; }
+body.light-worker-mode .bottom-rental-nav button.active { color:#047857!important; }
+body.light-worker-mode .bottom-rental-nav button:not(.active) { color:#475569!important; }
+body.light-worker-mode .header-meta .badge { background:#e2e8f0!important;color:#334155!important;border-color:#cbd5e1!important; }
 </style>
 </head>
 <body class="home-worker-mode">
@@ -692,7 +751,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
           بانتظار جلب بيانات المحل...
         </div>
       </div>
-      <button type="button" id="workerRefreshBtn" class="btn-ghost mustajer-refresh-btn">تحديث الواجهة</button>
+      <button type="button" id="workerRefreshBtn" class="btn-ghost mustajer-refresh-btn" aria-label="تحديث البيانات من السيرفر"><span aria-hidden="true">↻</span> تحديث</button>
       <div class="header-meta">
         <span id="shiftPeriodBadge" class="badge">الفترة: --</span>
         <span id="shiftBadge" class="badge warn">الوردية: مغلقة</span>
@@ -777,19 +836,24 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
             <div class="rental-info-tile date-tile return"><div class="tile-icon">🔵</div><div class="tile-content"><label for="rentalEndDate">تاريخ التسليم</label><input type="date" id="rentalEndDate"/><div class="weekday" id="endDateDisplay">—</div><label for="rentalEndTime">وقت الترجيع</label><input type="time" id="rentalEndTime" value="06:00"/></div></div>
           </div>
         </div>
-        <div class="days-summary"><div><div class="form-note">عدد الأيام المحسوبة</div><strong id="daysDisplay">1 يوم</strong></div><div class="form-note" id="morningRuleHint">اليوم الصباحي ينتهي الساعة 7:00 صباحاً</div>
-        <div class="field" style="margin-top:10px"><label for="billingModeSelect">نظام حساب الأيام</label><select id="billingModeSelect"><option value="morning">صباحية</option><option value="24h">24 ساعة</option></select></div></div>
+        <div class="days-summary"><div><div class="form-note">عدد الأيام المحسوبة</div><strong id="daysDisplay">0 يوم</strong></div><div class="form-note" id="morningRuleHint">اليوم الصباحي ينتهي الساعة 7:00 صباحاً</div>
+        <div class="billing-mode-switch" id="billingModeSwitch" role="group" aria-label="اختيار نظام حساب الأيام">
+          <span class="billing-mode-indicator" id="billingModeIndicator" aria-hidden="true"></span>
+          <button type="button" class="billing-mode-option is-active" data-mode="morning" aria-pressed="true">صباحية</button>
+          <button type="button" class="billing-mode-option" data-mode="24h" aria-pressed="false">24 ساعة</button>
+        </div>
+        <select id="billingModeSelect" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="morning" selected>صباحية</option><option value="24h">24 ساعة</option></select></div>
         <div class="field"><label for="rentalQtyInput">الكمية</label><input type="number" id="rentalQtyInput" min="1" step="1" value="1" required/></div>
         <div class="legacy-controls">
           <div class="field"><label id="durationLabel" for="durationInput">عدد الأيام</label><input type="number" id="durationInput" min="0.5" step="0.5" value="1" required/></div>
-          <div class="field"><label for="unitPriceInput">السعر اليومي</label><input type="number" id="unitPriceInput" min="0" step="any" value="0"/></div>
-          <div class="field"><label for="rentalAmountInput">الإجمالي</label><input type="number" id="rentalAmountInput" min="0" step="any" value="0"/></div>
+          <div class="field"><label for="unitPriceInput">السعر اليومي</label><input type="text" inputmode="decimal" id="unitPriceInput" data-money-input min="0" value="0"/></div>
+          <div class="field"><label for="rentalAmountInput">الإجمالي</label><input type="text" inputmode="decimal" id="rentalAmountInput" data-money-input min="0" value="0"/></div>
         </div>
         <div>
           <div class="rental-section-title"><span>💰 تفاصيل السعر</span><span class="form-note">العملة حسب الاختيار</span></div>
           <div class="rental-meta-grid">
             <div class="rental-info-tile"><div class="tile-icon">💵</div><div class="tile-content"><label for="currencySelect">العملة</label><select id="currencySelect"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></div></div>
-            <div class="rental-info-tile"><div class="tile-icon">🧾</div><div class="tile-content"><label for="visibleUnitPrice">السعر اليومي</label><input id="visibleUnitPrice" type="number" min="0" step="any" value="0"/></div></div>
+            <div class="rental-info-tile"><div class="tile-icon">🧾</div><div class="tile-content"><label for="visibleUnitPrice">السعر اليومي</label><input id="visibleUnitPrice" type="text" inputmode="decimal" data-money-input min="0" value="0"/></div></div>
           </div>
           <div class="price-panel" style="margin-top:9px">
             <div class="price-line"><span class="price-label">السعر اليومي × عدد الأيام</span><strong id="grossPriceView">0</strong></div>
@@ -798,8 +862,8 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
             <div class="price-line total-before"><span class="price-label">المجموع قبل المقدم</span><strong id="beforeDepositView">0</strong></div>
           </div>
           <div class="rental-meta-grid" style="margin-top:9px">
-            <div class="field"><label for="dailyDiscountAmountInput">الخصم اليومي المستمر</label><input type="number" id="dailyDiscountAmountInput" min="0" step="any" value="0"/></div>
-            <div class="field"><label for="fixedDiscountAmountInput">الخصم المحدد مرة واحدة</label><input type="number" id="fixedDiscountAmountInput" min="0" step="any" value="0"/></div>
+            <div class="field"><label for="dailyDiscountAmountInput">الخصم اليومي المستمر</label><input type="text" inputmode="decimal" id="dailyDiscountAmountInput" data-money-input min="0" value="0"/></div>
+            <div class="field"><label for="fixedDiscountAmountInput">الخصم المحدد مرة واحدة</label><input type="text" inputmode="decimal" id="fixedDiscountAmountInput" data-money-input min="0" value="0"/></div>
             <div class="field"><label for="halfDaySelect">تحكم نصف اليوم</label><select id="halfDaySelect"><option value="0">بدون نصف يوم</option><option value="0.5">إضافة نصف يوم</option><option value="-0.5">خصم نصف يوم</option></select></div>
             
           </div>
@@ -810,7 +874,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
           <div class="rental-section-title"><span>💳 مقدم من الحساب</span><span class="form-note">اختياري</span></div>
           <div class="segmented" id="accountStatusChoices"><button type="button" data-status="accounted">محاسب</button><button type="button" data-status="advance">قدم من الحساب</button><button type="button" data-status="unaccounted">غير محاسب</button></div>
           <input type="hidden" id="accountStatusInput" value="advance"/>
-          <div class="rental-info-tile" style="margin-top:9px"><div class="tile-icon">💵</div><div class="tile-content"><label for="depositInput">المبلغ المدفوع مقدماً</label><input type="number" id="depositInput" min="0" step="any" value="0" class="deposit-input"/></div></div>
+          <div class="rental-info-tile" style="margin-top:9px"><div class="tile-icon">💵</div><div class="tile-content"><label for="depositInput">المبلغ المدفوع مقدماً</label><input type="text" inputmode="decimal" id="depositInput" data-money-input min="0" value="0" class="deposit-input"/></div></div>
           <div class="grand-total" style="margin-top:10px"><div><div style="font-weight:800">الإجمالي المتبقي</div><div class="form-note" style="color:#4b3820">بعد الخصومات والمقدم</div></div><strong id="remainingTotalView">0</strong></div>
           <div class="form-note" id="convertedTotalView" style="margin-top:6px"></div>
         </div>
@@ -920,7 +984,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
   </div>
 
   <div id="maintenanceModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل معدة خربانة</h3><form id="maintenanceForm"><div class="field"><label>المعدة</label><select id="maintenanceItemId" required></select></div><div class="field"><label>الكمية الخربانة</label><input id="maintenanceQty" type="number" min="1" step="1" required></div><div class="field"><label>سبب الخلل</label><textarea id="maintenanceReason" required></textarea></div><button class="btn-primary" type="submit">إرسال تقرير للمدير</button><button class="btn-ghost" type="button" data-close-modal="maintenanceModal">إلغاء</button></form><div id="maintenanceFeedback"></div></div></div>
-  <div id="withdrawalModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل سحبية من الصندوق</h3><form id="withdrawalForm"><div class="field"><label>المبلغ</label><input id="withdrawalAmount" type="number" min="0.01" step="any" required></div><div class="field"><label>العملة</label><select id="withdrawalCurrency"><option value="YER">يمني</option><option value="SAR">سعودي</option></select></div><div class="field"><label>السبب</label><input id="withdrawalReason" required></div><div class="field"><label>المستلم</label><input id="withdrawalRecipient" required></div><button class="btn-primary" type="submit">تسجيل السحبية</button><button class="btn-ghost" type="button" data-close-modal="withdrawalModal">إلغاء</button></form><div id="withdrawalFeedback"></div></div></div>
+  <div id="withdrawalModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل سحبية من الصندوق</h3><form id="withdrawalForm"><div class="field"><label>المبلغ</label><input id="withdrawalAmount" type="text" inputmode="decimal" data-money-input required></div><div class="field"><label>العملة</label><select id="withdrawalCurrency"><option value="YER">يمني</option><option value="SAR">سعودي</option></select></div><div class="field"><label>السبب</label><input id="withdrawalReason" required></div><div class="field"><label>المستلم</label><input id="withdrawalRecipient" required></div><button class="btn-primary" type="submit">تسجيل السحبية</button><button class="btn-ghost" type="button" data-close-modal="withdrawalModal">إلغاء</button></form><div id="withdrawalFeedback"></div></div></div>
 
   <!-- نافذة تسجيل اسم العامل للوردية -->
   <div id="shiftModal" class="modal-backdrop">
@@ -941,7 +1005,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         </div>
         <div class="field" style="margin-top: 10px;">
           <label for="modalOpeningCashInput">العهدة النقدية الافتتاحية</label>
-          <input type="number" id="modalOpeningCashInput" class="ltr-input" min="0" step="any" value="0" />
+          <input type="text" inputmode="decimal" id="modalOpeningCashInput" class="ltr-input" data-money-input min="0" value="0" />
           <label for="modalOpeningCashCurrency">عملة العهدة</label>
           <select id="modalOpeningCashCurrency"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select>
         </div>
@@ -957,7 +1021,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     <div class="modal-card">
       <h3>إغلاق الوردية</h3>
       <p id="closeShiftSummary" class="form-note"></p>
-      <div class="field"><label for="closingCashInput">مبلغ الصندوق الفعلي</label><input id="closingCashInput" type="number" min="0" step="any" value="0"/></div>
+      <div class="field"><label for="closingCashInput">مبلغ الصندوق الفعلي</label><input id="closingCashInput" type="text" inputmode="decimal" data-money-input min="0" value="0"/></div>
       <div class="actions"><button type="button" id="confirmCloseShiftBtn" class="btn-warning">تأكيد إغلاق الوردية</button><button type="button" id="cancelCloseShiftBtn" class="btn-ghost">إلغاء</button></div>
     </div>
   </div>
@@ -982,7 +1046,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     <div class="modal-card">
       <h3>اعتماد محاسب واستلام مبلغ</h3>
       <p id="accountReceiptInfo" class="form-note"></p>
-      <div class="field"><label for="accountReceiptAmount">مبلغ الاستلام</label><input id="accountReceiptAmount" type="number" min="0.01" step="0.01"/></div>
+      <div class="field"><label for="accountReceiptAmount">مبلغ الاستلام</label><input id="accountReceiptAmount" type="text" inputmode="decimal" data-money-input/></div>
       <div class="field"><label for="accountReceiptReceiver">اسم موظف الصندوق المستلم</label><input id="accountReceiptReceiver" type="text" required/></div>
       <div class="actions">
         <button type="button" id="confirmAccountReceiptBtn" class="btn-success">تأكيد الاستلام</button>
@@ -1020,7 +1084,10 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       apiUrl: "mustajer_worker_api_url",
       shopId: "mustajer_worker_shop_id",
       deviceId: "mustajer_worker_device_id",
-      shift: "mustajer_worker_shift_v2"
+      shift: "mustajer_worker_shift_v2",
+      rules: "mustajer_worker_rules_cache_v1",
+      inventory: "mustajer_worker_inventory_cache_v1",
+      rentals: "mustajer_worker_rentals_cache_v1"
     };
 
     const apiUrlInput = document.getElementById("apiUrlInput");
@@ -1062,6 +1129,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     const rentalCustomerInput = document.getElementById("rentalCustomerInput");
     const unitPriceInput = document.getElementById("unitPriceInput");
     const rentalAmountInput = document.getElementById("rentalAmountInput");
+    bindMoneyInputFormatting();
     const discountPreview = document.getElementById("discountPreview");
     const calcPreviewBox = document.getElementById("calcPreviewBox");
 
@@ -1083,8 +1151,8 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
 
     let state = {
       branding: {},
-      rules: {},
-      inventory: [],
+      rules: (()=>{try{return JSON.parse(localStorage.getItem(STORAGE.rules)||'{}')||{};}catch{return {};}})(),
+      inventory: (()=>{try{const v=JSON.parse(localStorage.getItem(STORAGE.inventory)||'[]');return Array.isArray(v)?v:[];}catch{return [];}})(),
       rentals: [],
       withdrawals: [],
       maintenanceReports: [],
@@ -1439,7 +1507,8 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         return;
       }
 
-      const openingCash = Number(modalOpeningCashInput.value || 0);
+      const openingCash = parseMoneyInput(modalOpeningCashInput.value || 0);
+      if (!Number.isFinite(openingCash) || openingCash < 0) { showToast("أدخل مبلغ عهدة افتتاحية صحيحاً.", true); return; }
       const now = new Date();
       const win = getShiftWindowInfo(now);
 
@@ -1496,12 +1565,12 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       movements.forEach(m=>{totals[m.currency==="SAR"?"SAR":"YER"]+=Number(m.amount)||0;});
       document.getElementById("closeShiftSummary").textContent=
         `العامل: ${state.shift.workerName} — المستلم يمني: ${formatMoney(totals.YER,"YER")} — المستلم سعودي: ${formatMoney(totals.SAR,"SAR")} — عدد الحركات: ${movements.length}`;
-      document.getElementById("closingCashInput").value=String(state.shift.closingCash??"0");
+      document.getElementById("closingCashInput").value=formatMoneyNumber(state.shift.closingCash??0);
       document.getElementById("closeShiftModal").classList.add("show");
     });
     document.getElementById("confirmCloseShiftBtn").addEventListener("click",async()=>{
       if(!state.shift||state.shift.status!=="open")return;
-      const closingCash=Number(document.getElementById("closingCashInput").value);
+      const closingCash=parseMoneyInput(document.getElementById("closingCashInput").value);
       if(!Number.isFinite(closingCash)||closingCash<0){showToast("أدخل مبلغ صندوق صحيحاً.",true);return;}
       try{if(state.shift.serverRegistered){await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/shifts/${encodeURIComponent(state.shift.shiftId)}/close`,{method:"POST",body:JSON.stringify({closingCash})});}}catch(err){showToast(err.message||"تعذر إغلاق الوردية على السيرفر.",true);return;}
       state.shift.closingCash=closingCash;
@@ -1542,14 +1611,87 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const endAfterCutoff = endTime > "07:00";
       return Math.max(1, calendarGap + 1 + (endAfterCutoff ? 1 : 0));
     }
+
+
+    function latinizeDigits(value) {
+      return String(value ?? "").replace(/[٠-٩۰-۹]/g, ch => {
+        const code = ch.charCodeAt(0);
+        return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+      });
+    }
+    function getMoneyFractionMode() {
+      return (window.mustajerMoneyDisplayFormat || "integer") === "fixed2" ? "fixed2" : "integer";
+    }
+    function formatMoneyNumber(value) {
+      const number = Number(latinizeDigits(value));
+      if (!Number.isFinite(number)) return "—";
+      const fixed = getMoneyFractionMode() === "fixed2";
+      return new Intl.NumberFormat("en-US", {
+        useGrouping: Math.abs(number) > 1500,
+        minimumFractionDigits: fixed ? 2 : 0,
+        maximumFractionDigits: fixed ? 2 : 0
+      }).format(number);
+    }
+    function moneyInputRaw(value) {
+      return latinizeDigits(value).replace(/,/g, "").replace(/[^\d.-]/g, "").trim();
+    }
+    function parseMoneyInput(value) {
+      const raw = moneyInputRaw(value);
+      if (!raw) return 0;
+      const number = Number(raw);
+      return Number.isFinite(number) ? number : NaN;
+    }
+    function formatMoneyTyping(input) {
+      if (!input || input.value === "") return;
+      const before = input.value;
+      const caret = input.selectionStart ?? before.length;
+      const rawBeforeCaret = before.slice(0, caret);
+      const raw = moneyInputRaw(before);
+      if (!raw || !/^-?\d*(?:\.\d*)?$/.test(raw)) return;
+      const number = Number(raw);
+      if (!Number.isFinite(number)) return;
+      const parts = raw.split(".");
+      const integerDigits = (parts[0] || "0").replace("-", "");
+      const grouped = Math.abs(number) > 1500
+        ? integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+        : integerDigits;
+      const formatted = (raw.startsWith("-") ? "-" : "") + grouped + (parts.length > 1 ? "." + parts.slice(1).join("") : "");
+      const count = rawBeforeCaret.replace(/[^\d.]/g, "").length;
+      let nextCaret = 0, seen = 0;
+      while (nextCaret < formatted.length && seen < count) {
+        if (/[0-9.]/.test(formatted[nextCaret])) seen++;
+        nextCaret++;
+      }
+      input.value = formatted;
+      try { input.setSelectionRange(nextCaret, nextCaret); } catch (_) {}
+    }
+    function formatMoneyInputElement(input) {
+      if (!input) return;
+      input.type = "text";
+      input.inputMode = "decimal";
+      if (input.value === "") return;
+      const number = parseMoneyInput(input.value);
+      if (Number.isFinite(number)) input.value = formatMoneyNumber(number);
+    }
+    function bindMoneyInputFormatting(root = document) {
+      root.querySelectorAll?.("[data-money-input]").forEach(formatMoneyInputElement);
+      if (document.__mustajerMoneyFormattingBound) return;
+      document.__mustajerMoneyFormattingBound = true;
+      document.addEventListener("input", event => {
+        const input = event.target.closest?.("[data-money-input]");
+        if (input) formatMoneyTyping(input);
+      });
+      document.addEventListener("focusout", event => {
+        const input = event.target.closest?.("[data-money-input]");
+        if (input) formatMoneyInputElement(input);
+      });
+    }
+
     function formatMoney(n, currency) {
       if (n === null || n === undefined || n === "") return "—";
       const value = Number(n);
       if (!Number.isFinite(value)) return "—";
-      const formatted = Math.abs(value) >= 1500
-        ? Math.round(value).toLocaleString("en-US")
-        : value.toLocaleString("en-US",{maximumFractionDigits:2});
-      return formatted + (currency === "SAR" ? " ر.س" : " ر.ي");
+      return formatMoneyNumber(value) + (currency === "SAR" ? " ر.س" : " ر.ي");
     }
     function updateInvoiceStyleDateDisplays() {
       const render = (dateValue,timeValue) => {
@@ -1588,8 +1730,36 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     }
     function updateBillingCalculation() {
       const mode = billingModeSelect.value;
+      syncBillingModeSwitch();
       const qty = Math.max(1, Number.parseInt(rentalQtyInput.value,10)||1);
-      let duration = Math.max(1, Number.parseInt(durationInput.value,10)||1);
+      const selectedItem = state.inventory.find(x => String(x.id) === String(rentalItemSelect.value));
+      const halfDayControl = document.getElementById('halfDaySelect');
+      const halfDayMap = state.rules?.inventoryHalfDayByItem || {};
+      const halfDayAllowed = !!selectedItem && (!Object.prototype.hasOwnProperty.call(halfDayMap, String(selectedItem.id)) || halfDayMap[String(selectedItem.id)] !== false);
+      if (halfDayControl) {
+        halfDayControl.disabled = !halfDayAllowed;
+        if (!halfDayAllowed && Number(halfDayControl.value) !== 0) halfDayControl.value = '0';
+        halfDayControl.title = halfDayAllowed ? 'هذه المعدة تقبل نصف اليوم' : 'هذه المعدة لا تقبل نصف اليوم؛ التأجير يوم كامل فقط';
+      }
+      if (!selectedItem) {
+        durationInput.value = "0";
+        durationInput.dataset.baseDuration = "0";
+        document.getElementById("daysDisplay").textContent = "0 يوم";
+        durationLabel.textContent = mode === "24h" ? "عدد الأيام بنظام 24 ساعة" : "عدد الأيام الصباحية";
+        const currency = document.getElementById("currencySelect").value;
+        const zero = formatMoney(0, currency);
+        rentalAmountInput.value = formatMoneyNumber(0);
+        if (discountPreview) discountPreview.textContent = "بعد الخصم: " + zero;
+        document.getElementById("grossPriceView").textContent = zero;
+        document.getElementById("dailyDiscountView").textContent = "− " + zero;
+        document.getElementById("fixedDiscountView").textContent = "− " + zero;
+        document.getElementById("beforeDepositView").textContent = zero;
+        document.getElementById("beforeDepositView").dataset.net = "0";
+        document.getElementById("remainingTotalView").textContent = zero;
+        document.getElementById("convertedTotalView").textContent = "المبلغ بالريال اليمني";
+        calcPreviewBox.innerHTML = `نظام الحساب: <strong>${mode === "24h" ? "24 ساعة" : "صباحية"}</strong> | المدة: <strong>0</strong> يوم | الكمية: <strong>${qty}</strong> | المتبقي: <strong>${escapeHtml(zero)}</strong>`;
+        return;
+      }
       const startDate = document.getElementById("rentalStartDate").value;
       const endDate = document.getElementById("rentalEndDate").value;
       updateInvoiceStyleDateDisplays();
@@ -1602,10 +1772,10 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       durationInput.value = String(duration);
       document.getElementById("daysDisplay").textContent = duration + " أيام";
       durationLabel.textContent = mode === "24h" ? "عدد الأيام بنظام 24 ساعة" : "عدد الأيام الصباحية";
-      const unitPrice = Math.max(0,Number(unitPriceInput.value)||0);
+      const unitPrice = Math.max(0,parseMoneyInput(unitPriceInput.value)||0);
       const gross = qty * duration * unitPrice;
-      let dailyUnit = Math.max(0,Number(document.getElementById("dailyDiscountAmountInput")?.value)||0);
-      let fixedUnit = Math.max(0,Number(document.getElementById("fixedDiscountAmountInput")?.value)||0);
+      let dailyUnit = Math.max(0,parseMoneyInput(document.getElementById("dailyDiscountAmountInput")?.value)||0);
+      let fixedUnit = Math.max(0,parseMoneyInput(document.getElementById("fixedDiscountAmountInput")?.value)||0);
       const discountLimit = Math.max(0,Number(state.rules.maxDiscount)||0);
       const discountBreakdown = calculateDiscountBreakdown(dailyUnit,fixedUnit,duration,qty,discountLimit,state.rules.allowDiscount !== false);
       const dailyDiscount = discountBreakdown.dailyTotal;
@@ -1613,14 +1783,14 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const net = Math.max(0,gross-discountBreakdown.total);
       const discountType = dailyDiscount>0 && fixedDiscount>0 ? "both" : dailyDiscount>0 ? "daily" : fixedDiscount>0 ? "fixed" : "none";
       const discountAmount = dailyUnit || fixedUnit;
-      const deposit = Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      const deposit = Math.max(0,parseMoneyInput(document.getElementById("depositInput").value)||0);
       const remaining = Math.max(0, net - deposit);
       const statusInput=document.getElementById("accountStatusInput");
       // السداد عند إنشاء الإيجار لا يمنح اعتماد محاسب؛ الاعتماد إجراء مستقل بعد الإرجاع.
       const status = deposit > 0 ? "advance" : "unaccounted";
       statusInput.value = status;
       document.querySelectorAll("#accountStatusChoices button").forEach(b=>b.classList.toggle("active",b.dataset.status===status));
-      rentalAmountInput.value = String(remaining);
+      rentalAmountInput.value = formatMoneyNumber(remaining);
       if (discountPreview) discountPreview.textContent = "بعد الخصم: " + formatMoney(net,document.getElementById("currencySelect").value);
       document.getElementById("grossPriceView").textContent = formatMoney(gross,document.getElementById("currencySelect").value);
       document.getElementById("dailyDiscountView").textContent = "− " + formatMoney(dailyDiscount,document.getElementById("currencySelect").value);
@@ -1630,14 +1800,65 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       document.getElementById("remainingTotalView").textContent = formatMoney(remaining,document.getElementById("currencySelect").value);
       const rate = Number(state.rules.exchangeRate || state.rules.sarToYerRate || state.rules.currencyRate || 0);
       const currency = document.getElementById("currencySelect").value;
-      document.getElementById("convertedTotalView").textContent = currency === "SAR" ? (rate > 0 ? `ما يعادل ${formatMoney(remaining*rate,"YER")} بسعر صرف ${rate.toLocaleString("en-US")} ر.ي لكل ريال سعودي` : "سعر الصرف غير محدد من المدير بعد") : "المبلغ بالريال اليمني";
+      document.getElementById("convertedTotalView").textContent = currency === "SAR" ? (rate > 0 ? `ما يعادل ${formatMoney(remaining*rate,"YER")} بسعر صرف ${formatMoneyNumber(rate)} ر.ي لكل ريال سعودي` : "سعر الصرف غير محدد من المدير بعد") : "المبلغ بالريال اليمني";
       calcPreviewBox.innerHTML = `نظام الحساب: <strong>${mode === "24h" ? "24 ساعة" : "صباحية"}</strong> | المدة: <strong>${duration}</strong> يوم | الكمية: <strong>${qty}</strong> | المتبقي: <strong>${escapeHtml(formatMoney(remaining,currency))}</strong>`;
     }
 
+    function syncBillingModeSwitch() {
+      const mode = billingModeSelect.value === "24h" ? "24h" : "morning";
+      const track = document.getElementById("billingModeSwitch");
+      if (!track) return;
+      track.dataset.mode = mode;
+      track.querySelectorAll(".billing-mode-option").forEach(button => {
+        const active = button.dataset.mode === mode;
+        button.classList.toggle("is-active", active);
+        button.setAttribute("aria-pressed", active ? "true" : "false");
+      });
+      const startTime = document.getElementById("rentalStartTime")?.value || "10:00";
+      const hint = document.getElementById("morningRuleHint");
+      if (hint) hint.textContent = mode === "24h"
+        ? `يوم 24 ساعة ينتهي الساعة ${startTime} من اليوم التالي`
+        : "اليوم الصباحي ينتهي الساعة 7:00 صباحاً";
+    }
+    function setBillingModeFromTouch(clientX) {
+      const track = document.getElementById("billingModeSwitch");
+      if (!track) return;
+      const rect = track.getBoundingClientRect();
+      const mode = clientX >= rect.left + rect.width / 2 ? "morning" : "24h";
+      if (billingModeSelect.value !== mode) {
+        billingModeSelect.value = mode;
+        amountManuallyEdited = false;
+        syncBillingModeSwitch();
+        updateBillingCalculation();
+      }
+    }
+    let billingModeDragging = false;
+    const billingModeTrack = document.getElementById("billingModeSwitch");
+    billingModeTrack?.addEventListener("pointerdown", event => {
+      billingModeDragging = true;
+      billingModeTrack.setPointerCapture?.(event.pointerId);
+      setBillingModeFromTouch(event.clientX);
+    });
+    billingModeTrack?.addEventListener("pointermove", event => {
+      if (billingModeDragging) setBillingModeFromTouch(event.clientX);
+    });
+    const stopBillingModeDrag = () => { billingModeDragging = false; };
+    billingModeTrack?.addEventListener("pointerup", stopBillingModeDrag);
+    billingModeTrack?.addEventListener("pointercancel", stopBillingModeDrag);
+    billingModeTrack?.querySelectorAll(".billing-mode-option").forEach(button => {
+      button.addEventListener("click", () => {
+        billingModeSelect.value = button.dataset.mode;
+        amountManuallyEdited = false;
+        syncBillingModeSwitch();
+        updateBillingCalculation();
+      });
+    });
     billingModeSelect.addEventListener("change", () => {
       amountManuallyEdited = false;
+      syncBillingModeSwitch();
       updateBillingCalculation();
     });
+    syncBillingModeSwitch();
     rentalQtyInput.addEventListener("input", () => {
       amountManuallyEdited = false;
       updateBillingCalculation();
@@ -1659,7 +1880,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     unitPriceInput.addEventListener("input",()=>{document.getElementById("visibleUnitPrice").value=unitPriceInput.value;});
     document.querySelectorAll("#accountStatusChoices button").forEach(btn=>btn.addEventListener("click",()=>{
       const net=Math.max(0,Number(document.getElementById("beforeDepositView").dataset.net)||0);
-      const deposit=Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      const deposit=Math.max(0,parseMoneyInput(document.getElementById("depositInput").value)||0);
       if(btn.dataset.status==="accounted"){showToast("اعتماد المحاسب إجراء مستقل بعد السداد والإرجاع من سجل الإيجارات.",true);return;}
       if(btn.dataset.status==="advance" && deposit<=0){showToast("أدخل مبلغ المقدم أولاً.",true);return;}
       if(btn.dataset.status==="unaccounted" && deposit>0){showToast("يوجد مبلغ مقدم فعلي؛ ستظهر الحالة قدم من الحساب.",true);return;}
@@ -1764,7 +1985,9 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const priceInputs=[document.getElementById("unitPriceInput"),document.getElementById("visibleUnitPrice")].filter(Boolean);
       priceInputs.forEach(el=>{el.readOnly=rules.allowPriceEdit===false;el.disabled=rules.allowPriceEdit===false;});
       const half=document.getElementById("halfDaySelect");
-      if(half){half.disabled=rules.allowHalfDay!==true;if(half.disabled)half.value="0";}
+      const selectedItem=state.inventory.find(x=>String(x.id)===String(rentalItemSelect.value));
+      const halfMap=rules.inventoryHalfDayByItem||{}; const itemAllowsHalf=!!selectedItem && (!Object.prototype.hasOwnProperty.call(halfMap,String(selectedItem.id)) || halfMap[String(selectedItem.id)]!==false);
+      if(half){half.disabled=!itemAllowsHalf;if(half.disabled)half.value="0";}
       document.querySelectorAll("[data-worker-close-action]").forEach(el=>{el.hidden=rules.allowCloseRental===false;});
       document.querySelectorAll('button[onclick*="returnRentalEquipment"],button[onclick*="handleCloseRental"]').forEach(el=>{el.hidden=rules.allowCloseRental===false;});
     }
@@ -1827,22 +2050,26 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         })
         .join("");
 
-      rentalItemSelect.innerHTML = state.inventory
+      const previousItemId = rentalItemSelect.value;
+      rentalItemSelect.innerHTML = `<option value="">اختر المعدة من المخزن</option>` + state.inventory
         .map((item) => {
           const disabledAttr = item.available <= 0 ? "disabled" : "";
           const suffix = item.available <= 0 ? " (غير متوفر)" : ` (متوفر: ${item.available})`;
-          return `<option value="${escapeHtml(String(item.id))}" ${disabledAttr}>${escapeHtml(
-            item.name + suffix
-          )}</option>`;
+          const halfDayMap = state.rules?.inventoryHalfDayByItem || {};
+          const halfDayAllowed = !Object.prototype.hasOwnProperty.call(halfDayMap, String(item.id)) || halfDayMap[String(item.id)] !== false;
+          const halfDayLabel = halfDayAllowed ? ' — نصف يوم متاح' : ' — يوم كامل فقط';
+          return `<option value="${escapeHtml(String(item.id))}" ${disabledAttr}>${escapeHtml(item.name + suffix + halfDayLabel)}</option>`;
         })
         .join("");
+      if (previousItemId && state.inventory.some(x => String(x.id) === String(previousItemId))) rentalItemSelect.value = previousItemId;
+      else rentalItemSelect.value = "";
 
       const selectedItem = state.inventory.find(
         (x) => String(x.id) === String(rentalItemSelect.value)
       );
       if (selectedItem && selectedItem.dailyPrice > 0 && !amountManuallyEdited) {
-        unitPriceInput.value = String(selectedItem.dailyPrice);
-        document.getElementById("visibleUnitPrice").value = String(selectedItem.dailyPrice);
+        unitPriceInput.value = formatMoneyNumber(selectedItem.dailyPrice);
+        document.getElementById("visibleUnitPrice").value = formatMoneyNumber(selectedItem.dailyPrice);
       }
       if(selectedItem && !document.getElementById("rentalItemSearch").value) document.getElementById("rentalItemSearch").value=selectedItem.name;
       updateBillingCalculation();
@@ -1853,9 +2080,13 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         (x) => String(x.id) === String(rentalItemSelect.value)
       );
       if (selectedItem && selectedItem.dailyPrice > 0) {
-        unitPriceInput.value = String(selectedItem.dailyPrice);
+        unitPriceInput.value = formatMoneyNumber(selectedItem.dailyPrice);
         amountManuallyEdited = false;
       }
+      const halfMap = state.rules?.inventoryHalfDayByItem || {};
+      const halfAllowed = selectedItem && (!Object.prototype.hasOwnProperty.call(halfMap, String(selectedItem.id)) || halfMap[String(selectedItem.id)] !== false);
+      const halfControl = document.getElementById('halfDaySelect');
+      if (halfControl) { halfControl.disabled = !halfAllowed; if (!halfAllowed) halfControl.value = '0'; }
       updateBillingCalculation();
     });
 
@@ -1948,8 +2179,10 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       document.body.classList.add("worker-screen-locked");
       document.getElementById("workerLocalLock").classList.add("open");
     }
+    if(localStorage.getItem("mustajer_worker_light")==="1") document.body.classList.add("light-worker-mode");
     document.getElementById("workerThemeToggle").addEventListener("click",()=>{
       document.body.classList.toggle("light-worker-mode");
+      localStorage.setItem("mustajer_worker_light",document.body.classList.contains("light-worker-mode")?"1":"0");
       document.getElementById("workerThemeLabel").textContent=document.body.classList.contains("light-worker-mode")?"تغيير إلى الوضع الداكن":"تغيير الوضع الداكن";
       closeWorkerDrawer();
     });
@@ -1995,7 +2228,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         : type==="daily" ? Math.max(0,Number(r.discountTotal)||unit*duration*qty)
         : type==="fixed" ? Math.max(0,Number(r.discountTotal)||unit)
         : Math.max(0,Number(r.discountTotal)||0);
-      const deposit=Math.max(0,Number(r.depositAmount)||0);
+      const deposit=Math.max(0,Number(r.totalPaid??r.depositAmount)||0);
       const net=gross===null?null:Math.max(0,gross-discount);
       const remaining=net===null?null:Math.max(0,net-deposit);
       return {gross,discount,deposit,remaining,net,valid:gross!==null&&gross>0};
@@ -2234,7 +2467,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       pendingAccountRentalId=String(r.id);
       document.getElementById("accountReceiptInfo").textContent=`المستأجر: ${r.customer} — المتبقي: ${formatMoney(f.remaining,r.currency)}`;
       const amount=document.getElementById("accountReceiptAmount");
-      amount.max=String(f.remaining);amount.value=String(f.remaining);
+      amount.max=String(f.remaining);amount.value=formatMoneyNumber(f.remaining);
       document.getElementById("accountReceiptReceiver").value=(cashBoxInput?.value||state.shift.workerName||"").trim();
       document.getElementById("accountReceiptModal").classList.add("show");
     }
@@ -2244,7 +2477,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const r=state.rentals.find(x=>String(x.id)===String(pendingAccountRentalId));
       if(!r)return;
       const f=rentalFinancials(r);
-      const received=Number(document.getElementById("accountReceiptAmount").value);
+      const received=parseMoneyInput(document.getElementById("accountReceiptAmount").value);
       const receiver=document.getElementById("accountReceiptReceiver").value.trim();
       if(!Number.isFinite(received)||received<=0||received>f.remaining){showToast("أدخل مبلغاً صحيحاً لا يتجاوز المتبقي.",true);return;}
       if(!receiver){showToast("اسم موظف الصندوق المستلم مطلوب.",true);return;}
@@ -2288,7 +2521,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     document.getElementById("openWithdrawalFromDrawer").addEventListener("click",()=>openWorkerMenuModal("withdrawalModal"));
     document.querySelectorAll("[data-close-modal]").forEach(b=>b.addEventListener("click",()=>document.getElementById(b.dataset.closeModal).classList.remove("show")));
     document.getElementById("maintenanceForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل الخربات"))return;const item=state.inventory.find(x=>String(x.id)===document.getElementById("maintenanceItemId").value);const qty=Number(document.getElementById("maintenanceQty").value);if(!item||qty<1||qty>Number(item.available||0)){document.getElementById("maintenanceFeedback").textContent="الكمية تتجاوز المتاح في المخزن.";return;}try{const report=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/maintenance`,{method:"POST",body:JSON.stringify({itemId:item.id,quantity:qty,reason:document.getElementById("maintenanceReason").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});item.available-=qty;renderInventory();document.getElementById("maintenanceFeedback").textContent="تم تسجيل الخربات وإرسالها للمدير؛ القطعة البديلة لا تدخل إلا بعد الاعتماد.";e.target.reset();}catch(err){document.getElementById("maintenanceFeedback").textContent=err.message;}});
-    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=Number(document.getElementById("withdrawalAmount").value);try{const result=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
+    document.getElementById("withdrawalForm").addEventListener("submit",async e=>{e.preventDefault();if(!assertCurrentShift("تسجيل السحبية"))return;try{if(!state.shift.serverRegistered)await registerShiftWithServer(state.shift);}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;return;}const amount=parseMoneyInput(document.getElementById("withdrawalAmount").value);if(!Number.isFinite(amount)||amount<0.01){document.getElementById("withdrawalFeedback").textContent="أدخل مبلغ سحب صحيحاً لا يقل عن 0.01.";return;}try{const result=await shopFetch(`/api/shop/${encodeURIComponent(shopIdInput.value.trim())}/withdrawals`,{method:"POST",body:JSON.stringify({amount,currency:document.getElementById("withdrawalCurrency").value,reason:document.getElementById("withdrawalReason").value,recipient:document.getElementById("withdrawalRecipient").value,workerName:state.shift.workerName,shiftId:state.shift.shiftId})});state.withdrawals=state.withdrawals||[];state.withdrawals.push(result.withdrawal);document.getElementById("withdrawalFeedback").textContent="تم الخصم فوراً من نقد الوردية. السحبية بانتظار اعتماد المدير.";e.target.reset();renderWalletScreen();}catch(err){document.getElementById("withdrawalFeedback").textContent=err.message;}});
 
     // 3. قراءة Bootstrap: { branding, rules, inventory, rentals }
     async function loadBootstrap() {
@@ -2311,6 +2544,9 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
 
         state.branding = (data && data.branding) || {};
         state.rules = (data && data.rules) || {};
+        localStorage.setItem(STORAGE.rules, JSON.stringify(state.rules));
+        window.mustajerMoneyDisplayFormat = state.rules.moneyDisplayFormat === "fixed2" ? "fixed2" : "integer";
+        bindMoneyInputFormatting();
         if(!state.shift || state.shift.status!=="open"){
           const remoteShift=(Array.isArray(data.shifts)?data.shifts:[]).find(x=>x.status==="open"&&x.periodKey===getShiftWindowInfo(new Date()).periodKey);
           if(remoteShift){state.shift={shiftId:remoteShift.shiftId||remoteShift.id,shopId,workerName:remoteShift.workerName||"",periodKey:remoteShift.periodKey,periodLabel:getShiftWindowInfo(new Date()).label,openingCash:Number(remoteShift.openingCash)||0,openingCurrency:remoteShift.openingCurrency||"YER",serverRegistered:true,status:"open",openedAt:remoteShift.openedAt,closedAt:null};saveShiftToStorage();shiftModal.classList.remove("show");}
@@ -2324,9 +2560,11 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
 
         const rawInv = Array.isArray(data && data.inventory) ? data.inventory : [];
         state.inventory = rawInv.map(normalizeInventoryItem);
+        localStorage.setItem(STORAGE.inventory, JSON.stringify(state.inventory));
 
         const rawRentals = Array.isArray(data && data.rentals) ? data.rentals : [];
         state.rentals = rawRentals.map(normalizeRentalItem);
+        localStorage.setItem(STORAGE.rentals, JSON.stringify(state.rentals));
         rebuildWalletMovementsFromRentals();
 
         renderBrandingAndRules();
@@ -2338,9 +2576,30 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         return true;
       } catch (err) {
         if (!isLocked) {
-          setConnStatus("خطأ اتصال", "err");
+          setConnStatus("غير متصل — بيانات محفوظة", "err");
         }
-        showToast(err.message || "تعذر جلب بيانات Bootstrap", true);
+        // Keep the last received equipment policy locally so half-day eligibility remains enforced offline.
+        try {
+          const cachedRules = JSON.parse(localStorage.getItem(STORAGE.rules) || '{}');
+          const cachedInventory = JSON.parse(localStorage.getItem(STORAGE.inventory) || '[]');
+          if (cachedRules && typeof cachedRules === 'object') state.rules = cachedRules;
+          if (Array.isArray(cachedInventory)) state.inventory = cachedInventory.map(normalizeInventoryItem);
+          const cachedRentals = JSON.parse(localStorage.getItem(STORAGE.rentals) || '[]');
+          if (Array.isArray(cachedRentals)) { state.rentals = cachedRentals.map(normalizeRentalItem); rebuildWalletMovementsFromRentals(); renderRentals(); }
+          // Reapply durable queued writes once after restart so offline-created rentals remain visible.
+          try {
+            const shop=getConfig().shopId, queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shop}`)||'[]'), appliedKey=`mustajer:offline-applied:${shop}`, applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
+            for(const op of queue){if(op.kind!=='http'||!op.operationId||applied.has(op.operationId))continue;const url=new URL(op.url,location.href), body=JSON.parse(op.body||'{}');
+              if(/\/rentals$/.test(url.pathname)&&op.method==='POST'){const r=body.rental||body,id=String(r.id||r.rentalId||'');if(id){const i=state.rentals.findIndex(x=>String(x.id)===id);if(i>=0)state.rentals[i]={...state.rentals[i],...r};else state.rentals.push(normalizeRentalItem(r));const item=state.inventory.find(x=>String(x.id)===String(r.itemId));if(item&&String(r.action||body.action||'create')==='create')item.available=Math.max(0,Number(item.available||0)-Number(r.quantity||r.qty||1));if(item&&String(r.action||body.action||'')==='close')item.available=Math.min(Number(item.quantity||item.qty||0),Number(item.available||0)+Number(r.quantity||r.qty||1));}}
+              if(/\/maintenance$/.test(url.pathname)&&op.method==='POST'){const item=state.inventory.find(x=>String(x.id)===String(body.itemId));if(item)item.available=Math.max(0,Number(item.available||0)-Number(body.quantity||1));}
+              if(/\/inventory$/.test(url.pathname)&&op.method==='PUT'&&Array.isArray(body.items))state.inventory=body.items.map(normalizeInventoryItem);
+              applied.add(op.operationId);
+            }
+            localStorage.setItem(appliedKey,JSON.stringify([...applied]));localStorage.setItem(STORAGE.inventory,JSON.stringify(state.inventory));localStorage.setItem(STORAGE.rentals,JSON.stringify(state.rentals));renderInventory();renderRentals();
+          } catch(_) {}
+          applyWorkerRules(); renderInventory();
+        } catch (_) {}
+        showToast(err.message || "تعذر جلب بيانات Bootstrap؛ تم الإبقاء على آخر إعدادات المعدات المحفوظة محلياً.", true);
         return false;
       } finally {
         bootstrapBtn.disabled = false;
@@ -2392,10 +2651,10 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const billingMode = billingModeSelect.value === "24h" ? "24h" : "morning";
       const duration = Math.max(0.5, Number.parseFloat(durationInput.value) || 1);
       const customer = (rentalCustomerInput.value || "").trim();
-      const unitPrice = Math.max(0, Number(unitPriceInput.value) || 0);
-      const amount = Math.max(0, Number(rentalAmountInput.value) || 0);
-      const dailyDiscountAmount = Math.max(0, Number(document.getElementById("dailyDiscountAmountInput").value)||0);
-      const fixedDiscountAmount = Math.max(0, Number(document.getElementById("fixedDiscountAmountInput").value)||0);
+      const unitPrice = Math.max(0, parseMoneyInput(unitPriceInput.value) || 0);
+      const amount = Math.max(0, parseMoneyInput(rentalAmountInput.value) || 0);
+      const dailyDiscountAmount = Math.max(0, parseMoneyInput(document.getElementById("dailyDiscountAmountInput").value)||0);
+      const fixedDiscountAmount = Math.max(0, parseMoneyInput(document.getElementById("fixedDiscountAmountInput").value)||0);
       const discountType = dailyDiscountAmount>0 && fixedDiscountAmount>0 ? "both" : dailyDiscountAmount>0 ? "daily" : fixedDiscountAmount>0 ? "fixed" : "none";
       const discountAmount = dailyDiscountAmount || fixedDiscountAmount;
       const discountBreakdown = calculateDiscountBreakdown(
@@ -2407,7 +2666,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       const discountTotal = discountBreakdown.total;
 
       const netBeforeDeposit=Math.max(0,qty*duration*unitPrice-discountTotal);
-      const enteredDeposit=Math.max(0,Number(document.getElementById("depositInput").value)||0);
+      const enteredDeposit=Math.max(0,parseMoneyInput(document.getElementById("depositInput").value)||0);
       if(enteredDeposit>netBeforeDeposit){showToast("المقدم لا يمكن أن يتجاوز الإجمالي بعد الخصم.",true);return;}
       if(cashBoxInput && !cashBoxInput.readOnly && !cashBoxInput.value.trim()){
         showToast("اسم موظف الصندوق الآخر إلزامي عند اختياره.",true);cashBoxInput.focus();return;
@@ -2423,6 +2682,16 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
       }
       if (qty > item.available) {
         showToast(`الكمية المطلوبة (${qty}) تتجاوز المتوفر (${item.available}).`, true);
+        return;
+      }
+      const halfDayMap = state.rules?.inventoryHalfDayByItem || {};
+      const itemAllowsHalfDay = !Object.prototype.hasOwnProperty.call(halfDayMap, String(item.id)) || halfDayMap[String(item.id)] !== false;
+      const selectedHalfAdjustment = Number(document.getElementById("halfDaySelect").value)||0;
+      const hasHalfDayDuration = Math.abs(duration - Math.round(duration)) > 0.000001 || selectedHalfAdjustment !== 0;
+      if (hasHalfDayDuration && !itemAllowsHalfDay) {
+        showToast(`لا يمكن إنشاء إيجار نصف يوم للمعدة «${item.name}»؛ إعداد المدير يسمح باليوم الكامل فقط.`, true);
+        document.getElementById("halfDaySelect").value = "0";
+        updateBillingCalculation();
         return;
       }
 
@@ -2454,7 +2723,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
           endTime: document.getElementById("rentalEndTime").value,
           currency: document.getElementById("currencySelect").value,
           accountStatus: enteredDeposit>0 ? "advance" : "unaccounted",
-          depositAmount: Math.max(0,Number(document.getElementById("depositInput").value)||0),
+          depositAmount: Math.max(0,parseMoneyInput(document.getElementById("depositInput").value)||0),
           cashBox: document.getElementById("cashBoxInput").value.trim(),
           cashBoxName: document.getElementById("cashBoxInput").value.trim(),
           notes: document.getElementById("rentalNotesInput").value.trim(),
@@ -2674,12 +2943,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
         ? "24 ساعة"
         : "صباحية - آخر موعد 7:00 ص";
       const fridayDeducted = Math.max(0, Number(r.fridaysDeducted ?? r.discountedFridays ?? r.fridayDiscountDays ?? 0) || 0);
-      const money = n => {
-        const value = Number(n) || 0;
-        return Math.abs(value) >= 1500
-          ? Math.round(value).toLocaleString("en-US")
-          : value.toLocaleString("en-US", { maximumFractionDigits: 2 });
-      };
+      const money = n => formatMoneyNumber(Number(n) || 0);
 
       invShopName.textContent = shopName;
       invShopSub.innerHTML = `
@@ -2730,6 +2994,14 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
     window.returnRentalEquipment = returnRentalEquipment;
     window.approveRentalAccount = approveRentalAccount;
     window.openInvoiceModal = openInvoiceModal;
+    window.openHistoricalInvoice = function(row) {
+      if (!row || !(row.id || row.rentalId || row._id)) return;
+      const id=String(row.id || row.rentalId || row._id);
+      const existing=state.rentals.find(x=>String(x.id)===id);
+      if(existing) Object.assign(existing,Object.fromEntries(Object.entries(row).filter(([,v])=>v!==null&&v!==undefined&&v!=='')));
+      else state.rentals.push({...row,id});
+      openInvoiceModal(encodeURIComponent(id));
+    };
     window.closeInvoiceModal = closeInvoiceModal;
 
     syncInventoryBtn.addEventListener("click", async () => {
@@ -2788,7 +3060,7 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
 
     function captureWorkerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id&&el.type!=='hidden').map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
     function restoreWorkerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&el.tagName==='SELECT'){if([...el.options].some(o=>o.value===item.value))el.value=item.value;}else if(el.value!==item.value)el.value=item.value;}}
-    document.getElementById('workerRefreshBtn').addEventListener('click',async()=>{const btn=document.getElementById('workerRefreshBtn'),draft=captureWorkerDraft(),pendingInventory=inventorySyncPending,localInventory=pendingInventory?state.inventory.map(x=>({...x})):null;btn.disabled=true;try{const ok=await loadBootstrap();if(pendingInventory&&localInventory){state.inventory=localInventory;renderInventory();renderInventorySyncPending();}restoreWorkerDraft(draft);if(ok)showToast('تم تحديث بيانات الواجهة مع الحفاظ على الإدخالات الحالية');}finally{btn.disabled=false;}});
+    document.getElementById('workerRefreshBtn').addEventListener('click',async()=>{const btn=document.getElementById('workerRefreshBtn'),draft=captureWorkerDraft(),pendingInventory=inventorySyncPending,localInventory=pendingInventory?state.inventory.map(x=>({...x})):null;btn.disabled=true;try{const ok=await loadBootstrap();if(ok&&pendingInventory&&localInventory){const remote=state.inventory.map(x=>({...x})),merged=new Map(remote.map(x=>[String(x.id),x]));localInventory.forEach(local=>merged.set(String(local.id),local));state.inventory=[...merged.values()];renderInventory();renderInventorySyncPending();}restoreWorkerDraft(draft);const searchBox=document.getElementById('equipmentSearchResults');if(searchBox?.classList.contains('show'))renderEquipmentSearch();if(ok)showToast('تم تحديث بيانات المحل والمخزون من السيرفر بنجاح');else showToast('تعذر تحديث بيانات المحل؛ تحقق من الاتصال.',true);}finally{btn.disabled=false;}});
 
     // Android native back: close the topmost UI first, then return through worker tabs.
     window.__mustajerBackHandler = function(){
@@ -2877,5 +3149,46 @@ button, .btn-primary, .btn-success, .btn-warning, .btn-danger, .btn-ghost { bord
   window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng,clearImage:()=>{currentPng=null;}};
 })();
 </script>
-<script src="capacitor-app-bridge.js"></script></body>
+
+<script>
+(function installLatinDigitDisplay() {
+  const latinize = value => String(value ?? "").replace(/[٠-٩۰-۹]/g, ch => {
+    const code = ch.charCodeAt(0);
+    return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+  });
+  const fixElement = el => {
+    if (!el || !el.getAttribute) return;
+    if (el.matches("input,textarea")) {
+      if (el.value) el.value = latinize(el.value);
+      if (el.placeholder) el.placeholder = latinize(el.placeholder);
+    }
+    if (el.matches("input[type=date],input[type=time],input[type=datetime-local]")) el.lang = "en";
+    if (el.title) el.title = latinize(el.title);
+  };
+  const fixNode = node => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const next = latinize(node.nodeValue);
+      if (next !== node.nodeValue) node.nodeValue = next;
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      fixElement(node);
+      node.querySelectorAll?.("input,textarea,[title],input[type=date],input[type=time],input[type=datetime-local]").forEach(fixElement);
+      node.childNodes.forEach(fixNode);
+    }
+  };
+  const start = () => {
+    fixNode(document.body);
+    document.addEventListener("input", event => fixElement(event.target));
+    document.addEventListener("change", event => fixElement(event.target));
+    const observer = new MutationObserver(records => records.forEach(record => {
+      record.addedNodes.forEach(fixNode);
+      if (record.type === "characterData") fixNode(record.target);
+    }));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
+  else start();
+})();
+</script>
+
+<script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script></body>
 </html>

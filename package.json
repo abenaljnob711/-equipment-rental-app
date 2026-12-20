@@ -6,15 +6,14 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check pg-store.js && node --check test-dummy.js",
-    "test:dummy": "node test-dummy.js"
+    "check": "node --check server.js && node --check pg-store.js && node --check mustajer-feature-center.js && node --check capacitor-app-bridge.js && node --check half-day-policy.js && node --check sync-conflict-policy.js && node test-review.js && node test-unified-source.js"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.21.2",
-    "pg": "^8.16.3"
+    "express": "4.21.2",
+    "cors": "2.8.5",
+    "pg": "8.16.3"
   }
 }

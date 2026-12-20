@@ -391,9 +391,9 @@
 :root { --manager-ui-icon:17px; }
 body { padding-bottom:72px; line-height:1.45; }
 #managerMenuToggle { width:34px; height:34px; font-size:19px; border-radius:9px; }
-#managerHeader { min-height:54px; padding:7px 10px; gap:7px; }
+#managerHeader { min-height:54px; padding:7px 10px 7px 158px; gap:7px; }
 #managerLogoImg { width:28px; height:28px; border-radius:7px; }
-#managerShopTitle { font-size:.95rem; }
+#managerShopTitle { font-size:.95rem; max-width:100%; }
 .sub-badge { font-size:.68rem; padding:3px 7px; }
 .container { margin:9px auto; padding:0 8px; }
 .card { padding:10px; margin-bottom:8px; border-radius:12px; }
@@ -420,10 +420,54 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 .app-drawer { gap:6px; padding:58px 10px 12px; }
 .app-drawer button { min-height:35px; padding:7px 9px; border-radius:8px; font-size:.8rem; }
 #managerApprovalsModal > div { padding:12px!important; border-radius:12px!important; }
-.mustajer-refresh-btn{position:fixed;right:12px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:10010;min-height:31px;padding:5px 10px;font-size:.72rem;box-shadow:0 4px 14px #0005;}
+.mustajer-refresh-btn{position:fixed;left:58px;right:auto;top:10px;bottom:auto;z-index:10021;min-width:88px;min-height:42px;padding:8px 12px;font-size:.82rem;box-shadow:0 4px 14px #0005;display:inline-flex;align-items:center;justify-content:center;gap:5px;}
 #managerApprovalsModal button { min-height:30px; padding:5px 8px; }
-@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px; } }
+@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px 6px 158px; } #managerShopTitle { white-space:normal; } }
 
+
+/* أوضاع ألوان متكاملة */
+body.light-mode {
+  --bg:#f1f4f8!important; --card:#ffffff!important; --input-bg:#f8fafc!important;
+  --text:#172033!important; --muted:#475569!important; --border:#cbd5e1!important;
+  --secondary:#e2e8f0!important; --secondary-hover:#cbd5e1!important;
+}
+body.light-mode, body.light-mode main, body.light-mode .container { background:var(--bg)!important;color:var(--text)!important; }
+body.light-mode header#managerHeader, body.light-mode .card, body.light-mode .stat-box,
+body.light-mode .toggle-row, body.light-mode .app-drawer, body.light-mode .modal > div,
+body.light-mode .bottom-nav, body.light-mode .table-wrap, body.light-mode .empty-box,
+body.light-mode .shop-card, body.light-mode .invoice-row {
+  background:#fff!important;color:#172033!important;border-color:#cbd5e1!important;
+}
+body.light-mode input, body.light-mode select, body.light-mode textarea,
+body.light-mode .field input, body.light-mode .field select, body.light-mode .field textarea {
+  background:#f8fafc!important;color:#172033!important;border-color:#cbd5e1!important;
+}
+body.light-mode input::placeholder, body.light-mode textarea::placeholder { color:#64748b!important;opacity:1; }
+body.light-mode button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-warning),
+body.light-mode .btn-secondary, body.light-mode .switch-btn, body.light-mode .app-menu-toggle,
+body.light-mode #managerRefreshBtn, body.light-mode .bottom-nav .nav-btn { color:#172033!important; }
+body.light-mode .app-menu-toggle, body.light-mode #managerRefreshBtn { background:#fff!important;border-color:#94a3b8!important; }
+body.light-mode table, body.light-mode th, body.light-mode td { color:#172033!important;border-color:#cbd5e1!important; }
+body.light-mode th { background:#e9eef5!important;color:#334155!important; }
+body.light-mode .sub-badge.badge-ok { background:#d1fae5!important;color:#047857!important; }
+body.light-mode .sub-badge.badge-warn { background:#fee2e2!important;color:#b91c1c!important; }
+body.light-mode .switch-btn.switch-on { background:#d1fae5!important;color:#065f46!important; }
+body.light-mode .switch-btn.switch-off { background:#e2e8f0!important;color:#334155!important; }
+
+
+body.light-mode .app-menu-toggle, body.light-mode #managerRefreshBtn,
+body.light-mode .app-drawer button, body.light-mode .modal button:not(.btn-primary):not(.btn-success):not(.btn-danger),
+body.light-mode .section .card-title button { color:#172033!important; }
+body.light-mode .modal, body.light-mode .modal-content, body.light-mode #lockScreen .lock-card,
+body.light-mode #sharedLockScreen .lock-card, body.light-mode #managerApprovalsModal > div,
+body.light-mode .confirm-dialog, body.light-mode .dropdown-menu { background:#fff!important;color:#172033!important;border-color:#cbd5e1!important; }
+body.light-mode .modal h3, body.light-mode .modal h4, body.light-mode .modal p,
+body.light-mode .modal label, body.light-mode .app-drawer button { color:#172033!important; }
+body.light-mode .bottom-nav .nav-btn.active { color:#047857!important; }
+body.light-mode .bottom-nav .nav-btn:not(.active) { color:#475569!important; }
+body.light-mode .table-wrap table tbody tr:nth-child(even) { background:#f8fafc!important; }
+body.light-mode .table-wrap table tbody tr:nth-child(odd) { background:#fff!important; }
+body.light-mode .app-drawer-backdrop, body.light-mode .modal-backdrop { background:rgba(15,23,42,.38)!important; }
 </style>
 </head>
 <body>
@@ -476,7 +520,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       <span id="managerShopTitle">مُستأجر - المدير</span>
     </div>
     <span id="managerSubBadge" class="sub-badge badge-warn" onclick="openLockScreenWithCurrent()">جاري الفحص...</span>
-    <button type="button" id="managerRefreshBtn" class="btn btn-secondary btn-sm mustajer-refresh-btn">تحديث الواجهة</button>
+    <button type="button" id="managerRefreshBtn" class="btn btn-secondary btn-sm mustajer-refresh-btn" aria-label="تحديث المخزون والحركة من السيرفر"><span aria-hidden="true">↻</span> تحديث</button>
   </header>
 
   <main class="container">
@@ -541,10 +585,6 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         </div>
 
         <div class="toggle-row">
-          <div><div class="toggle-info-title">السماح للعامل بإضافة أو خصم نصف يوم</div><div class="toggle-info-sub">مفتوح: يظهر خيار نصف اليوم للعامل | مغلق: يُعطّل</div></div>
-          <button type="button" id="toggleAllowHalfDayBtn" class="switch-btn switch-off" onclick="toggleRule('allowHalfDay')">مغلق</button>
-        </div>
-        <div class="toggle-row">
           <div>
             <div class="toggle-info-title">السماح للعامل بتقفيل العمليات</div>
             <div class="toggle-info-sub">مفتوح: يمكنه تقفيل وإرجاع المعدات | مغلق: يقتصر على تسجيل التأجير</div>
@@ -556,12 +596,20 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 
         <div class="field" style="margin-top: 10px;">
           <label for="maxDiscountInput">الحد الأقصى للخصم المسموح للعامل (ريال)</label>
-          <input type="number" id="maxDiscountInput" class="num-en" min="0" step="any" value="0" />
+          <input type="text" inputmode="decimal" id="maxDiscountInput" class="num-en" data-money-input min="0" value="0" />
         </div>
         <div class="field" style="margin-top: 10px;">
           <label for="exchangeRateInput">سعر صرف الريال السعودي مقابل اليمني</label>
-          <input type="number" id="exchangeRateInput" class="num-en" min="0" step="any" value="0" placeholder="مثال: 410" />
+          <input type="text" inputmode="decimal" id="exchangeRateInput" class="num-en" data-money-input min="0" value="0" placeholder="مثال: 410" />
           <small class="hint">يُحفظ ضمن إعدادات المحل ويُعاد للعامل عبر Bootstrap.</small>
+        </div>
+        <div class="field" style="margin-top: 10px;">
+          <label for="moneyDisplayFormatSelect">شكل عرض المبالغ</label>
+          <select id="moneyDisplayFormatSelect" class="num-en">
+            <option value="integer">1,000 بدون كسور</option>
+            <option value="fixed2">1,000.00 بكسور</option>
+          </select>
+          <small class="hint">يُحفظ ضمن إعدادات المحل ويصل للعامل عبر Bootstrap دون تغيير المبالغ المحفوظة.</small>
         </div>
         <div class="field" style="margin-top: 10px;">
           <label for="workerPinRecoveryCodeInput">رمز استعادة قفل العامل (خاص بالمدير)</label>
@@ -580,7 +628,8 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         <div class="grid-2" style="margin-bottom:14px;">
           <div class="field"><label for="newEquipmentName">اسم المعدة الجديدة</label><input id="newEquipmentName" type="text" placeholder="اسم المعدة" /></div>
           <div class="field"><label for="newEquipmentQty">الكمية</label><input id="newEquipmentQty" type="number" min="1" value="1" /></div>
-          <div class="field"><label for="newEquipmentPrice">السعر اليومي</label><input id="newEquipmentPrice" type="number" min="0" step="any" value="0" /></div>
+          <div class="field"><label for="newEquipmentPrice">السعر اليومي</label><input id="newEquipmentPrice" type="text" inputmode="decimal" data-money-input min="0" value="0" /></div>
+          <div class="field"><label for="newEquipmentHalfDay">نصف اليوم</label><select id="newEquipmentHalfDay" required><option value="" selected disabled>اختر سياسة نصف اليوم</option><option value="true">نصف يوم متاح</option><option value="false">يوم كامل فقط</option></select></div>
           <div class="field" style="display:flex;align-items:end"><button type="button" class="btn btn-primary" onclick="addEquipmentToInventory()">إضافة معدة</button></div>
         </div>
         <div id="managerPricingContainer"></div>
@@ -654,9 +703,10 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       allowPriceEdit: true,
       allowDiscount: true,
       allowCloseRental: true,
-      allowHalfDay: false,
       maxDiscount: 0,
-      exchangeRate: 0
+      exchangeRate: 0,
+      moneyDisplayFormat: "integer",
+      inventoryHalfDayByItem: {}
     };
     let currentInventory = [];
     let currentRentals = [];
@@ -679,11 +729,84 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
     }
 
-    function formatMoney(val) {
-      return (Number(val) || 0).toLocaleString('en-US', {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
+
+
+    function latinizeDigits(value) {
+      return String(value ?? "").replace(/[٠-٩۰-۹]/g, ch => {
+        const code = ch.charCodeAt(0);
+        return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
       });
+    }
+    function getMoneyFractionMode() {
+      return (window.mustajerMoneyDisplayFormat || "integer") === "fixed2" ? "fixed2" : "integer";
+    }
+    function formatMoneyNumber(value) {
+      const number = Number(latinizeDigits(value));
+      if (!Number.isFinite(number)) return "—";
+      const fixed = getMoneyFractionMode() === "fixed2";
+      return new Intl.NumberFormat("en-US", {
+        useGrouping: Math.abs(number) > 1500,
+        minimumFractionDigits: fixed ? 2 : 0,
+        maximumFractionDigits: fixed ? 2 : 0
+      }).format(number);
+    }
+    function moneyInputRaw(value) {
+      return latinizeDigits(value).replace(/,/g, "").replace(/[^\d.-]/g, "").trim();
+    }
+    function parseMoneyInput(value) {
+      const raw = moneyInputRaw(value);
+      if (!raw) return 0;
+      const number = Number(raw);
+      return Number.isFinite(number) ? number : NaN;
+    }
+    function formatMoneyTyping(input) {
+      if (!input || input.value === "") return;
+      const before = input.value;
+      const caret = input.selectionStart ?? before.length;
+      const rawBeforeCaret = before.slice(0, caret);
+      const raw = moneyInputRaw(before);
+      if (!raw || !/^-?\d*(?:\.\d*)?$/.test(raw)) return;
+      const number = Number(raw);
+      if (!Number.isFinite(number)) return;
+      const parts = raw.split(".");
+      const integerDigits = (parts[0] || "0").replace("-", "");
+      const grouped = Math.abs(number) > 1500
+        ? integerDigits.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
+        : integerDigits;
+      const formatted = (raw.startsWith("-") ? "-" : "") + grouped + (parts.length > 1 ? "." + parts.slice(1).join("") : "");
+      const count = rawBeforeCaret.replace(/[^\d.]/g, "").length;
+      let nextCaret = 0, seen = 0;
+      while (nextCaret < formatted.length && seen < count) {
+        if (/[0-9.]/.test(formatted[nextCaret])) seen++;
+        nextCaret++;
+      }
+      input.value = formatted;
+      try { input.setSelectionRange(nextCaret, nextCaret); } catch (_) {}
+    }
+    function formatMoneyInputElement(input) {
+      if (!input) return;
+      input.type = "text";
+      input.inputMode = "decimal";
+      if (input.value === "") return;
+      const number = parseMoneyInput(input.value);
+      if (Number.isFinite(number)) input.value = formatMoneyNumber(number);
+    }
+    function bindMoneyInputFormatting(root = document) {
+      root.querySelectorAll?.("[data-money-input]").forEach(formatMoneyInputElement);
+      if (document.__mustajerMoneyFormattingBound) return;
+      document.__mustajerMoneyFormattingBound = true;
+      document.addEventListener("input", event => {
+        const input = event.target.closest?.("[data-money-input]");
+        if (input) formatMoneyTyping(input);
+      });
+      document.addEventListener("focusout", event => {
+        const input = event.target.closest?.("[data-money-input]");
+        if (input) formatMoneyInputElement(input);
+      });
+    }
+
+    function formatMoney(val) {
+      return formatMoneyNumber(Number(val) || 0);
     }
 
     function escapeHtml(str) {
@@ -881,8 +1004,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         { id: 'toggleRequireClientBtn', key: 'requireClientName' },
         { id: 'toggleAllowPriceEditBtn', key: 'allowPriceEdit' },
         { id: 'toggleAllowDiscountBtn', key: 'allowDiscount' },
-        { id: 'toggleAllowCloseBtn', key: 'allowCloseRental' },
-        { id: 'toggleAllowHalfDayBtn', key: 'allowHalfDay' }
+        { id: 'toggleAllowCloseBtn', key: 'allowCloseRental' }
       ];
 
       map.forEach(({ id, key }) => {
@@ -894,8 +1016,8 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       });
 
       const maxDiscEl = document.getElementById('maxDiscountInput');
-      if (maxDiscEl) maxDiscEl.value = String(currentRules.maxDiscount || 0);
-      const rateEl=document.getElementById('exchangeRateInput'); if(rateEl) rateEl.value=String(currentRules.exchangeRate||0);
+      if (maxDiscEl) maxDiscEl.value = formatMoneyNumber(currentRules.maxDiscount || 0);
+      const rateEl=document.getElementById('exchangeRateInput'); if(rateEl) rateEl.value=formatMoneyNumber(currentRules.exchangeRate||0);
     }
 
     function toggleRule(key) {
@@ -912,9 +1034,11 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
     async function saveManagerRulesToServer() {
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const shopId = getShopId();
-      const maxDisc = Math.max(0, Number(document.getElementById('maxDiscountInput').value) || 0);
+      const maxDisc = Math.max(0, parseMoneyInput(document.getElementById('maxDiscountInput').value) || 0);
       currentRules.maxDiscount = maxDisc;
-      currentRules.exchangeRate = Math.max(0,Number(document.getElementById('exchangeRateInput')?.value)||0);
+      currentRules.exchangeRate = Math.max(0,parseMoneyInput(document.getElementById('exchangeRateInput')?.value)||0);
+      currentRules.moneyDisplayFormat = document.getElementById('moneyDisplayFormatSelect')?.value === 'fixed2' ? 'fixed2' : 'integer';
+      window.mustajerMoneyDisplayFormat = currentRules.moneyDisplayFormat;
       const recoveryInput=document.getElementById('workerPinRecoveryCodeInput');
       const recoveryCode=(recoveryInput?.value||'').trim();
       if(recoveryCode){
@@ -930,7 +1054,8 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
           body: JSON.stringify({ rules: currentRules })
         });
         if(recoveryCode) recoveryInput.value='';
-        showFeedback('rulesFeedbackBox', recoveryCode?'تم حفظ الصلاحيات وسر الاستعادة المشفر. احتفظ بالرمز لدى المدير فقط.':'تم حفظ صلاحيات العامل في السيرفر وتطبيقها على المحل.');
+        renderPricingTable(); renderReportsAndActivity();
+        showFeedback('rulesFeedbackBox', recoveryCode?'تم حفظ الصلاحيات وسر الاستعادة المشفر. احتفظ بالرمز لدى المدير فقط.':'تم حفظ إعدادات العرض والصلاحيات في السيرفر وتطبيقها على المحل.');
       } catch (err) {
         showFeedback('rulesFeedbackBox', err.message, false);
       }
@@ -950,8 +1075,9 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
           <td class="num-en">${idx + 1}</td>
           <td><strong>${escapeHtml(item.name)}</strong></td>
           <td class="num-en">${item.qty}</td>
+          <td><select class="halfday-item-setting" data-item-id="${escapeHtml(item.id)}" aria-label="إعداد نصف اليوم للمعدة ${escapeHtml(item.name)}"><option value="legacy" ${!Object.prototype.hasOwnProperty.call(currentRules.inventoryHalfDayByItem||{},String(item.id))?'selected':''}>الوضع الحالي للمعدة</option><option value="true" ${currentRules.inventoryHalfDayByItem?.[String(item.id)]===true?'selected':''}>نصف يوم متاح</option><option value="false" ${currentRules.inventoryHalfDayByItem?.[String(item.id)]===false?'selected':''}>يوم كامل فقط</option></select></td>
           <td>
-            <input type="number" id="priceField_${escapeHtml(item.id)}" class="price-edit-input num-en" min="0" step="any" value="${item.price}" />
+            <input type="text" inputmode="decimal" id="priceField_${escapeHtml(item.id)}" class="price-edit-input num-en" data-money-input min="0" value="${formatMoneyNumber(item.price ?? item.dailyPrice ?? 0)}" />
           </td>
           <td>
             <button type="button" class="btn btn-success btn-sm" onclick="updateItemPriceInServer('${escapeHtml(item.id)}')">حفظ السعر</button>
@@ -967,6 +1093,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
                 <th>#</th>
                 <th>الصنف</th>
                 <th>الكمية</th>
+                <th>السماح بنصف يوم</th>
                 <th>السعر اليومي</th>
                 <th>تحديث</th>
               </tr>
@@ -975,20 +1102,46 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
           </table>
         </div>
       `;
+      bindMoneyInputFormatting(container);
+      container.querySelectorAll('.halfday-item-setting').forEach(select=>select.addEventListener('change',()=>saveEquipmentHalfDaySetting(select.dataset.itemId,select.value)));
+    }
+
+    async function saveEquipmentHalfDaySetting(itemId, choice) {
+      if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      currentRules.inventoryHalfDayByItem = currentRules.inventoryHalfDayByItem || {};
+      if (choice === 'legacy') delete currentRules.inventoryHalfDayByItem[String(itemId)];
+      else currentRules.inventoryHalfDayByItem[String(itemId)] = choice === true || choice === 'true';
+      try {
+        await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
+        showFeedback('pricingFeedbackBox', choice === 'legacy' ? 'تمت إعادة المعدة إلى وضعها السابق دون فرض سياسة جديدة.' : (choice === true || choice === 'true') ? 'تم السماح بنصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.' : 'تم منع نصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.');
+      } catch(err) {
+        showFeedback('pricingFeedbackBox', `تعذر حفظ إعداد نصف اليوم: ${err.message}`, false);
+        renderPricingTable();
+      }
     }
 
     async function addEquipmentToInventory() {
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const name = document.getElementById('newEquipmentName').value.trim();
       const qty = Math.max(1, Number.parseInt(document.getElementById('newEquipmentQty').value, 10) || 1);
-      const price = Math.max(0, Number(document.getElementById('newEquipmentPrice').value) || 0);
+      const price = Math.max(0, parseMoneyInput(document.getElementById('newEquipmentPrice').value) || 0);
       if (!name) return showFeedback('pricingFeedbackBox', 'أدخل اسم المعدة.', false);
+      const halfDayChoice = document.getElementById('newEquipmentHalfDay').value;
+      if (halfDayChoice !== 'true' && halfDayChoice !== 'false') return showFeedback('pricingFeedbackBox', 'اختر سياسة نصف اليوم للمعدة الجديدة قبل الحفظ.', false);
       const item = { id: `EQ-${Date.now().toString(36).toUpperCase()}`, name, qty, total: qty, available: qty, price, dailyPrice: price };
+      currentRules.inventoryHalfDayByItem = currentRules.inventoryHalfDayByItem || {};
+      currentRules.inventoryHalfDayByItem[item.id] = halfDayChoice === 'true';
       const updatedList = [...currentInventory, item];
       try {
-        await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/inventory`, { method: 'PUT', body: JSON.stringify({ items: updatedList }) });
-        currentInventory = updatedList; renderPricingTable();
+        // Persist the required per-item half-day choice before creating the new inventory row.
+        // Existing equipment without a policy entry is intentionally left untouched (legacy behavior).
+        await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
+        const saved = await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/inventory`, { method: 'PUT', body: JSON.stringify({ items: updatedList }) });
+        const savedItems = Array.isArray(saved.items) ? saved.items : (Array.isArray(saved.inventory) ? saved.inventory : updatedList);
+        currentInventory = savedItems.map(x => ({...x, qty:Number(x.qty ?? x.quantity ?? x.total ?? 0)||0, price:Number(x.price ?? x.dailyPrice ?? 0)||0, available:Number(x.available ?? x.qty ?? x.quantity ?? 0)||0}));
+        renderPricingTable();
         document.getElementById('newEquipmentName').value = '';
+        document.getElementById('newEquipmentHalfDay').value = 'false';
         showFeedback('pricingFeedbackBox', 'تم إرسال المعدة الجديدة إلى السيرفر وحفظها.');
       } catch (err) { showFeedback('pricingFeedbackBox', `لم يقبل السيرفر إضافة المعدة أو تعذر الحفظ: ${err.message}`, false); }
     }
@@ -997,7 +1150,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const input = document.getElementById(`priceField_${itemId}`);
       if (!input) return;
-      const newPrice = Number(input.value);
+      const newPrice = parseMoneyInput(input.value);
       if (!Number.isFinite(newPrice) || newPrice < 0) {
         return showFeedback('pricingFeedbackBox', 'يرجى إدخال سعر صحيح.', false);
       }
@@ -1008,11 +1161,17 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       );
 
       try {
-        await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
+        const saved = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/inventory`, {
           method: 'PUT',
           body: JSON.stringify({ items: updatedList })
         });
-        currentInventory = updatedList;
+        const savedItems = Array.isArray(saved.items) ? saved.items : (Array.isArray(saved.inventory) ? saved.inventory : updatedList);
+        currentInventory = savedItems.map(item => ({
+          ...item,
+          qty: Number(item.qty ?? item.quantity ?? item.total ?? 0) || 0,
+          available: Number(item.available ?? item.qty ?? item.quantity ?? 0) || 0,
+          price: Number(item.price ?? item.dailyPrice ?? 0) || 0
+        }));
         renderPricingTable();
         showFeedback('pricingFeedbackBox', 'تم تحديث السعر في السيرفر بنجاح.');
       } catch (err) {
@@ -1108,7 +1267,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       const savedDaily=Math.max(0,Number(r.dailyDiscountAmount)||0),savedFixed=Math.max(0,Number(r.fixedDiscountAmount)||0);
       const discount=r.discountTotal!==undefined&&r.discountTotal!==null&&r.discountTotal!==''&&Number.isFinite(Number(r.discountTotal))?Math.max(0,Number(r.discountTotal)||0):(savedDaily||savedFixed)?savedDaily*days*qty+savedFixed:r.discountType==='daily'?Math.max(0,Number(r.discountAmount)||0)*days*qty:r.discountType==='fixed'?Math.max(0,Number(r.discountAmount)||0):0;
       const net=Math.max(0,gross-discount);
-      const deposit=Math.max(0,Number(r.depositAmount??r.advanceAmount??0)||0);
+      const deposit=Math.max(0,Number(r.totalPaid??r.depositAmount??r.advanceAmount??0)||0);
       const remaining=Math.max(0,net-deposit);
       const returned=r.equipmentReturned===true||r.returned===true||r.status==='closed';
       const accounted=(String(r.accountStatus||'').toLowerCase()==='accounted'||r.accountStatus==='محاسب')&&!!String(r.accountedAt||'').trim()&&!!String(r.accountedBy||'').trim()&&remaining===0;
@@ -1150,13 +1309,22 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
       if(!Number.isNaN(a.getTime())&&!Number.isNaN(b.getTime())){for(let d=new Date(a),i=0;d<=b&&i<370;d.setDate(d.getDate()+1),i++)dayList.push(weekdays[d.getDay()]);}
       const fmtDate=v=>{if(!v)return 'غير مسجل';const z=String(v).slice(0,10).split('-');return z.length===3?`${z[2]}/${z[1]}/${z[0]}`:String(v)};
       const rentalRuleNote=r.billingMode==='24h'?'نظام التأجير: يحسب الإيجار بنظام 24 ساعة وفق وقت الاستلام والتسليم.':'نظام التأجير الصباحي: آخر موعد للتسليم الساعة 7:00 صباحاً، والتأخير بعد ذلك يحتسب يوماً إضافياً.';
-      document.getElementById('invBody').innerHTML = `<div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(itemName)}</strong></div><div class="invoice-row"><span>العميل</span><strong>${escapeHtml(client)}</strong></div><div class="invoice-row"><span>هاتف المستأجر</span><strong>${escapeHtml(r.customerPhone||r.phone||'غير مسجل')}</strong></div><div class="invoice-row"><span>الكمية</span><strong>${qty}</strong></div><div class="invoice-row"><span>نظام الحساب</span><strong>${mode}</strong></div><div class="invoice-row"><span>من</span><strong>${fmtDate(r.startDate)} ${escapeHtml(r.startTime||'')}</strong></div><div class="invoice-row"><span>إلى</span><strong>${fmtDate(r.endDate)} ${escapeHtml(r.endTime||'')}</strong></div><div class="invoice-row"><span>المدة</span><strong>${duration} يوم</strong></div><div class="invoice-row"><span>أيام الأسبوع</span><strong>${escapeHtml(dayList.join('، ')||'غير مسجل')}</strong></div><div class="invoice-row"><span>قاعدة التأجير</span><strong>${escapeHtml(rentalRuleNote)}</strong></div><div class="invoice-row"><span>العامل</span><strong>${escapeHtml(r.issuedByWorker || r.workerName || '-')}</strong></div><div class="invoice-row"><span>الإجمالي قبل الخصم</span><strong>${formatMoney(facts.gross)} ${currency}</strong></div><div class="invoice-row"><span>الخصم</span><strong>${formatMoney(facts.discount)} ${currency}</strong></div><div class="invoice-total"><span>الإجمالي بعد الخصم</span><span>${formatMoney(facts.net)} ${currency}</span></div><div class="invoice-row"><span>المقدم والتسديدات</span><strong>${formatMoney(Number(r.depositAmount)||0)} ${currency}</strong></div><div class="invoice-row"><span>المتبقي</span><strong>${formatMoney(Math.max(0,facts.net-(Number(r.depositAmount)||0)))} ${currency}</strong></div><div style="text-align:center;padding:14px">شكراً لتعاملكم معنا</div>`;
+      document.getElementById('invBody').innerHTML = `<div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(itemName)}</strong></div><div class="invoice-row"><span>العميل</span><strong>${escapeHtml(client)}</strong></div><div class="invoice-row"><span>هاتف المستأجر</span><strong>${escapeHtml(r.customerPhone||r.phone||'غير مسجل')}</strong></div><div class="invoice-row"><span>الكمية</span><strong>${qty}</strong></div><div class="invoice-row"><span>نظام الحساب</span><strong>${mode}</strong></div><div class="invoice-row"><span>من</span><strong>${fmtDate(r.startDate)} ${escapeHtml(r.startTime||'')}</strong></div><div class="invoice-row"><span>إلى</span><strong>${fmtDate(r.endDate)} ${escapeHtml(r.endTime||'')}</strong></div><div class="invoice-row"><span>المدة</span><strong>${duration} يوم</strong></div><div class="invoice-row"><span>أيام الأسبوع</span><strong>${escapeHtml(dayList.join('، ')||'غير مسجل')}</strong></div><div class="invoice-row"><span>قاعدة التأجير</span><strong>${escapeHtml(rentalRuleNote)}</strong></div><div class="invoice-row"><span>العامل</span><strong>${escapeHtml(r.issuedByWorker || r.workerName || '-')}</strong></div><div class="invoice-row"><span>الإجمالي قبل الخصم</span><strong>${formatMoney(facts.gross)} ${currency}</strong></div><div class="invoice-row"><span>الخصم</span><strong>${formatMoney(facts.discount)} ${currency}</strong></div><div class="invoice-total"><span>الإجمالي بعد الخصم</span><span>${formatMoney(facts.net)} ${currency}</span></div><div class="invoice-row"><span>المقدم والتسديدات</span><strong>${formatMoney(Number(r.totalPaid??r.depositAmount)||0)} ${currency}</strong></div><div class="invoice-row"><span>المتبقي</span><strong>${formatMoney(Math.max(0,facts.net-(Number(r.depositAmount)||0)))} ${currency}</strong></div><div style="text-align:center;padding:14px">شكراً لتعاملكم معنا</div>`;
       backdrop.classList.add('show');
     }
     function getActiveManagerInvoice(){return currentRentals.find(x=>String(x.id||x.rentalId||x._id)===String(activeManagerInvoiceId));}
     async function managerShareInvoice(){const r=getActiveManagerInvoice();if(!r||!managerInvoiceGate(r))return;try{await window.MustajerInvoice.share()}catch(e){showFeedback('pricingFeedbackBox',e.message,false)}}
     async function managerPrintInvoice(w){const r=getActiveManagerInvoice();if(!r||!managerInvoiceGate(r))return;try{await window.MustajerInvoice.print(w)}catch(e){showFeedback('pricingFeedbackBox',e.message,false)}}
-    window.openManagerInvoice=openManagerInvoice; window.addEquipmentToInventory=addEquipmentToInventory;
+    window.openManagerInvoice=openManagerInvoice;
+    window.openHistoricalInvoice=function(row){
+      if(!row||!(row.id||row.rentalId||row._id))return;
+      const id=String(row.id||row.rentalId||row._id);
+      const existing=currentRentals.find(x=>String(x.id||x.rentalId||x._id)===id);
+      if(existing)Object.assign(existing,Object.fromEntries(Object.entries(row).filter(([,v])=>v!==null&&v!==undefined&&v!=='')));
+      else currentRentals.push({...row,id});
+      openManagerInvoice(encodeURIComponent(id));
+    };
+    window.addEquipmentToInventory=addEquipmentToInventory;
 
     async function loadManagerApprovals(){
       const shopId=getShopId();
@@ -1165,7 +1333,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         const maint=data.maintenanceReports||[];
         const withdrawals=data.withdrawals||[];
         document.getElementById('managerMaintenanceQueue').innerHTML=maint.length?maint.map(x=>`<div class="card"><b>${escapeHtml(x.itemName)}</b> — كمية ${x.quantity}<p>${escapeHtml(x.reason||'بدون وصف')}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerMaintenanceDecision('${x.id}','approve_replacement')">اعتماد القطعة البديلة</button> <button onclick="managerMaintenanceDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد تقارير صيانة.';
-        document.getElementById('managerWithdrawalsQueue').innerHTML=withdrawals.length?withdrawals.map(x=>`<div class="card"><b>${Number(x.amount).toLocaleString('en-US')} ${x.currency}</b><p>${escapeHtml(x.reason)} — المستلم: ${escapeHtml(x.recipient)} — العامل: ${escapeHtml(x.workerName)}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerWithdrawalDecision('${x.id}','approve')">اعتماد</button> <button onclick="managerWithdrawalDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد سحبيات.';
+        document.getElementById('managerWithdrawalsQueue').innerHTML=withdrawals.length?withdrawals.map(x=>`<div class="card"><b>${formatMoney(x.amount)} ${x.currency}</b><p>${escapeHtml(x.reason)} — المستلم: ${escapeHtml(x.recipient)} — العامل: ${escapeHtml(x.workerName)}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerWithdrawalDecision('${x.id}','approve')">اعتماد</button> <button onclick="managerWithdrawalDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد سحبيات.';
       }catch(e){document.getElementById('managerMaintenanceQueue').textContent=e.message;}
     }
     async function managerMaintenanceDecision(id,decision){try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/maintenance/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await syncFromServer();await loadManagerApprovals();}catch(e){alert(e.message);}}
@@ -1204,17 +1372,22 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
             allowPriceEdit: data.rules.allowPriceEdit !== false,
             allowDiscount: data.rules.allowDiscount !== false,
             allowCloseRental: data.rules.allowCloseRental !== false,
-            allowHalfDay: data.rules.allowHalfDay === true,
+            inventoryHalfDayByItem: data.rules.inventoryHalfDayByItem && typeof data.rules.inventoryHalfDayByItem === 'object' ? {...data.rules.inventoryHalfDayByItem} : {},
             maxDiscount: Math.max(0, Number(data.rules.maxDiscount) || 0),
             exchangeRate: Math.max(0, Number(data.rules.exchangeRate || data.rules.sarToYerRate || data.rules.currencyRate) || 0),
+            moneyDisplayFormat: data.rules.moneyDisplayFormat === 'fixed2' ? 'fixed2' : 'integer',
             pinRecoverySalt: String(data.rules.pinRecoverySalt || ''),
             pinRecoveryHash: String(data.rules.pinRecoveryHash || '')
           };
+          window.mustajerMoneyDisplayFormat = currentRules.moneyDisplayFormat;
+          const moneyFormatSelect = document.getElementById('moneyDisplayFormatSelect'); if (moneyFormatSelect) moneyFormatSelect.value = currentRules.moneyDisplayFormat;
+          bindMoneyInputFormatting();
           syncRuleButtonsUI();
         }
 
-        currentInventory = Array.isArray(data.inventory) ? data.inventory : [];
+        currentInventory = Array.isArray(data.inventory) ? data.inventory.map(item => ({...item, qty:Number(item.qty ?? item.quantity ?? item.total ?? 0)||0, price:Number(item.price ?? item.dailyPrice ?? 0)||0, available:Number(item.available ?? item.qty ?? item.quantity ?? 0)||0})) : [];
         currentRentals = Array.isArray(data.rentals) ? data.rentals : [];
+        try{localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify({branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,savedAt:new Date().toISOString()}));}catch{}
 
         renderPricingTable();
         renderReportsAndActivity();
@@ -1228,6 +1401,15 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         } else {
           const refreshBtn=document.getElementById('managerRefreshBtn');
           if(refreshBtn) refreshBtn.title=`تعذر تحديث البيانات: ${err.message||err}`;
+          try{const cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'null');if(cached){currentBranding=cached.branding||currentBranding;currentRules=cached.rules||currentRules;currentInventory=Array.isArray(cached.inventory)?cached.inventory:currentInventory;currentRentals=Array.isArray(cached.rentals)?cached.rentals:currentRentals;
+            const queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]'),appliedKey=`mustajer:offline-applied:${shopId}`,applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
+            for(const op of queue){if(op.kind!=='http'||!op.operationId||applied.has(op.operationId))continue;const url=new URL(op.url,location.href),body=JSON.parse(op.body||'{}');
+              if(/\/rentals$/.test(url.pathname)&&op.method==='POST'){const r=body.rental||body,id=String(r.id||r.rentalId||'');if(id){const i=currentRentals.findIndex(x=>String(x.id||x.rentalId||x._id)===id);if(i>=0)currentRentals[i]={...currentRentals[i],...r};else currentRentals.push({...r,id});const item=currentInventory.find(x=>String(x.id)===String(r.itemId));if(item&&String(r.action||body.action||'create')==='create')item.available=Math.max(0,Number(item.available||0)-Number(r.quantity||r.qty||1));if(item&&String(r.action||body.action||'')==='close')item.available=Math.min(Number(item.qty||item.quantity||0),Number(item.available||0)+Number(r.quantity||r.qty||1));}}
+              if(/\/inventory$/.test(url.pathname)&&Array.isArray(body.items))currentInventory=body.items.map(x=>({...x,qty:Number(x.qty??x.quantity??x.total??0)||0,available:Number(x.available??x.quantity??x.qty??0)||0}));
+              if(/\/maintenance\/jobs$/.test(url.pathname)&&op.method==='POST'){const item=currentInventory.find(x=>String(x.id)===String(body.itemId));if(item)item.available=Math.min(Number(item.qty||item.quantity||0),Number(item.available||0)+Number(body.quantity||1));}
+              applied.add(op.operationId);
+            }
+            localStorage.setItem(appliedKey,JSON.stringify([...applied]));localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify({branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,savedAt:new Date().toISOString()}));renderManagerHeader();renderPricingTable();renderReportsAndActivity();if(refreshBtn)refreshBtn.title='تعذر الاتصال؛ تم عرض آخر بيانات محفوظة محلياً.';}}catch{}
         }
         return false;
       }
@@ -1243,7 +1425,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
         restoreManagerDraft(draft);
         const approvals=document.getElementById('managerApprovalsModal');
         if(refreshed&&approvals&&approvals.style.display!=='none')await loadManagerApprovals();
-        btn.title=refreshed?'تم تحديث بيانات الواجهة مع الحفاظ على الإدخالات الحالية':(btn.title||'تعذر تحديث البيانات؛ راجع الاتصال بالسيرفر');
+        btn.title=refreshed?'تم تحديث المخزون والحركة والجداول مع الحفاظ على الإدخالات الحالية':'تعذر تحديث البيانات؛ راجع الاتصال بالسيرفر'; if(refreshed){btn.dataset.originalLabel=btn.dataset.originalLabel||btn.innerHTML;btn.innerHTML='<span aria-hidden="true">✓</span> تم';setTimeout(()=>{btn.innerHTML=btn.dataset.originalLabel||'<span aria-hidden="true">↻</span> تحديث';},1400);}
       }finally{btn.disabled=false;}
     });
 
@@ -1299,6 +1481,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 
       renderManagerHeader();
       syncRuleButtonsUI();
+      bindMoneyInputFormatting();
       renderPricingTable();
       renderReportsAndActivity();
       verifyManagerActivation();
@@ -1365,5 +1548,46 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 <script>
 (()=>{const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuSettings').addEventListener('click',()=>{close();document.getElementById('managerSettingsCard')?.scrollIntoView({behavior:'smooth'})});document.getElementById('managerMenuLock').addEventListener('click',()=>{close();if(typeof openLockScreenWithCurrent==='function')openLockScreenWithCurrent();else document.getElementById('lockScreen')?.classList.add('show')});document.getElementById('managerMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_manager_light',document.body.classList.contains('light-mode')?'1':'0')});if(localStorage.getItem('mustajer_manager_light')==='1')document.body.classList.add('light-mode')})();
 </script>
-<script src="capacitor-app-bridge.js"></script></body>
+
+<script>
+(function installLatinDigitDisplay() {
+  const latinize = value => String(value ?? "").replace(/[٠-٩۰-۹]/g, ch => {
+    const code = ch.charCodeAt(0);
+    return String(code >= 0x06F0 ? code - 0x06F0 : code - 0x0660);
+  });
+  const fixElement = el => {
+    if (!el || !el.getAttribute) return;
+    if (el.matches("input,textarea")) {
+      if (el.value) el.value = latinize(el.value);
+      if (el.placeholder) el.placeholder = latinize(el.placeholder);
+    }
+    if (el.matches("input[type=date],input[type=time],input[type=datetime-local]")) el.lang = "en";
+    if (el.title) el.title = latinize(el.title);
+  };
+  const fixNode = node => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const next = latinize(node.nodeValue);
+      if (next !== node.nodeValue) node.nodeValue = next;
+    } else if (node.nodeType === Node.ELEMENT_NODE) {
+      fixElement(node);
+      node.querySelectorAll?.("input,textarea,[title],input[type=date],input[type=time],input[type=datetime-local]").forEach(fixElement);
+      node.childNodes.forEach(fixNode);
+    }
+  };
+  const start = () => {
+    fixNode(document.body);
+    document.addEventListener("input", event => fixElement(event.target));
+    document.addEventListener("change", event => fixElement(event.target));
+    const observer = new MutationObserver(records => records.forEach(record => {
+      record.addedNodes.forEach(fixNode);
+      if (record.type === "characterData") fixNode(record.target);
+    }));
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start, {once:true});
+  else start();
+})();
+</script>
+
+<script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script></body>
 </html>

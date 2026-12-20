@@ -32,7 +32,7 @@
     .container { max-width:1120px; margin:0 auto; display:grid; gap:16px; }
     .header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; background:var(--card); border:1px solid var(--border); padding:16px; border-radius:12px; }
     .header h1 { font-size:1.2rem; font-weight:700; }
-    .header #connectionStatus{position:relative;right:14px}.status-badge { font-size:.85rem; padding:6px 12px; border-radius:999px; background:var(--card-2); border:1px solid var(--border); color:var(--muted); font-variant-numeric:tabular-nums; }
+    .status-badge { font-size:.85rem; padding:6px 12px; border-radius:999px; background:var(--card-2); border:1px solid var(--border); color:var(--muted); font-variant-numeric:tabular-nums; }
     .status-badge.ok { color:#6ee7b7; border-color:rgba(16,185,129,.4); background:rgba(16,185,129,.12); }
     .status-badge.err { color:#fca5a5; border-color:rgba(239,68,68,.4); background:rgba(239,68,68,.12); }
     .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
@@ -62,56 +62,15 @@
     .app-drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,82vw);background:var(--card);border-right:1px solid var(--border);z-index:10019;padding:76px 14px 18px;transform:translateX(-105%);transition:transform .2s;display:flex;flex-direction:column;gap:10px}.app-drawer.open{transform:translateX(0)}.app-drawer button{width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border)}.app-drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:10018;display:none}.app-drawer-backdrop.open{display:block}
     .shop-cards{display:none}.shop-card{background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:13px;margin:10px 0}.shop-card h3{font-size:1rem;margin-bottom:8px}.shop-card .meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:.85rem;color:var(--muted)}.shop-card .row-actions{margin-top:10px}
     body.light-mode{background:#f1f3f5;color:#18202b}body.light-mode .card,body.light-mode .app-drawer,body.light-mode .app-menu-toggle{background:#fff;color:#18202b}body.light-mode input,body.light-mode select{background:#f8fafc;color:#18202b}
-    @media(max-width:700px){body{padding:10px}.table-wrap{display:none}.shop-cards{display:block}.header{padding-left:62px}}
+    .header{padding-left:62px}.status-badge{margin-left:56px !important}
+    @media(max-width:1200px){body{padding:10px}.table-wrap{display:none}.shop-cards{display:block}.header{padding-left:62px}.grid-2,.grid-3{grid-template-columns:1fr}input,select,button{font-size:16px}.header h1{font-size:1.05rem}}
 
-  
-/* توحيد المقاسات المضغوطة مع واجهتي العامل والمدير */
-.mustajer-refresh-btn{position:fixed;right:12px;bottom:12px;z-index:10010;min-height:31px;padding:5px 10px;font-size:.72rem;box-shadow:0 4px 14px #0005;}
-:root { --admin-ui-icon:17px; }
-body { padding:8px; padding-bottom:66px; line-height:1.45; }
-.header { position:relative; min-height:48px; padding:7px 10px 7px 56px; gap:7px; border-radius:10px; }
-.header h1 { font-size:.98rem; }
-.header #connectionStatus { position:absolute; left:52px; right:auto; top:50%; transform:translateY(-50%); font-size:.7rem; padding:4px 7px; line-height:1.2; }
-.app-menu-toggle { width:34px; height:34px; top:8px; left:8px; border-radius:9px; font-size:19px; }
-.container { gap:8px; }
-.card { padding:10px; border-radius:11px; }
-.card-title { font-size:.9rem; margin-bottom:7px; }
-.grid-2, .grid-3 { gap:7px; }
-.field { gap:3px; margin-bottom:7px; }
-label, .field label { font-size:.75rem; margin-bottom:2px; }
-input, select { min-height:34px; padding:6px 8px; border-radius:8px; font-size:.85rem; }
-button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.76rem; }
-.btn-sm { min-height:27px; padding:4px 7px; font-size:.68rem; }
-.actions { gap:6px; margin-top:7px; }
-.toggle-row { gap:8px; padding:8px 9px; margin-bottom:6px; border-radius:9px; }
-.stats-grid { gap:6px; }
-.stat-box { padding:8px; border-radius:9px; }
-.stat-label { font-size:.7rem; }
-.stat-val { font-size:1rem; }
-table.data-table th, table.data-table td { padding:7px 8px; font-size:.76rem; }
-.table-wrap { border-radius:9px; }
-.pill { padding:2px 6px; font-size:.68rem; }
-.shop-card { padding:9px; margin:7px 0; border-radius:9px; }
-.shop-card h3 { font-size:.88rem; margin-bottom:5px; }
-.shop-card .meta { gap:5px; font-size:.72rem; }
-.shop-card .row-actions { margin-top:6px; gap:4px; }
-.shop-card .row-actions button { min-height:28px; padding:4px 6px; font-size:.68rem; }
-nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
-.nav-btn { min-height:45px; padding:3px; gap:2px; font-size:.68rem; }
-.app-drawer { gap:6px; padding:58px 10px 12px; }
-.app-drawer button { min-height:35px; padding:7px 9px; border-radius:8px; font-size:.8rem; }
-#activationCodeModal > div { padding:13px!important; border-radius:12px!important; }
-#activationCodeValue { font-size:1.35rem!important; }
-.toast { bottom:calc(12px + env(safe-area-inset-bottom)); padding:8px 10px; font-size:.78rem; }
-@media(max-width:700px) { body { padding:7px; padding-bottom:64px; } .header { padding:7px 8px 7px 52px; } .header #connectionStatus { left:48px; } .card { padding:8px; } .shop-card .meta { grid-template-columns:1fr 1fr; } }
-
-</style>
+  </style>
 </head>
 <body>
   <button type="button" id="adminMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><div id="adminMenuBackdrop" class="app-drawer-backdrop"></div><aside id="adminMenuDrawer" class="app-drawer" aria-label="القائمة"><button type="button" id="adminMenuSettings">الإعدادات</button><button type="button" id="adminMenuTheme">الوضع الداكن / الفاتح</button><button type="button" id="adminMenuLogout">تسجيل الخروج</button></aside>
-  <div id="activationCodeModal" style="display:none;position:fixed;inset:0;z-index:10040;background:#000b;align-items:center;justify-content:center;padding:18px"><div style="width:100%;max-width:420px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;text-align:center"><h3 style="margin-bottom:12px">كود التفعيل</h3><strong id="activationCodeValue" class="ltr-input" style="display:block;font-size:1.8rem;letter-spacing:3px;margin:14px 0"></strong><div class="actions" style="justify-content:center"><button type="button" id="copyActivationCodeBtn" class="btn-success">نسخ الكود</button><button type="button" id="closeActivationCodeModal" class="btn-ghost">إغلاق</button></div><div id="activationCodeFeedback" class="hint" style="margin-top:10px"></div></div></div>
   <div class="container">
-    <div class="header"><h1>لوحة الإدارة - المحلات والأجهزة</h1><button type="button" id="adminRefreshBtn" class="btn-ghost mustajer-refresh-btn">تحديث الواجهة</button><div id="connectionStatus" class="status-badge">غير متصل</div></div>
+    <div class="header"><h1>لوحة الإدارة - المحلات والأجهزة</h1><div id="connectionStatus" class="status-badge">غير متصل</div></div>
     <div class="card">
       <div class="card-title">إعدادات السيرفر والمصادقة</div>
       <div class="grid-2">
@@ -168,6 +127,11 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
     function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
     function getCleanApiUrl(){ const raw=(apiUrlInput.value||"").trim().replace(/\/+$/,""); if(!raw) throw new Error("يرجى إدخال رابط الاتصال."); return raw; }
     function getAdminSecret(){ const secret=(adminSecretInput.value||"").trim(); if(!secret) throw new Error("يرجى إدخال رمز الإدارة."); return secret; }
+    function encodeAdminSecretHeader(secret){
+      const bytes=new TextEncoder().encode(secret); let binary="";
+      for(let i=0;i<bytes.length;i++) binary+=String.fromCharCode(bytes[i]);
+      return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
+    }
     function saveConfig(){ const apiUrl=getCleanApiUrl(); const secret=getAdminSecret(); localStorage.setItem(STORAGE_KEYS.apiUrl,apiUrl); localStorage.setItem(STORAGE_KEYS.secret,secret); return {apiUrl,secret}; }
     function updatePlanFields(){
       const v = planTypeInput.value;
@@ -197,21 +161,19 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
 
     async function adminFetch(endpoint, options={}){
       const {apiUrl,secret}=saveConfig(); const cleanEndpoint=endpoint.startsWith("/")?endpoint:"/"+endpoint; const url=`${apiUrl}${cleanEndpoint}`;
-      const method=String(options.method||"GET").toUpperCase();
-      const isShopCollection=cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops";
-      // shopId is generated only for POST /shops (create); GET remains body-free.
-      if(method==="POST" && isShopCollection) {
-        let payload={};
-        try{payload=options.body?JSON.parse(options.body):{};}catch(parseErr){throw new Error(`بيانات إنشاء المحل غير صالحة: ${parseErr.message||parseErr}`);}
+      const requestMethod=String(options.method||"GET").toUpperCase();
+      const isShopCreatePost=(cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") && requestMethod==="POST";
+      if(isShopCreatePost) {
+        let payload={}; try{payload=JSON.parse(options.body||"{}");}catch{}
         const pendingShopKey=`mustajer:pending-shop-id:${url}`;
         if(!payload.shopId) payload.shopId=localStorage.getItem(pendingShopKey) || `shop_${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
         localStorage.setItem(pendingShopKey,payload.shopId);
         options={...options,body:JSON.stringify(payload)};
       }
       const idem=await mustajerAdminIdempotency(url,options);
-      const headers={"x-admin-secret":secret, ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
+      const headers={"x-admin-secret-encoded":encodeAdminSecretHeader(secret), ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
       let response; try{ response=await fetch(url,{...options,headers}); if(idem.storageKey && response.status<500) clearAdminIdempotency(idem);
-        if(method==="POST" && isShopCollection && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ const name=networkErr&&networkErr.name?`${networkErr.name}: `:""; const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة"); throw new Error(`تعذر تنفيذ طلب الاتصال (${name}${detail}). تعذر على المتصفح إكمال الطلب؛ تحقق من رابط السيرفر واتصال الإنترنت وشهادة HTTPS.`); }
+        if(isShopCreatePost && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
       const contentType=response.headers.get("content-type")||""; let data;
       if(contentType.includes("application/json")) data=await response.json(); else { const text=await response.text(); try{ data=JSON.parse(text);}catch{ data=text; } }
       if(!response.ok){ const msg=(data&&typeof data==="object"&&(data.message||data.error))||(typeof data==="string"&&data.trim())||`فشل الطلب برمز HTTP ${response.status}`; throw new Error(msg); }
@@ -228,16 +190,11 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
       if(shop.expiresAt||shop.expiryDate){ const rawDate=shop.expiresAt||shop.expiryDate; const parsed=new Date(rawDate); return Number.isNaN(parsed.getTime())?String(rawDate):parsed.toLocaleDateString("en-GB"); }
       return "-";
     }
-    const CODES_CACHE_KEY="mustajer_admin_activation_codes_v1";
-    function readActivationCodes(){try{return JSON.parse(localStorage.getItem(CODES_CACHE_KEY)||"{}")}catch{return {}}}
-    function rememberActivationCode(shopId,code,role="manager"){const all=readActivationCodes(),entry=all[String(shopId)]||{};entry[role]=String(code).trim();all[String(shopId)]=entry;localStorage.setItem(CODES_CACHE_KEY,JSON.stringify(all));}
-    function formatCodes(shop){const cached=readActivationCodes()[String(getShopId(shop))]||{};const values=[];if(cached.manager)values.push("المدير: "+cached.manager);if(cached.worker)values.push("العامل: "+cached.worker);if(values.length)return values.join(" | ");const list=shop.licenses||shop.codes||[];if(!Array.isArray(list)||!list.length)return "-";return list.map(l=>(typeof l==="string"?l:(l.code||l.verificationCode||""))).filter(Boolean).join(" ، ")||"-";}
-    function activationCopyButtons(shopId){const c=readActivationCodes()[String(shopId)]||{};return [c.manager?`<button type="button" class="btn-ghost" onclick="showActivationCode('${escapeHtml(c.manager)}','${escapeHtml(shopId)}','manager')">نسخ كود المدير</button>`:"",c.worker?`<button type="button" class="btn-ghost" onclick="showActivationCode('${escapeHtml(c.worker)}','${escapeHtml(shopId)}','worker')">نسخ كود العامل</button>`:""].join(" ");}
-    let pendingActivationCode="";
-    function showActivationCode(code,shopId,role="manager"){pendingActivationCode=String(code||"").trim();if(!pendingActivationCode)return;if(shopId)rememberActivationCode(shopId,pendingActivationCode,role);document.getElementById("activationCodeValue").textContent=pendingActivationCode;document.getElementById("activationCodeFeedback").textContent="احتفظ بالكود وأرسله لصاحب المحل.";document.getElementById("activationCodeModal").style.display="flex";}
-    async function copyActivationCode(){if(!pendingActivationCode)return;try{await navigator.clipboard.writeText(pendingActivationCode);}catch{const t=document.createElement("textarea");t.value=pendingActivationCode;document.body.appendChild(t);t.select();document.execCommand("copy");t.remove();}document.getElementById("activationCodeFeedback").textContent="تم نسخ كود التفعيل";showToast("تم نسخ كود التفعيل");}
-    document.getElementById("copyActivationCodeBtn").addEventListener("click",copyActivationCode);
-    document.getElementById("closeActivationCodeModal").addEventListener("click",()=>document.getElementById("activationCodeModal").style.display="none");
+    function formatCodes(shop){
+      const list = shop.licenses || shop.codes || [];
+      if(!Array.isArray(list) || !list.length) return "-";
+      return list.map(l => (typeof l==="string" ? l : (l.code || l.verificationCode || ""))).filter(Boolean).join(" ، ");
+    }
     function formatDateEN(v){
       if(!v) return "-";
       const d = new Date(v);
@@ -256,10 +213,9 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
     function escapeHtml(value){ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     function renderShops(shops){
       if(!shops.length){ shopsTableBody.innerHTML=`<tr><td colspan="10" style="text-align:center;color:var(--muted)">لا توجد محلات مسجلة حالياً.</td></tr>`; return; }
-      const rows=shops.map((shop,index)=>{ const shopId=getShopId(shop); const shopName=getShopName(shop); const subInfo=getSubscriptionInfo(shop); const priceInfo=formatSubscriptionPrice(shop); const startDate=formatDateEN(shop.createdAt || shop.created_at || shop.subscriptionStart || null); const endDate = shop.planType==="free" ? "لا ينتهي" : formatDateEN(shop.expiresAt || shop.expiryDate || shop.subscriptionEnd || null); const codesInfo=formatCodes(shop); const deviceId=getDeviceId(shop); const active=isShopActive(shop); const nextActive=!active; const sid=encodeURIComponent(String(shopId)); const sn=encodeURIComponent(String(shopName)).replace(/'/g,'%27'); const actions=`<div class="row-actions"><button type="button" class="${active?"btn-warning":"btn-success"}" onclick="handleStatusChange('${sid}', ${nextActive})">${active?"إيقاف":"تفعيل"}</button><button type="button" class="btn-danger" onclick="handleResetDevice('${sid}')">فك ارتباط الجهاز</button><button type="button" class="btn-ghost" onclick="handleNewCode('${sid}')">كود المدير</button><button type="button" class="btn-ghost" onclick="handleNewWorkerCode('${sid}')">كود العامل</button><button type="button" class="btn-warning" onclick="handleClearShopData('${sid}','${sn}')">مسح البيانات</button><button type="button" class="btn-danger" onclick="handleDeleteShop('${sid}','${sn}')">حذف نهائي</button></div>`;return {row:`<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(priceInfo)}</td><td class="ltr-input">${escapeHtml(startDate)}</td><td class="ltr-input">${escapeHtml(endDate)}</td><td class="ltr-input">${escapeHtml(codesInfo)} ${activationCopyButtons(shopId)}</td><td class="ltr-input">${escapeHtml(deviceId)}</td><td><span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></td><td>${actions}</td></tr>`,card:`<article class="shop-card"><h3>${escapeHtml(shopName)} <span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></h3><div class="meta"><span>الاشتراك: ${escapeHtml(subInfo)}</span><span>القيمة: ${escapeHtml(priceInfo)}</span><span>الانتهاء: ${escapeHtml(endDate)}</span><span>الجهاز: ${escapeHtml(deviceId||'غير مرتبط')}</span><span>كود التفعيل: ${escapeHtml(codesInfo)} ${activationCopyButtons(shopId)}</span></div>${actions}</article>`};}); shopsTableBody.innerHTML=rows.map(x=>x.row).join('');document.getElementById('shopsCards').innerHTML=rows.map(x=>x.card).join('');
+      const rows=shops.map((shop,index)=>{ const shopId=getShopId(shop); const shopName=getShopName(shop); const subInfo=getSubscriptionInfo(shop); const priceInfo=formatSubscriptionPrice(shop); const startDate=formatDateEN(shop.createdAt || shop.created_at || shop.subscriptionStart || null); const endDate = shop.planType==="free" ? "لا ينتهي" : formatDateEN(shop.expiresAt || shop.expiryDate || shop.subscriptionEnd || null); const codesInfo=formatCodes(shop); const deviceId=getDeviceId(shop); const active=isShopActive(shop); const nextActive=!active; const sid=encodeURIComponent(String(shopId)); const sn=encodeURIComponent(String(shopName)).replace(/'/g,'%27'); const actions=`<div class="row-actions"><button type="button" class="${active?"btn-warning":"btn-success"}" onclick="handleStatusChange('${sid}', ${nextActive})">${active?"إيقاف":"تفعيل"}</button><button type="button" class="btn-danger" onclick="handleResetDevice('${sid}')">فك ارتباط الجهاز</button><button type="button" class="btn-ghost" onclick="handleNewCode('${sid}')">كود جديد</button><button type="button" class="btn-warning" onclick="handleClearShopData('${sid}','${sn}')">مسح البيانات</button><button type="button" class="btn-danger" onclick="handleDeleteShop('${sid}','${sn}')">حذف نهائي</button></div>`;return {row:`<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(priceInfo)}</td><td class="ltr-input">${escapeHtml(startDate)}</td><td class="ltr-input">${escapeHtml(endDate)}</td><td class="ltr-input">${escapeHtml(codesInfo)}</td><td class="ltr-input">${escapeHtml(deviceId)}</td><td><span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></td><td>${actions}</td></tr>`,card:`<article class="shop-card"><h3>${escapeHtml(shopName)} <span class="pill ${active?"pill-active":"pill-inactive"}">${active?"نشط":"متوقف"}</span></h3><div class="meta"><span>الاشتراك: ${escapeHtml(subInfo)}</span><span>القيمة: ${escapeHtml(priceInfo)}</span><span>الانتهاء: ${escapeHtml(endDate)}</span><span>الجهاز: ${escapeHtml(deviceId||'غير مرتبط')}</span><span>كود التفعيل: ${escapeHtml(codesInfo)}</span></div>${actions}</article>`};}); shopsTableBody.innerHTML=rows.map(x=>x.row).join('');document.getElementById('shopsCards').innerHTML=rows.map(x=>x.card).join('');
     }
     async function loadShops(){ try{ saveAndLoadBtn.disabled=true; setStatus("جاري الاتصال...","neutral"); const payload=await adminFetch("/api/admin/shops",{method:"GET"}); const shops=normalizeShopsList(payload); renderShops(shops); setStatus(`متصل (${shops.length})`,"ok"); }catch(err){ setStatus("خطأ في الاتصال","err"); showToast(err.message||"تعذر جلب المحلات",true); }finally{ saveAndLoadBtn.disabled=false; } }
-    document.getElementById("adminRefreshBtn").addEventListener("click", async()=>{const btn=document.getElementById("adminRefreshBtn");btn.disabled=true;try{await loadShops();}finally{btn.disabled=false;}});
     addShopForm.addEventListener("submit", async (e)=>{
       e.preventDefault();
       const shopName=document.getElementById("shopNameInput").value.trim();
@@ -273,13 +229,12 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
       if(planType==="months"){ const months=Number.parseInt(monthsRaw,10); if(!Number.isFinite(months)||months<1){ showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).",true); return; } bodyPayload.months=months; bodyPayload.days=null; }
       if(planType==="days"){ const days=Number.parseInt(daysRaw,10); if(!Number.isFinite(days)||days<1){ showToast("يرجى إدخال عدد أيام صحيح (1 فأكثر).",true); return; } bodyPayload.days=days; bodyPayload.months=1; }
       if(planType==="free"){ bodyPayload.months=1; bodyPayload.days=null; }
-      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); const vcode = created && (created.verificationCode || created.code || (created.shop && created.shop.verificationCode) || (created.license && created.license.code)); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(vcode){ showToast("تمت إضافة المحل بنجاح"); showActivationCode(vcode,created.shopId||created.shop?.shopId,"manager"); } else { showToast("تمت إضافة المحل بنجاح"); } await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
+      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); const vcode = created && (created.verificationCode || created.code || (created.shop && created.shop.verificationCode) || (created.license && created.license.code)); addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(vcode){ showToast("تمت إضافة المحل بنجاح - كود التحقق: " + vcode + " - انسخه واعطه لصاحب المحل"); } else { showToast("تمت إضافة المحل بنجاح"); } await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
     });
-    async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`,{method:"PATCH",body:JSON.stringify({active:Boolean(nextActive)})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
+    async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ await adminFetch("/api/admin/subscriptions/set",{method:"POST",body:JSON.stringify({shopId,active:Boolean(nextActive),preserveExpiry:true})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
     async function handleResetDevice(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } if(!confirm("هل أنت متأكد من فك ارتباط الجهاز لهذا المحل؟")) return; try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/reset-device`,{method:"PATCH"}); showToast("تم فك ارتباط الجهاز بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر فك ارتباط الجهاز",true); } }
-    async function handleNewCode(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId, role:"manager"})}); const c=res && (res.verificationCode||res.code||""); if(c) showActivationCode(c,shopId,"manager"); else showToast("تم توليد كود جديد"); await loadShops(); }catch(err){ showToast(err.message||"تعذر توليد كود جديد",true); } }
-    async function handleNewWorkerCode(encodedShopId){const shopId=decodeURIComponent(encodedShopId);if(!shopId)return showToast("بيانات المحل غير متوفرة.",true);try{const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId,role:"worker"})});const c=res?.verificationCode||res?.code||"";if(c)showActivationCode(c,shopId,"worker");else showToast("تم توليد كود العامل");await loadShops();}catch(err){showToast(err.message||"تعذر توليد كود العامل",true);}}
-    window.showActivationCode=showActivationCode; window.handleNewCode=handleNewCode; window.handleNewWorkerCode=handleNewWorkerCode;
+    async function handleNewCode(encodedShopId){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ const res=await adminFetch("/api/admin/licenses",{method:"POST",body:JSON.stringify({shopId, role:"manager"})}); const c=res && (res.verificationCode||res.code||""); if(c) showToast("كود جديد: " + c + " - انسخه واعطه لصاحب المحل"); else showToast("تم توليد كود جديد"); await loadShops(); }catch(err){ showToast(err.message||"تعذر توليد كود جديد",true); } }
+    window.handleNewCode=handleNewCode;
     window.handleStatusChange=handleStatusChange; window.handleResetDevice=handleResetDevice;
     saveAndLoadBtn.addEventListener("click", loadShops);
     async function typedShopConfirmation(shopName, actionLabel){
@@ -303,13 +258,5 @@ nav.bottom-nav { padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
     (function init(){ const savedUrl=localStorage.getItem(STORAGE_KEYS.apiUrl); const savedSecret=localStorage.getItem(STORAGE_KEYS.secret); apiUrlInput.value=savedUrl||DEFAULT_API_URL; if(savedSecret) adminSecretInput.value=savedSecret; })();
   </script>
 <script>(function(){var loc=location.href.replace(/#.*$/,"");var ATTR_NAMES=["data-product-id","data-productid","data-product_id","product-id","productid","product_id","data-source-entity-id","source-entity-id","source_entity_id","data-product","data-metadata","data-meta"];var DATASET_KEYS=["productId","productid","product_id","sourceEntityId","sourceentityid","source_entity_id","product","metadata","meta"];function readProductId(value){if(typeof value!=="string"||value.length===0)return null;if(/^[0-9]{6,}$/.test(value))return value;var match=value.match(/(?:product(?:_|-)?id|source(?:_|-)?entity(?:_|-)?id)["'=:\s]+([0-9]{6,})/i);return match?match[1]:null}function extractProductId(start){for(var node=start;node&&node!==document.body;node=node.parentElement){for(var i=0;i<ATTR_NAMES.length;i++){var attrValue=node.getAttribute&&node.getAttribute(ATTR_NAMES[i]);var attrProductId=readProductId(attrValue);if(attrProductId)return attrProductId}var dataset=node.dataset||null;if(dataset){for(var j=0;j<DATASET_KEYS.length;j++){var dataValue=dataset[DATASET_KEYS[j]];var dataProductId=readProductId(dataValue);if(dataProductId)return dataProductId}}}return null}function isInlineMediaSlotElement(node){return !!(node&&node.getAttribute&&node.getAttribute("data-clippy-inline-media-slot")!==null)}function findInlineMediaSlot(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(isInlineMediaSlotElement(node))return node}return null}function readInlineMediaUrl(node){if(!node)return null;return node.getAttribute&&((node.getAttribute("data-clippy-inline-media-url")||node.getAttribute("data-url")||node.getAttribute("data_url")))||node.href||null}function stripHash(url){return String(url).replace(/#.*$/,"")}function urlsMatch(a,b){if(!a||!b)return false;try{return stripHash(new URL(a,loc).href)===stripHash(new URL(b,loc).href)}catch(_){return stripHash(a)===stripHash(b)}}function isFirstPartyReelUrl(value){try{var url=new URL(value,loc);if(url.protocol!=="https:")return false;var host=url.hostname.toLowerCase();var supported=host==="instagram.com"||host.endsWith(".instagram.com")||host==="facebook.com"||host.endsWith(".facebook.com");return supported&&/\/reels?\//i.test(url.pathname)}catch(_){return false}}function isInlineMediaUrlClick(node,href){var slot=findInlineMediaSlot(node);if(!slot)return false;var slotUrl=readInlineMediaUrl(slot);if(slotUrl)return urlsMatch(href,slotUrl);return isFirstPartyReelUrl(href)}function findDataHref(start){for(var node=start;node&&node!==document.body;node=node.parentElement){if(node.getAttribute){var href=node.getAttribute("data-href")||node.getAttribute("data-url");if(href)return{href:href,node:node}}}return null}var nativeOpen=window.open;window.open=function(url){if(parent!==window&&typeof url==="string"&&/^https?:\/\//.test(url)){if(navigator.userActivation&&navigator.userActivation.isActive)parent.postMessage({type:"ecto:usercontent-link-click",href:url},"*");return null}return nativeOpen?nativeOpen.apply(window,arguments):null};document.addEventListener("click",function(e){var target=e.target instanceof Element?e.target:null;if(!target)return;if(parent===window)return;var a=target.closest?target.closest("a[href]"):null;if(a&&a.href&&/^https?:\/\//.test(a.href)&&a.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(a,a.href))return;var productId=extractProductId(target)||extractProductId(a);if(productId){e.preventDefault();parent.postMessage({type:"ecto-artifact-link-click",productId:productId},"*");return}e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:a.href},"*");return}var dataHref=findDataHref(target);if(dataHref&&/^https?:\/\//.test(dataHref.href)&&dataHref.href.replace(/#.*$/,"")!==loc){if(isInlineMediaUrlClick(dataHref.node,dataHref.href))return;e.preventDefault();parent.postMessage({type:"ecto:usercontent-link-click",href:dataHref.href},"*")}},true)})();</script><script>(function(){var FOCUS_TYPE="ecto:artifact-focus-request";var CLOSE_TYPE="ecto:artifact-close-request";function focusArtifactDocument(){var body=document.body;if(!body)return;try{window.focus();}catch(e){}if(!body.hasAttribute("tabindex"))body.setAttribute("tabindex","-1");try{body.focus({preventScroll:true});}catch(e){try{body.focus();}catch(e2){}}}window.addEventListener("message",function(event){if(event.source!==window.parent)return;var data=event.data;if(!data||typeof data!=="object"||data.type!==FOCUS_TYPE)return;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",focusArtifactDocument,{once:true});return;}focusArtifactDocument();});window.addEventListener("keydown",function(event){if(event.key!=="Escape")return;window.setTimeout(function(){if(event.defaultPrevented)return;window.parent.postMessage({type:CLOSE_TYPE},"*");},0);});})();</script>
-<script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('adminMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.querySelector('.container')?.scrollIntoView({behavior:'smooth'})});document.getElementById('adminMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0')});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode')})();
-    window.__mustajerBackHandler=function(){
-      const d=document.getElementById("adminMenuDrawer"),b=document.getElementById("adminMenuBackdrop"),m=document.getElementById("activationCodeModal");
-      if(d?.classList.contains("open")){d.classList.remove("open");b?.classList.remove("open");return true;}
-      if(m&&m.style.display!=="none"){m.style.display="none";return true;}
-      if(window.scrollY>8){window.scrollTo({top:0,behavior:"smooth"});return true;}
-      return false;
-    };
-</script><script src="capacitor-app-bridge.js"></script></body>
+<script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('adminMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.querySelector('.container')?.scrollIntoView({behavior:'smooth'})});document.getElementById('adminMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0')});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode')})();</script><script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script></body>
 </html>
