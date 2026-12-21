@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-<head><script>(function(){try{var k='mustajer_ui_override_admin';var o=localStorage.getItem(k);if(!o)return;var h=0;for(var i=0;i<o.length;i++){h=((h<<5)-h+o.charCodeAt(i))|0}if(window.__mustajerUiApplied===h)return;window.__mustajerUiApplied=h;document.open();document.write(o);document.close();}catch(e){}})();</script><style>
+<head><style>
 @font-face {
   font-family: "Optimistic";
   font-style: normal;
@@ -292,138 +292,22 @@
 <script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('adminMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.querySelector('.container')?.scrollIntoView({behavior:'smooth'})});const theme=document.getElementById('adminMenuTheme');const applyTheme=()=>{const light=document.body.classList.contains('light-mode');theme.setAttribute('aria-checked',light?'true':'false');};theme.addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0');applyTheme();});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode');applyTheme()})();</script>
 <script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script>
 
-<style>
-body.light-mode .btn-primary{background:#dbeafe!important;color:#1d4ed8!important;border:1px solid #93c5fd!important}
-body.light-mode .btn-success{background:#d1fae5!important;color:#047857!important;border:1px solid #6ee7b7!important}
-body.light-mode .btn-warning{background:#fef3c7!important;color:#92400e!important;border:1px solid #fcd34d!important}
-body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important;border:1px solid #fca5a5!important}
-</style>
-<script>
+<script id="mustajer-lifecycle-reconnect">
 (function(){
-  var badge=null,loaded=false;
-  function base(){return (localStorage.getItem('mustajer_admin_api_url')||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
-  function secret(){return localStorage.getItem('mustajer_admin_secret')||''}
-  async function check(){
-    if(!secret())return;
-    try{
-      var r=await fetch(base()+'/api/admin/notifications',{headers:{'x-admin-secret':secret()}});
-      var d=await r.json().catch(function(){return{}});
-      if(!r.ok)return;
-      var n=d.unreadCount||0;
-      if(!badge){badge=document.createElement('button');badge.type='button';
-        badge.style.cssText='position:fixed;top:10px;left:10px;z-index:10050;border:0;border-radius:999px;padding:8px 14px;font-weight:800;background:#d1fae5;color:#047857;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
-        badge.onclick=function(){var b=document.getElementById('mfAdminNotificationsLoad');if(b){b.click();b.scrollIntoView({behavior:'smooth',block:'center'});}};
-        document.body.appendChild(badge);}
-      badge.textContent='إشعارات جديدة: '+n;
-      badge.style.display=n>0?'block':'none';
-      if(!loaded){loaded=true;var b=document.getElementById('mfAdminNotificationsLoad');if(b)b.click();}
-    }catch(e){}
+  'use strict';
+  let lastRun=0, running=false;
+  async function refreshAfterResume(){
+    if(document.visibilityState==='hidden'||running)return;
+    const now=Date.now(); if(now-lastRun<2500)return;
+    lastRun=now;running=true;
+    try{if(typeof window.loadShops==='function')await window.loadShops();}
+    catch(e){console.warn('[Mustajer] resume refresh failed (admin):',e);}
+    finally{running=false;}
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',check);else check();
-  setInterval(check,60000);
-})();
-</script>
-
-<script>
-(function(){
-  var KEY='mustajer_ui_override_admin',PATH='/',URLKEY='mustajer_admin_api_url',DRAWER='adminMenuDrawer';
-  function base(){return (localStorage.getItem(URLKEY)||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
-  function build(){
-    if(document.getElementById('mustajerUiUpdateBtn'))return;
-    var d=document.getElementById(DRAWER);if(!d)return;
-    var wrap=document.createElement('div');wrap.style.cssText='display:grid;gap:6px;margin-top:10px';
-    wrap.innerHTML='<button type="button" id="mustajerUiUpdateBtn" style="width:100%;padding:11px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer">تحديث الواجهة</button><div id="mustajerUiUpdateFeedback" style="font-size:.82rem;min-height:16px"></div>';
-    d.appendChild(wrap);
-    document.getElementById('mustajerUiUpdateBtn').addEventListener('click',update);
-  }
-  async function update(){
-    var btn=document.getElementById('mustajerUiUpdateBtn'),fb=document.getElementById('mustajerUiUpdateFeedback');
-    btn.disabled=true;fb.textContent='جاري تنزيل أحدث واجهة من السيرفر...';
-    try{
-      var res=await fetch(base()+PATH+'?ui='+Date.now(),{cache:'no-store'});
-      if(!res.ok)throw new Error('السيرفر رد بخطأ '+res.status);
-      var html=await res.text();
-      if(html.indexOf('</html>')===-1||html.length<5000)throw new Error('النسخة المنزلة غير مكتملة');
-      var saved=true;
-      try{localStorage.setItem(KEY,html)}catch(e){saved=false}
-      fb.textContent=saved?'تم تنزيل التحديث، جاري تطبيقه...':'تم التنزيل لكن تعذر حفظه في الجهاز، جاري تطبيقه الآن...';
-      if(saved){setTimeout(function(){location.reload()},600);}
-      else{window.__mustajerUiApplied=null;document.open();document.write(html);document.close();}
-    }catch(e){fb.textContent='تعذر التحديث: '+((e&&e.message)||'تأكد من الإنترنت');btn.disabled=false;}
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-})();
-</script>
-
-<script>
-(function(){
-  function base(){return (localStorage.getItem('mustajer_admin_api_url')||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
-  function headers(){return {'x-admin-secret':localStorage.getItem('mustajer_admin_secret')||'','Content-Type':'application/json'}}
-  var btn,panel,list;
-  function build(){
-    if(document.getElementById('activationRequestsBtn'))return;
-    btn=document.createElement('button');btn.type='button';btn.id='activationRequestsBtn';
-    btn.style.cssText='position:fixed;top:56px;left:10px;z-index:10050;border:0;border-radius:999px;padding:8px 14px;font-weight:800;background:#dbeafe;color:#1d4ed8;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
-    btn.textContent='طلبات التفعيل';
-    btn.onclick=openPanel;
-    document.body.appendChild(btn);
-    panel=document.createElement('div');
-    panel.style.cssText='display:none;position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);padding:16px;overflow:auto';
-    panel.innerHTML='<div style="max-width:640px;margin:30px auto;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات التفعيل المنتظرة</h3><button type="button" id="activationRequestsClose">إغلاق</button></div><div id="activationRequestsList" style="display:grid;gap:10px;margin-top:14px"></div></div>';
-    document.body.appendChild(panel);
-    list=panel.querySelector('#activationRequestsList');
-    panel.querySelector('#activationRequestsClose').onclick=function(){panel.style.display='none'};
-    refreshCount();setInterval(refreshCount,60000);
-  }
-  async function fetchJson(path,opts){
-    var r=await fetch(base()+path,Object.assign({headers:headers()},opts||{}));
-    var d=await r.json().catch(function(){return{}});
-    if(!r.ok)throw new Error(d.message||'تعذر الاتصال بالسيرفر');
-    return d;
-  }
-  async function refreshCount(){
-    if(!localStorage.getItem('mustajer_admin_secret'))return;
-    try{var d=await fetchJson('/api/admin/activation-requests');
-      var n=(d.requests||[]).filter(function(x){return x.status==='pending'}).length;
-      btn.textContent='طلبات التفعيل'+(n?' ('+n+')':'');
-    }catch(e){}
-  }
-  async function openPanel(){
-    panel.style.display='block';list.innerHTML='جاري التحميل...';
-    try{
-      var d=await fetchJson('/api/admin/activation-requests');
-      var shopsData=await fetchJson('/api/admin/shops').catch(function(){return{shops:[]}});
-      var shops=shopsData.shops||[];
-      var reqs=(d.requests||[]).filter(function(x){return x.status==='pending'||x.status==='code_issued'});
-      if(!reqs.length){list.innerHTML='ما فيه طلبات منتظرة.';return;}
-      list.innerHTML='';
-      reqs.forEach(function(x){
-        var age=Math.max(0,300-Math.floor((Date.now()-new Date(x.createdAt).getTime())/1000));
-        var card=document.createElement('div');
-        card.style.cssText='border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:12px;display:grid;gap:8px';
-        var title=document.createElement('div');
-        title.innerHTML='<b>'+(x.shopName||'محل بدون اسم')+'</b> — '+(x.role==='manager'?'مدير محل':'عامل')+(x.status==='pending'?' — منتظر، باقي له '+Math.floor(age/60)+':'+('0'+(age%60)).slice(-2):' — صدر كوده');
-        card.appendChild(title);
-        if(x.status==='pending'){
-          var sel=document.createElement('select');sel.style.cssText='width:100%;padding:9px;border-radius:9px';
-          sel.innerHTML='<option value="">اختر المحل</option>'+shops.map(function(sh){return '<option value="'+sh.shopId+'"'+(sh.shopId===x.shopId?' selected':'')+'>'+sh.shopName+'</option>'}).join('');
-          var issue=document.createElement('button');issue.type='button';issue.textContent='إصدار كود وإرساله له داخل البرنامج';
-          issue.style.cssText='width:100%;padding:11px;border:0;border-radius:10px;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer';
-          var fb=document.createElement('div');fb.style.fontSize='.84rem';
-          issue.onclick=async function(){
-            if(!sel.value){fb.textContent='اختر المحل أولاً، وإذا المحل جديد أنشئه من الإدارة ثم ارجع هنا.';return;}
-            issue.disabled=true;fb.textContent='جاري إصدار الكود وإرساله...';
-            try{var out=await fetchJson('/api/admin/activation-requests/'+encodeURIComponent(x.requestId)+'/issue',{method:'POST',body:JSON.stringify({shopId:sel.value})});
-              fb.textContent='تم إرسال الكود له داخل البرنامج: '+out.verificationCode;refreshCount();
-            }catch(e){fb.textContent=e.message;issue.disabled=false;}
-          };
-          card.appendChild(sel);card.appendChild(issue);card.appendChild(fb);
-        }
-        list.appendChild(card);
-      });
-    }catch(e){list.innerHTML=e.message;}
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')refreshAfterResume();});
+  window.addEventListener('pageshow',refreshAfterResume);
+  window.addEventListener('focus',refreshAfterResume);
+  window.addEventListener('online',refreshAfterResume);
 })();
 </script>
 </body>
