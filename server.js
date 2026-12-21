@@ -458,13 +458,34 @@ app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
   const result=await Store.withTransaction(async repo=>{
     if(shopId&&!await repo.getShop(shopId))return{status:404,body:{ok:false,message:'المحل غير موجود'}};
     const old=await repo.query("SELECT * FROM activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1",[deviceId,role]);
-    if(old.rows[0])return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:old.rows[0].status,duplicate:true}};
+    if(old.rows[0]){
+      const ageSeconds=(Date.now()-new Date(old.rows[0].created_at).getTime())/1000;
+      if(old.rows[0].status==='code_issued'||ageSeconds<300)return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:old.rows[0].status,duplicate:true,remainingSeconds:Math.max(0,Math.ceil(300-ageSeconds))}};
+      await repo.query("UPDATE activation_requests SET status='expired',updated_at=now() WHERE request_id=$1",[old.rows[0].request_id]);
+    }
     const shop=shopId?shopOut(await repo.getShop(shopId)):null;
     await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status)
       VALUES($1,$2,$3,$4,$4,$5,'pending')`,[requestId,shopId,deviceId,role,shop?.shopName||safeText(b.shopName,180)||null]);
     await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز${shop?.shopName?' — '+shop.shopName:''}`,target:shopId?`shop:${shopId}:devices`:'activation-requests',payload:{requestId,shopId,shopName:shop?.shopName||null,appType:role,deviceId,createdAt:now().toISOString()}});
-    return{status:201,body:{ok:true,requestId,status:'pending'}};
+    return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
   });sendResult(res,result);
+}));
+
+app.get('/api/auth/activation-request/status',asyncRoute(async(req,res)=>{
+  const deviceId=safeText(req.query?.deviceId,180),role=validRole(req.query?.role);
+  if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
+  const out=await Store.read(async repo=>{
+    const q=await repo.query("SELECT * FROM activation_requests WHERE device_id=$1 AND role=$2 ORDER BY created_at DESC LIMIT 1",[deviceId,role]);
+    const a=q.rows[0];if(!a)return{status:'none',remainingSeconds:0};
+    const ageSeconds=(Date.now()-new Date(a.created_at).getTime())/1000;
+    let code=null;
+    if(a.status==='code_issued'||a.status==='approved'){
+      const n=await repo.query("SELECT payload FROM app_notifications WHERE kind='activation_code_issued' AND recipient_device_id=$1 ORDER BY created_at DESC LIMIT 1",[deviceId]);
+      code=n.rows[0]?.payload?.verificationCode||null;
+    }
+    return{status:a.status,requestId:a.request_id,shopId:a.shop_id,remainingSeconds:a.status==='pending'?Math.max(0,Math.ceil(300-ageSeconds)):0,verificationCode:code};
+  });
+  res.json({ok:true,...out});
 }));
 app.get('/api/admin/activation-requests',requireAdmin,asyncRoute(async(req,res)=>{
   const rows=await Store.read(repo=>repo.query(`SELECT a.*,s.shop_name FROM activation_requests a LEFT JOIN shops s ON s.shop_id=a.shop_id ORDER BY a.created_at DESC LIMIT 500`));
@@ -479,7 +500,7 @@ app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRou
     const bound=(await repo.listLicenses(shopId)).filter(x=>x.active&&x.device_id).length;if(bound>=shop.maxDevices)return{status:409,body:{ok:false,message:'تم الوصول للحد الأقصى للأجهزة المسموحة لهذا المحل'}};const code=generateSixDigitCode(),licenseId=generateId('lic');const license=await repo.insertLicense(shopId,{id:licenseId,verificationCodeHash:sha256(code),role:a.role,deviceId:a.device_id,active:true,createdAt:now()});
     if(!license)return{status:409,body:{ok:false,message:'تعذر إنشاء الترخيص'}};
     await repo.query("UPDATE activation_requests SET shop_id=$2,status='code_issued',license_id=$3,updated_at=now() WHERE request_id=$1",[a.request_id,shopId,licenseId]);
-    await addAppNotification(repo,{shopId,role:a.role,deviceId:a.device_id,sourceEventId:`activation-code:${a.request_id}`,kind:'activation_code_issued',title:'تم إصدار كود التفعيل',body:'أصدرت الإدارة كود تفعيل جهازك. تواصل مع الإدارة لاستلامه.',target:'activation',payload:{requestId:a.request_id,shopId}});
+    await addAppNotification(repo,{shopId,role:a.role,deviceId:a.device_id,sourceEventId:`activation-code:${a.request_id}`,kind:'activation_code_issued',title:'تم إصدار كود التفعيل',body:`وصل كودك من الإدارة: ${code}`,target:'activation',payload:{requestId:a.request_id,shopId,verificationCode:code}});
     return{status:201,body:{ok:true,requestId:a.request_id,shopId,shopName:shop.shopName,role:a.role,verificationCode:code}};
   });sendResult(res,result);
 }));
