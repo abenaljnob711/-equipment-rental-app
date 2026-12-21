@@ -242,8 +242,50 @@ app.post(['/admin/recovery/issue','/api/admin/recovery/issue'],requireAdmin,asyn
 }));
 
 app.post(['/auth/activate','/api/auth/activate'],asyncRoute(async(req,res)=>{
-  const {code,deviceId}=req.body||{};if(!code||!deviceId)return res.status(400).json({ok:false,message:'كود التحقق ومعرّف الجهاز مطلوبان'});const license=await Store.read(r=>r.findLicenseByCodeHash(sha256(String(code).trim())));if(!license||!license.active)return res.status(403).json({ok:false,message:'كود التحقق غير صحيح أو موقوف'});
-  const result=await idempotent(req,license.shop_id,'activate-device',async repo=>{const l=await repo.getLicense(license.shop_id,license.id),s=shopOut(await repo.getShop(license.shop_id));if(!l||!l.active||!s||!s.active)return{status:403,body:{ok:false,message:'حساب المحل غير نشط'}};if(l.device_id&&l.device_id!==deviceId)return{status:403,body:{ok:false,message:'هذا الكود مرتبط بجهاز آخر ولا يمكن نقله'}};const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});await repo.query("UPDATE activation_requests SET status='approved',license_id=$2,updated_at=now() WHERE device_id=$1 AND shop_id=$3 AND status IN ('pending','code_issued')",[deviceId,l.id,s.shopId]);await notifyShop(repo,s.shopId,[l.role==='worker'?'manager':'worker'],`activation-approved:${l.id}`,'device_approved','تم اعتماد الجهاز','تم اعتماد جهاز جديد للمحل.','devices',{deviceId,role:l.role});const sub=subscriptionStatus(s);return{status:200,body:{ok:true,activated:true,shopId:s.shopId,shopName:s.shopName,logoData:s.logoData||null,planType:s.planType,expiresAt:s.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};});sendResult(res,result);
+  // Diagnostic logging is intentionally limited to this endpoint. Never log request
+  // bodies, activation codes, device identifiers, headers, or credentials.
+  const diagnosticRequestId=crypto.randomUUID();
+  const diagnosticStartedAt=Date.now();
+  let diagnosticStage='request_received', diagnosticError=null;
+  res.on('finish',()=>{
+    const entry={event:'activation_diagnostic',requestId:diagnosticRequestId,time:new Date().toISOString(),stage:diagnosticStage,status:res.statusCode,durationMs:Date.now()-diagnosticStartedAt};
+    if(diagnosticError){
+      if(diagnosticError.code)entry.postgresCode=String(diagnosticError.code).slice(0,32);
+      if(diagnosticError.table)entry.table=String(diagnosticError.table).slice(0,128);
+      if(diagnosticError.column)entry.column=String(diagnosticError.column).slice(0,128);
+    }
+    console.info(JSON.stringify(entry));
+  });
+  try {
+    diagnosticStage='validate_input';
+    const {code,deviceId}=req.body||{};
+    if(!code||!deviceId)return res.status(400).json({ok:false,message:'كود التحقق ومعرّف الجهاز مطلوبان'});
+    diagnosticStage='lookup_license';
+    const license=await Store.read(r=>r.findLicenseByCodeHash(sha256(String(code).trim())));
+    if(!license||!license.active)return res.status(403).json({ok:false,message:'كود التحقق غير صحيح أو موقوف'});
+    diagnosticStage='activation_transaction';
+    const result=await idempotent(req,license.shop_id,'activate-device',async repo=>{
+      diagnosticStage='load_license_and_shop';
+      const l=await repo.getLicense(license.shop_id,license.id),s=shopOut(await repo.getShop(license.shop_id));
+      if(!l||!l.active||!s||!s.active)return{status:403,body:{ok:false,message:'حساب المحل غير نشط'}};
+      if(l.device_id&&l.device_id!==deviceId)return{status:403,body:{ok:false,message:'هذا الكود مرتبط بجهاز آخر ولا يمكن نقله'}};
+      diagnosticStage='update_license';
+      const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});
+      diagnosticStage='update_activation_requests';
+      await repo.query("UPDATE activation_requests SET status='approved',license_id=$2,updated_at=now() WHERE device_id=$1 AND shop_id=$3 AND status IN ('pending','code_issued')",[deviceId,l.id,s.shopId]);
+      diagnosticStage='notify_shop';
+      await notifyShop(repo,s.shopId,[l.role==='worker'?'manager':'worker'],`activation-approved:${l.id}`,'device_approved','تم اعتماد الجهاز','تم اعتماد جهاز جديد للمحل.','devices',{deviceId,role:l.role});
+      diagnosticStage='build_response';
+      const sub=subscriptionStatus(s);
+      return{status:200,body:{ok:true,activated:true,shopId:s.shopId,shopName:s.shopName,logoData:s.logoData||null,planType:s.planType,expiresAt:s.expiresAt,subscription:sub,settlementOnly:!sub.active,role:l.role,deviceId:updated.device_id||deviceId}};
+    });
+    diagnosticStage='send_response';
+    sendResult(res,result);
+  } catch(error) {
+    diagnosticError=error;
+    diagnosticStage=`error:${diagnosticStage}`;
+    throw error;
+  }
 }));
 app.post(['/auth/verify-device','/api/auth/verify-device'],asyncRoute(async(req,res)=>{
   const {deviceId,shopId}=req.body||{};if(!deviceId)return res.status(400).json({ok:false,valid:false,message:'معرف الجهاز مطلوب'});const l=await Store.read(async r=>{const found=shopId?await r.findLicenseByDeviceAndId(deviceId,req.body.licenseId||''):null;return found;});
