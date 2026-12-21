@@ -19,6 +19,7 @@ app.use(express.json({ limit: '5mb' }));
 // Serve shared browser modules explicitly; the app intentionally has no broad static directory.
 app.get('/mustajer-feature-center.js',(req,res)=>res.type('application/javascript').sendFile(path.join(__dirname,'mustajer-feature-center.js')));
 app.get('/capacitor-app-bridge.js',(req,res)=>res.type('application/javascript').sendFile(path.join(__dirname,'capacitor-app-bridge.js')));
+app.get('/mustajer-device-lock.js',(req,res)=>res.type('application/javascript').sendFile(path.join(__dirname,'mustajer-device-lock.js')));
 
 const asyncRoute = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 const now = () => new Date();
@@ -196,14 +197,17 @@ app.post(['/admin/shops','/api/admin/shops'],requireAdmin,asyncRoute(async(req,r
     const inserted=await repo.insertShop(shop);
     if(!inserted){ const existing=shopOut(await repo.getShop(shopId));
       const same=existing&&['shopName','logoData','maxDevices','planType','months','days','subscriptionPrice','subscriptionCurrency'].every(k=>String(existing[k]??'')===String(shop[k]??''));
-      return same?{status:200,body:{ok:true,shop:existing,verificationCode:'••••',role:String(b.role)==='worker'?'worker':'manager',message:'المحل موجود مسبقاً؛ إذا فُقد كود الترخيص فعلى الإدارة تجديده'}}:{status:409,body:{ok:false,message:'معرف المحل مستخدم ببيانات مختلفة'}};
+      return same?{status:200,body:{ok:true,shop:existing,licenses:(await repo.listLicenses(shopId)).map(licenseOut),message:'المحل موجود مسبقاً؛ الأكواد السابقة لا يمكن استرجاعها، استخدم تجديد كود الدور المطلوب'}}:{status:409,body:{ok:false,message:'معرف المحل مستخدم ببيانات مختلفة'}};
     }
     await repo.putSettings(shopId,{branding:{},rules:{}}); // invoice sequence is created lazily by the first rental; first invoice remains 1
-    const code=generateSixDigitCode(), role=b.role==='worker'?'worker':'manager';
-    const initialDeviceId=String(b.deviceId||'').trim()||null;
-    const license=await repo.insertLicense(shopId,{id:generateId('lic'),verificationCodeHash:sha256(code),role,deviceId:initialDeviceId,active:true,createdAt:at,activatedAt:initialDeviceId?at:null});
-    if(!license) throw new Error('تعذر إنشاء ترخيص المحل');
-    const body={ok:true,shop,verificationCode:code,role};
+    // Every shop owns exactly two role-specific licenses: one manager and one worker.
+    // Both are created in this same transaction and share the same shop_id.
+    const managerCode=generateSixDigitCode(), workerCode=generateSixDigitCode();
+    const managerLicense=await repo.insertLicense(shopId,{id:generateId('lic'),verificationCodeHash:sha256(managerCode),role:'manager',deviceId:null,active:true,createdAt:at,activatedAt:null});
+    if(!managerLicense) throw new Error('تعذر إنشاء ترخيص مدير المحل');
+    const workerLicense=await repo.insertLicense(shopId,{id:generateId('lic'),verificationCodeHash:sha256(workerCode),role:'worker',deviceId:null,active:true,createdAt:at,activatedAt:null});
+    if(!workerLicense) throw new Error('تعذر إنشاء ترخيص العامل');
+    const body={ok:true,shop,licenses:[{id:managerLicense.id,role:'manager',verificationCode:managerCode,deviceId:null,active:true},{id:workerLicense.id,role:'worker',verificationCode:workerCode,deviceId:null,active:true}],managerCode,workerCode};
     if(idemKey){await repo.insertIdempotencyInProgress(shopId,'shop-create',idemKey,requestHash);await repo.completeIdempotency(shopId,'shop-create',idemKey,requestHash,201,body);}
     return {status:201,body};
   }); sendResult(res,result);
@@ -213,6 +217,29 @@ app.patch(['/admin/shops/:shopId/status','/api/admin/shops/:shopId/status'],requ
   const shopId=req.params.shopId; if(typeof req.body.active!=='boolean') return res.status(400).json({ok:false,message:'قيمة active يجب أن تكون true أو false'});
   const result=await idempotent(req,shopId,'shop-status',async repo=>{const s=await repo.getShop(shopId);if(!s)return{status:404,body:{ok:false,message:'المحل غير موجود'}};const u=await repo.updateShop(shopId,{active:req.body.active,updatedAt:now()});return{status:200,body:{ok:true,shop:shopOut(u)}};});sendResult(res,result);
 }));
+// Renew exactly one role license. If a legacy shop lacks that role, create it under the same shop_id.
+app.post(['/admin/shops/:shopId/licenses/:role/renew','/api/admin/shops/:shopId/licenses/:role/renew'],requireAdmin,asyncRoute(async(req,res)=>{
+  const shopId=req.params.shopId, role=req.params.role;
+  if(!['manager','worker'].includes(role)) return res.status(400).json({ok:false,message:'الدور غير صحيح'});
+  const result=await Store.withTransaction(async repo=>{
+    const shop=await repo.getShop(shopId); if(!shop)return{status:404,body:{ok:false,message:'المحل غير موجود'}};
+    const licenses=await repo.listLicenses(shopId); let license=licenses.find(x=>x.role===role);
+    const code=generateSixDigitCode(), patch={verificationCodeHash:sha256(code),active:true,updatedAt:now()};
+    if(license){ license=await repo.updateLicense(shopId,license.id,patch); }
+    else { license=await repo.insertLicense(shopId,{id:generateId('lic'),...patch,role,deviceId:null,createdAt:now(),activatedAt:null}); }
+    if(!license)throw new Error('تعذر إنشاء أو تجديد ترخيص الدور');
+    return{status:200,body:{ok:true,shopId,license:licenseOut(license),verificationCode:code,role}};
+  });sendResult(res,result);
+}));
+app.patch(['/admin/shops/:shopId/licenses/:licenseId/unlink','/api/admin/shops/:shopId/licenses/:licenseId/unlink'],requireAdmin,asyncRoute(async(req,res)=>{
+  const {shopId,licenseId}=req.params;
+  const result=await idempotent(req,shopId,'license-unlink',async repo=>{
+    const old=await repo.getLicense(shopId,licenseId);if(!old)return{status:404,body:{ok:false,message:'الترخيص غير موجود'}};
+    const updated=await repo.updateLicense(shopId,licenseId,{deviceId:null,activatedAt:null,updatedAt:now()});
+    return{status:200,body:{ok:true,license:licenseOut(updated),message:'تم فك ارتباط جهاز هذا الترخيص فقط'}};
+  });sendResult(res,result);
+}));
+
 app.patch(['/admin/shops/:shopId/reset-device','/api/admin/shops/:shopId/reset-device'],requireAdmin,asyncRoute(async(req,res)=>{
   const shopId=req.params.shopId;const result=await idempotent(req,shopId,'reset-device',async repo=>{const s=await repo.getShop(shopId);if(!s)return{status:404,body:{ok:false,message:'المحل غير موجود'}};const ls=await repo.listLicenses(shopId);let count=0;for(const l of ls){if(l.device_id||l.activated_at)count++;await repo.updateLicense(shopId,l.id,{deviceId:null,activatedAt:null,updatedAt:now()});}return{status:200,body:{ok:true,shopId,resetCount:count,message:'تم فك ارتباط الأجهزة من تراخيص المحل'}};});sendResult(res,result);
 }));
@@ -272,7 +299,14 @@ app.post(['/auth/activate','/api/auth/activate'],asyncRoute(async(req,res)=>{
       diagnosticStage='update_license';
       const updated=l.device_id?l:await repo.updateLicense(s.shopId,l.id,{deviceId,activatedAt:now(),updatedAt:now()});
       diagnosticStage='update_activation_requests';
-      await repo.query("UPDATE activation_requests SET status='approved',license_id=$2,updated_at=now() WHERE device_id=$1 AND shop_id=$3 AND status IN ('pending','code_issued')",[deviceId,l.id,s.shopId]);
+      // Activation by a directly issued role code must work even when the optional
+      // activation-request workflow has not been provisioned in this database.
+      const activationRequestsTable=await repo.query("SELECT to_regclass('activation_requests') AS relation");
+      if(activationRequestsTable.rows[0]?.relation){
+        await repo.query("UPDATE activation_requests SET status='approved',license_id=$2,updated_at=now() WHERE device_id=$1 AND shop_id=$3 AND status IN ('pending','code_issued')",[deviceId,l.id,s.shopId]);
+      } else {
+        diagnosticStage='activation_requests_missing_skipped';
+      }
       diagnosticStage='notify_shop';
       await notifyShop(repo,s.shopId,[l.role==='worker'?'manager':'worker'],`activation-approved:${l.id}`,'device_approved','تم اعتماد الجهاز','تم اعتماد جهاز جديد للمحل.','devices',{deviceId,role:l.role});
       diagnosticStage='build_response';
