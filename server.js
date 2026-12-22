@@ -381,6 +381,30 @@ app.get('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{con
 app.put('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{const result=await idempotent(req,req.shop.shopId,'settings-update',async repo=>{const old=await repo.getSettings(req.shop.shopId)||{branding:{},rules:{}},oldCredentials=await repo.getSecurityCredentials(req.shop.shopId);const body=req.body||{},branding=body.branding&&typeof body.branding==='object'?{...old.branding,...body.branding}:old.branding,incomingRules=body.rules&&typeof body.rules==='object'?{...body.rules}:null;let rules=old.rules||{};if(incomingRules&&Object.prototype.hasOwnProperty.call(incomingRules,'inventoryHalfDayByItem')&&req.shopLicense.role!=='manager')return{status:403,body:{ok:false,message:'تغيير السماح بنصف اليوم متاح لمدير المحل فقط'}};if(incomingRules){const credentialKeys=['pinRecoveryHash','pinRecoverySalt','pinRecoveryExpiresAt','pinRecoveryFailedAttempts','pinRecoveryMaxAttempts','pinRecoveryLockedUntil'];const credentialPatch={};for(const k of credentialKeys)if(Object.prototype.hasOwnProperty.call(incomingRules,k)){credentialPatch[k]=incomingRules[k];delete incomingRules[k];}rules={...rules,...incomingRules};if(Object.keys(credentialPatch).length){await repo.putSecurityCredentials(req.shop.shopId,{workerPinRecoveryHash:credentialPatch.pinRecoveryHash??oldCredentials?.worker_pin_recovery_hash??null,workerPinRecoverySalt:credentialPatch.pinRecoverySalt??oldCredentials?.worker_pin_recovery_salt??null,recoveryExpiresAt:credentialPatch.pinRecoveryExpiresAt??oldCredentials?.recovery_expires_at??null,failedAttempts:credentialPatch.pinRecoveryFailedAttempts??oldCredentials?.failed_attempts??0,maxAttempts:credentialPatch.pinRecoveryMaxAttempts??oldCredentials?.max_attempts??5,lockedUntil:credentialPatch.pinRecoveryLockedUntil??oldCredentials?.locked_until??null,updatedAt:now()});}}const cleanBranding={...branding};if(typeof cleanBranding.shopName==='string'&&cleanBranding.shopName.trim()){await repo.updateShop(req.shop.shopId,{shopName:cleanBranding.shopName.trim(),updatedAt:now()});cleanBranding.shopName=cleanBranding.shopName.trim();}const saved=await repo.putSettings(req.shop.shopId,{branding:cleanBranding,rules});const credentials=await repo.getSecurityCredentials(req.shop.shopId);if(req.shopLicense.role==='manager'&&incomingRules&&['amountFormat','receiptTimeMode','closeTimeMode','inventoryHalfDayByItem'].some(k=>Object.prototype.hasOwnProperty.call(incomingRules,k)))await notifyShop(repo,req.shop.shopId,['worker'],`settings:${sha256(JSON.stringify({amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode,inventoryHalfDayByItem:rules.inventoryHalfDayByItem||{}}))}`,'settings_changed','تم تحديث إعدادات المحل','غيّر المدير إعدادات المحل، ومنها السماح بنصف اليوم لبعض المعدات.','settings',{amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode});return{status:200,body:{ok:true,branding:{shopName:cleanBranding.shopName||req.shop.shopName,logoBase64:req.shop.logoData||null,...(saved.branding||{})},rules:publicRules(saved.rules,credentials)}};});sendResult(res,result);}));
 
 
+async function ensureAppNotificationsTable(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.app_notifications (
+    notification_id TEXT PRIMARY KEY,
+    shop_id TEXT NULL,
+    recipient_role TEXT NOT NULL CHECK(recipient_role IN ('admin','manager','worker')),
+    recipient_device_id TEXT NULL,
+    source_event_id TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    body TEXT NOT NULL,
+    target TEXT NOT NULL,
+    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    read_at TIMESTAMPTZ NULL,
+    CONSTRAINT app_notifications_recipient_event_key UNIQUE(recipient_role,recipient_device_id,source_event_id)
+  )`);
+  await p.query('CREATE INDEX IF NOT EXISTS app_notifications_admin_unread_idx ON public.app_notifications(recipient_role,read_at,created_at DESC)');
+  await p.query('CREATE INDEX IF NOT EXISTS app_notifications_device_created_idx ON public.app_notifications(recipient_device_id,created_at DESC)');
+  const r=await p.query("SELECT to_regclass('public.app_notifications') AS relation");
+  if(!r.rows[0]?.relation)throw new Error('app_notifications missing');
+  console.info('app_notifications ready');
+}
+
 async function ensureActivationRequestsTable(){
   const p=Store.getPool();
   await p.query(`CREATE TABLE IF NOT EXISTS public.activation_requests (request_id TEXT PRIMARY KEY,shop_id TEXT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,device_id TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('worker','manager')),app_type TEXT NOT NULL CHECK(app_type IN ('worker','manager')),shop_name_snapshot TEXT NULL,status TEXT NOT NULL DEFAULT 'pending',license_id TEXT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
@@ -646,9 +670,9 @@ app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Nu
 
 if(require.main===module) {
   if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
-  else ensureActivationRequestsTable().then(()=>{
+  else Promise.all([ensureAppNotificationsTable(),ensureActivationRequestsTable()]).then(()=>{
     const expiryTimer=setInterval(()=>Store.withTransaction(repo=>expirePendingActivationRequests(repo)).catch(e=>console.error('Activation expiry sweep failed:',e.message)),15000);
     expiryTimer.unref?.();app.listen(PORT,()=>console.log(`Server running on port ${PORT}`));
-  }).catch(e=>{console.error('Startup aborted: activation_requests schema is not ready:',e.message);process.exitCode=1;});
+  }).catch(e=>{console.error('Startup aborted: required activation/notification schema is not ready:',e.message);process.exitCode=1;});
 }
 module.exports={app};
