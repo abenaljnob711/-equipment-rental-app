@@ -768,18 +768,7 @@ body.light-worker-mode .btn-warning{background:#fef3c7!important;color:#92400e!i
 body.light-worker-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important;border:1px solid #fca5a5!important}
 </style>
 
-<style id="mustajer-desktop-mode-styles">
-body.desktop-mode { --mts-desktop-gap: 12px; }
-body.desktop-mode .container { width:min(100% - 28px,1500px)!important; max-width:1500px!important; margin-left:auto!important; margin-right:auto!important; }
-body.desktop-mode .table-wrap { display:block!important; max-width:100%; overflow-x:auto!important; -webkit-overflow-scrolling:touch; }
-body.desktop-mode .table-wrap table { min-width:760px; width:100%; }
-body.desktop-mode .grid-2,body.desktop-mode .grid-3,body.desktop-mode .stats-grid,body.desktop-mode .shop-cards,body.desktop-mode .role-license-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:var(--mts-desktop-gap)!important; }
-body.desktop-mode .card,body.desktop-mode .section { min-width:0; padding:12px; }
-body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button { font-size:.94rem; }
-body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { padding:10px 12px; }
-@media(min-width:1100px){body.desktop-mode .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.desktop-mode .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
-@media(max-width:700px){body.desktop-mode .container{width:calc(100% - 16px)!important}body.desktop-mode .card,body.desktop-mode .section{padding:9px}body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button{font-size:.88rem}}
-</style>
+
 </head>
 <body class="home-worker-mode">
   <div class="container">
@@ -3110,7 +3099,7 @@ body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { p
   function shopId(){return ((el('shopIdInput')?.value)||localStorage.getItem('mustajer_worker_shop_id')||'').trim();}
   let waitTimer=null,pollTimer=null;
   function startWait(seconds){
-    const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');let left=Math.max(0,Number(seconds)||300);
+    const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');let left=Math.max(0,Number(seconds??300));
     btn.disabled=true;
     function tick(){if(left<=0){clearInterval(waitTimer);clearInterval(pollTimer);btn.disabled=false;btn.textContent='طلب رمز كود آخر';fb.textContent='انتهت مدة الانتظار، اطلب رمز كود آخر.';return;}const m=Math.floor(left/60),sec=left%60;fb.textContent='تم إرسال طلبك للإدارة، انتظر الكود... المتبقي '+m+':'+(sec<10?'0':'')+sec;left--;}
     tick();waitTimer=setInterval(tick,1000);pollTimer=setInterval(poll,10000);poll();
@@ -3138,7 +3127,7 @@ body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { p
     try{
       const res=await fetch(serverUrl()+'/api/auth/activation-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),role:ROLE,shopId:sid||undefined,shopName:name||undefined})});
       const data=await res.json().catch(()=>({}));if(!res.ok||data.ok!==true)throw new Error(data.message||'تعذر إرسال الطلب');
-      if(data.status==='code_issued')poll();else startWait(data.remainingSeconds||300);
+      if(data.status==='code_issued')poll();else startWait(data.remainingSeconds??300);
     }catch(err){fb.textContent=err.message||'تعذر إرسال الطلب، تأكد من الإنترنت وحاول مرة ثانية.';btn.disabled=false;}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
@@ -3282,14 +3271,6 @@ body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { p
 </script>
 
 <script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
-<script id="mustajer-desktop-mode">
-(function(){
-'use strict';
-var KEY="mustajer_worker_desktop_mode_v1",BUTTON_ID='mustajerDesktopModeToggle';
-function apply(enabled){document.body.classList.toggle('desktop-mode',!!enabled);var b=document.getElementById(BUTTON_ID);if(b){b.setAttribute('aria-pressed',enabled?'true':'false');b.textContent=enabled?'▣ إيقاف وضع الكمبيوتر':'▣ وضع الكمبيوتر';}}
-function init(){var drawer=document.getElementById("workerDrawer"),theme=document.getElementById("workerThemeToggle");if(!drawer||!theme)return;var b=document.getElementById(BUTTON_ID);if(!b){b=document.createElement('button');b.type='button';b.id=BUTTON_ID;b.className=theme.className||'';b.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;text-align:right;cursor:pointer;';b.addEventListener('click',function(){var next=!document.body.classList.contains('desktop-mode');try{localStorage.setItem(KEY,next?'1':'0');}catch(_){}apply(next);});theme.insertAdjacentElement('afterend',b);}var enabled=false;try{enabled=localStorage.getItem(KEY)==='1';}catch(_){}apply(enabled);}
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
-})();
-</script>
+
 </body>
 </html>

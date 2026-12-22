@@ -338,7 +338,7 @@ app.post(['/auth/forgot-password/verify','/api/auth/forgot-password/verify'],asy
 }));
 
 // Shop authentication loads only the requested shop and its device license.
-async function authenticateShop(req,res,next){try{const shopId=String(req.params.shopId||'').trim(),deviceId=String(req.headers['x-device-id']||'').trim();if(!shopId)return res.status(400).json({ok:false,message:'معرف المحل مطلوب'});if(!deviceId)return res.status(401).json({ok:false,message:'معرف الجهاز x-device-id مطلوب'});const result=await Store.read(async repo=>({shop:shopOut(await repo.getShop(shopId)),licenses:await repo.listLicenses(shopId)}));const license=result.licenses.find(x=>x.device_id===deviceId&&x.active);if(!result.shop||!result.shop.active)return res.status(403).json({ok:false,message:'المحل غير موجود أو موقوف'});if(!license)return res.status(403).json({ok:false,message:'هذا الجهاز غير مرتبط بترخيص مفعّل لهذا المحل'});req.shop=result.shop;req.shopLicense=license;req.subscriptionStatus=subscriptionStatus(result.shop);req.settlementOnly=!req.subscriptionStatus.active;next();}catch(e){next(e);}}
+async function authenticateShop(req,res,next){try{let shopId=String(req.params.shopId||'').trim();const deviceId=String(req.headers['x-device-id']||'').trim();if(!deviceId)return res.status(401).json({ok:false,message:'معرف الجهاز x-device-id مطلوب'});let result;if(!shopId){const matches=await Store.read(async repo=>{let shops=[],offset=0,page;do{page=await repo.listShops({limit:500,offset});shops.push(...page);offset+=page.length;}while(page.length);const found=[];for(const raw of shops){const shop=shopOut(raw),licenses=await repo.listLicenses(shop.shopId);for(const license of licenses){if(license.device_id===deviceId&&license.active&&shop.active)found.push({shop,license});}}return found;});if(matches.length!==1)return res.status(matches.length?403:403).json({ok:false,message:matches.length?'هذا الجهاز مرتبط بأكثر من محل؛ تعذر تحديد ترخيص الإشعارات':'هذا الجهاز غير مرتبط بترخيص مفعّل لأي محل'});result={shop:matches[0].shop,licenses:[matches[0].license]};shopId=result.shop.shopId;}else{result=await Store.read(async repo=>({shop:shopOut(await repo.getShop(shopId)),licenses:await repo.listLicenses(shopId)}));}const license=result.licenses.find(x=>x.device_id===deviceId&&x.active);if(!result.shop||!result.shop.active)return res.status(403).json({ok:false,message:'المحل غير موجود أو موقوف'});if(!license)return res.status(403).json({ok:false,message:'هذا الجهاز غير مرتبط بترخيص مفعّل لهذا المحل'});req.shop=result.shop;req.shopLicense=license;req.subscriptionStatus=subscriptionStatus(result.shop);req.settlementOnly=!req.subscriptionStatus.active;next();}catch(e){next(e);}}
 function requireActiveSubscription(req,res,next){if(req.settlementOnly)return res.status(403).json({ok:false,message:req.subscriptionStatus.expired?'انتهت مدة اشتراك المحل - يمكنك فقط تسوية الحسابات القديمة':'اشتراك المحل غير نشط - يمكنك فقط تسوية الحسابات القديمة',subscription:req.subscriptionStatus,settlementOnly:true});next();}
 const shopAuth=[authenticateShop];
 
@@ -461,24 +461,40 @@ async function applySyncOperation(repo, shopId, deviceId, op) {
 
 // Device activation request: does not issue a code; administration reviews and issues it separately.
 app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
+  let diagnosticStage='validate_input';
+  try {
   const b=req.body||{},deviceId=safeText(b.deviceId,180),role=validRole(b.role),shopId=safeText(b.shopId,120)||null;
   if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
   const requestId=safeText(b.requestId,160)||generateId('act');
+  diagnosticStage='database_transaction';
   const result=await Store.withTransaction(async repo=>{
+    diagnosticStage='check_shop';
     if(shopId&&!await repo.getShop(shopId))return{status:404,body:{ok:false,message:'المحل غير موجود'}};
+    diagnosticStage='find_pending_request';
     const old=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId,role]);
     if(old.rows[0]){
       const ageMs=Date.now()-new Date(old.rows[0].created_at).getTime();
       if(old.rows[0].status==='code_issued')return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'code_issued',duplicate:true,remainingSeconds:0}};
       if(ageMs<300000)return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'pending',duplicate:true,remainingSeconds:Math.max(0,Math.ceil((300000-ageMs)/1000))}};
+      diagnosticStage='expire_previous_request';
       await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[old.rows[0].request_id]);
     }
+    diagnosticStage='insert_activation_request';
     const shop=shopId?shopOut(await repo.getShop(shopId)):null;
     await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status)
       VALUES($1,$2,$3,$4,$4,$5,'pending')`,[requestId,shopId,deviceId,role,shop?.shopName||safeText(b.shopName,180)||null]);
+    diagnosticStage='create_admin_notification';
     await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز${shop?.shopName?' — '+shop.shopName:''}`,target:shopId?`shop:${shopId}:devices`:'activation-requests',payload:{requestId,shopId,shopName:shop?.shopName||null,appType:role,deviceId,createdAt:now().toISOString()}});
     return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
-  });sendResult(res,result);
+  });diagnosticStage='send_response';sendResult(res,result);
+  } catch(err) {
+    const diagnostic={event:'activation_request_diagnostic',stage:diagnosticStage};
+    if(err&&err.code)diagnostic.postgresCode=String(err.code).slice(0,32);
+    if(err&&err.table)diagnostic.table=String(err.table).slice(0,128);
+    if(err&&err.column)diagnostic.column=String(err.column).slice(0,128);
+    console.error(JSON.stringify(diagnostic));
+    throw err;
+  }
 }));
 
 app.get('/api/auth/activation-request/status',asyncRoute(async(req,res)=>{
