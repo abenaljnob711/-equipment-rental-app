@@ -49,6 +49,19 @@
     @media(max-width:600px){body{padding:10px}.table-wrap{display:none}.shop-cards{display:block}.header{gap:6px;padding:8px}.header h1{font-size:.92rem;flex:1 1 90px}#appHeaderActions{gap:5px}.ui-update-btn{font-size:14px!important;padding:8px 8px!important}.app-menu-toggle{width:42px;height:42px;flex-basis:42px}.grid-2,.grid-3{grid-template-columns:1fr}input,select,button{font-size:16px}}
 
   </style>
+
+<style id="mustajer-desktop-mode-styles">
+body.desktop-mode { --mts-desktop-gap: 12px; }
+body.desktop-mode .container { width:min(100% - 28px,1500px)!important; max-width:1500px!important; margin-left:auto!important; margin-right:auto!important; }
+body.desktop-mode .table-wrap { display:block!important; max-width:100%; overflow-x:auto!important; -webkit-overflow-scrolling:touch; }
+body.desktop-mode .table-wrap table { min-width:760px; width:100%; }
+body.desktop-mode .grid-2,body.desktop-mode .grid-3,body.desktop-mode .stats-grid,body.desktop-mode .shop-cards,body.desktop-mode .role-license-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:var(--mts-desktop-gap)!important; }
+body.desktop-mode .card,body.desktop-mode .section { min-width:0; padding:12px; }
+body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button { font-size:.94rem; }
+body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { padding:10px 12px; }
+@media(min-width:1100px){body.desktop-mode .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.desktop-mode .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:700px){body.desktop-mode .container{width:calc(100% - 16px)!important}body.desktop-mode .card,body.desktop-mode .section{padding:9px}body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button{font-size:.88rem}}
+</style>
 </head>
 <body data-app-role="admin">
   <div id="adminMenuBackdrop" class="app-drawer-backdrop"></div><aside id="adminMenuDrawer" class="app-drawer" aria-label="القائمة"><button type="button" id="adminMenuSettings">الإعدادات</button><button type="button" id="adminMenuLock">قفل الشاشة</button><button type="button" id="adminMenuTheme" class="mustajer-theme-control" role="switch" aria-checked="false"><span>الوضع الليلي / النهاري</span><span class="mts-track"><span class="mts-knob"></span></span></button><button type="button" id="adminMenuLogout">تسجيل الخروج</button></aside>
@@ -436,6 +449,16 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
     }catch(e){list.innerHTML=e.message;}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+})();
+</script>
+
+<script id="mustajer-desktop-mode">
+(function(){
+'use strict';
+var KEY="mustajer_admin_desktop_mode_v1",BUTTON_ID='mustajerDesktopModeToggle';
+function apply(enabled){document.body.classList.toggle('desktop-mode',!!enabled);var b=document.getElementById(BUTTON_ID);if(b){b.setAttribute('aria-pressed',enabled?'true':'false');b.setAttribute('aria-checked',enabled?'true':'false');var label=b.querySelector('[data-desktop-label]');if(label)label.textContent=enabled?'إيقاف وضع الكمبيوتر':'وضع الكمبيوتر';}}
+function init(){var drawer=document.getElementById("adminMenuDrawer"),theme=document.getElementById("adminMenuTheme");if(!drawer||!theme)return;var b=document.getElementById(BUTTON_ID);if(!b){b=document.createElement('button');b.type='button';b.id=BUTTON_ID;b.className=theme.className||'';b.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;text-align:right;cursor:pointer;';b.setAttribute('role','switch');b.innerHTML='<span data-desktop-label>وضع الكمبيوتر</span><span class="mts-track"><span class="mts-knob"></span></span>';b.addEventListener('click',function(){var next=!document.body.classList.contains('desktop-mode');try{localStorage.setItem(KEY,next?'1':'0');}catch(_){}apply(next);});theme.insertAdjacentElement('afterend',b);}var enabled=false;try{enabled=localStorage.getItem(KEY)==='1';}catch(_){}apply(enabled);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
 </body>

@@ -346,6 +346,10 @@
     .lock-screen.active {
       display: flex;
     }
+    .lock-screen .lock-card { width:min(460px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow-y:auto; margin:auto; box-sizing:border-box; padding:clamp(14px,3.5vw,22px); }
+    .lock-screen .lock-card .actions { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
+    .lock-screen .lock-card .actions button { flex:1 1 145px; min-width:0; white-space:normal; }
+
 
     .lock-card {
       width: min(460px, calc(100vw - 20px));
@@ -763,6 +767,19 @@ body.light-worker-mode .btn-success{background:#d1fae5!important;color:#047857!i
 body.light-worker-mode .btn-warning{background:#fef3c7!important;color:#92400e!important;border:1px solid #fcd34d!important}
 body.light-worker-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important;border:1px solid #fca5a5!important}
 </style>
+
+<style id="mustajer-desktop-mode-styles">
+body.desktop-mode { --mts-desktop-gap: 12px; }
+body.desktop-mode .container { width:min(100% - 28px,1500px)!important; max-width:1500px!important; margin-left:auto!important; margin-right:auto!important; }
+body.desktop-mode .table-wrap { display:block!important; max-width:100%; overflow-x:auto!important; -webkit-overflow-scrolling:touch; }
+body.desktop-mode .table-wrap table { min-width:760px; width:100%; }
+body.desktop-mode .grid-2,body.desktop-mode .grid-3,body.desktop-mode .stats-grid,body.desktop-mode .shop-cards,body.desktop-mode .role-license-grid { display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:var(--mts-desktop-gap)!important; }
+body.desktop-mode .card,body.desktop-mode .section { min-width:0; padding:12px; }
+body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button { font-size:.94rem; }
+body.desktop-mode .app-drawer button,body.desktop-mode .worker-drawer button { padding:10px 12px; }
+@media(min-width:1100px){body.desktop-mode .grid-3{grid-template-columns:repeat(3,minmax(0,1fr))!important}body.desktop-mode .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@media(max-width:700px){body.desktop-mode .container{width:calc(100% - 16px)!important}body.desktop-mode .card,body.desktop-mode .section{padding:9px}body.desktop-mode input,body.desktop-mode select,body.desktop-mode textarea,body.desktop-mode button{font-size:.88rem}}
+</style>
 </head>
 <body class="home-worker-mode">
   <div class="container">
@@ -1051,7 +1068,7 @@ body.light-worker-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!im
   </div>
 
   <!-- شاشة القفل عند HTTP 403 أو locked: true -->
-  <div id="lockScreen" class="lock-screen active">
+  <div id="lockScreen" class="lock-screen" aria-hidden="true">
     <div class="lock-card">
       <h2>تم إيقاف أو قفل الوصول للنظام</h2>
       <p id="lockReasonText" style="font-size: 0.92rem; color: var(--muted); margin-bottom: 16px;">
@@ -1256,12 +1273,14 @@ body.light-worker-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!im
       lockReasonText.textContent =
         reason || "الخدمة مقفلة أو غير مصرح لها بالوصول من هذا الجهاز (HTTP 403).";
       lockScreen.classList.add("active");
+      lockScreen.setAttribute("aria-hidden", "false");
       setConnStatus("مقفل (403)", "err");
     }
 
     function clearLockScreen() {
       isLocked = false;
       lockScreen.classList.remove("active");
+      lockScreen.setAttribute("aria-hidden", "true");
     }
 
     retryBootstrapFromLockBtn.addEventListener("click", () => verifyWorkerActivation());
@@ -3262,5 +3281,15 @@ body.light-worker-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!im
 })();
 </script>
 
-<script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script></body>
+<script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
+<script id="mustajer-desktop-mode">
+(function(){
+'use strict';
+var KEY="mustajer_worker_desktop_mode_v1",BUTTON_ID='mustajerDesktopModeToggle';
+function apply(enabled){document.body.classList.toggle('desktop-mode',!!enabled);var b=document.getElementById(BUTTON_ID);if(b){b.setAttribute('aria-pressed',enabled?'true':'false');b.textContent=enabled?'▣ إيقاف وضع الكمبيوتر':'▣ وضع الكمبيوتر';}}
+function init(){var drawer=document.getElementById("workerDrawer"),theme=document.getElementById("workerThemeToggle");if(!drawer||!theme)return;var b=document.getElementById(BUTTON_ID);if(!b){b=document.createElement('button');b.type='button';b.id=BUTTON_ID;b.className=theme.className||'';b.style.cssText='display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;text-align:right;cursor:pointer;';b.addEventListener('click',function(){var next=!document.body.classList.contains('desktop-mode');try{localStorage.setItem(KEY,next?'1':'0');}catch(_){}apply(next);});theme.insertAdjacentElement('afterend',b);}var enabled=false;try{enabled=localStorage.getItem(KEY)==='1';}catch(_){}apply(enabled);}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+</body>
 </html>

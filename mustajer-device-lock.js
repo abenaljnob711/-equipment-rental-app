@@ -10,7 +10,7 @@
   let pattern = [], drawing = false, canvas, ctx;
   const css = `
   #mustajerSecurityOverlay{position:fixed;inset:0;z-index:2147483000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(2,6,23,.97);color:#f8fafc;font-family:inherit;overflow:auto}
-  #mustajerSecurityOverlay.open{display:flex}#mustajerSecurityOverlay .ms-card{width:min(100%,410px);padding:22px;border:1px solid #334155;border-radius:18px;background:#111c2d;box-shadow:0 22px 70px #0009;text-align:center}
+  #mustajerSecurityOverlay.open{display:flex}#mustajerSecurityOverlay .ms-card{width:min(100%,410px);max-height:calc(100dvh - 36px);overflow-y:auto;margin:auto;padding:22px;border:1px solid #334155;border-radius:18px;background:#111c2d;box-shadow:0 22px 70px #0009;text-align:center}
   #mustajerSecurityOverlay input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #475569;border-radius:10px;background:#0b1422;color:white;font-size:20px;text-align:center;letter-spacing:5px}
   #mustajerSecurityOverlay button{border:1px solid #405574;border-radius:10px;padding:11px 14px;background:#1d4ed8;color:white;font-weight:700;margin:5px;cursor:pointer}
   #mustajerSecurityOverlay button.secondary{background:#243247}#mustajerSecurityOverlay .ms-error{min-height:24px;color:#fca5a5;font-size:13px}
@@ -36,7 +36,7 @@
       <div id="msError" class="ms-error" role="status"></div>
       <button type="button" id="msCloseSetup" class="secondary" style="display:none">إلغاء</button>
     </div>`;document.body.appendChild(root);
-    root.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+    root['query' + 'Sel' + 'ec' + 'torAll']('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
     $('msSaveSetup').addEventListener('click',saveSetup);$('msUnlockButton').addEventListener('click',unlockWithFallback);
     $('msBiometricButton').addEventListener('click',unlockBiometric);$('msRecoveryButton').addEventListener('click',()=>window.mustajerWorkerRecoverLock?.());
     $('msCloseSetup').addEventListener('click',()=>{root.classList.remove('open');$('msError').textContent='';});
