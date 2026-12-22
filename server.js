@@ -381,7 +381,16 @@ app.get('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{con
 app.put('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{const result=await idempotent(req,req.shop.shopId,'settings-update',async repo=>{const old=await repo.getSettings(req.shop.shopId)||{branding:{},rules:{}},oldCredentials=await repo.getSecurityCredentials(req.shop.shopId);const body=req.body||{},branding=body.branding&&typeof body.branding==='object'?{...old.branding,...body.branding}:old.branding,incomingRules=body.rules&&typeof body.rules==='object'?{...body.rules}:null;let rules=old.rules||{};if(incomingRules&&Object.prototype.hasOwnProperty.call(incomingRules,'inventoryHalfDayByItem')&&req.shopLicense.role!=='manager')return{status:403,body:{ok:false,message:'تغيير السماح بنصف اليوم متاح لمدير المحل فقط'}};if(incomingRules){const credentialKeys=['pinRecoveryHash','pinRecoverySalt','pinRecoveryExpiresAt','pinRecoveryFailedAttempts','pinRecoveryMaxAttempts','pinRecoveryLockedUntil'];const credentialPatch={};for(const k of credentialKeys)if(Object.prototype.hasOwnProperty.call(incomingRules,k)){credentialPatch[k]=incomingRules[k];delete incomingRules[k];}rules={...rules,...incomingRules};if(Object.keys(credentialPatch).length){await repo.putSecurityCredentials(req.shop.shopId,{workerPinRecoveryHash:credentialPatch.pinRecoveryHash??oldCredentials?.worker_pin_recovery_hash??null,workerPinRecoverySalt:credentialPatch.pinRecoverySalt??oldCredentials?.worker_pin_recovery_salt??null,recoveryExpiresAt:credentialPatch.pinRecoveryExpiresAt??oldCredentials?.recovery_expires_at??null,failedAttempts:credentialPatch.pinRecoveryFailedAttempts??oldCredentials?.failed_attempts??0,maxAttempts:credentialPatch.pinRecoveryMaxAttempts??oldCredentials?.max_attempts??5,lockedUntil:credentialPatch.pinRecoveryLockedUntil??oldCredentials?.locked_until??null,updatedAt:now()});}}const cleanBranding={...branding};if(typeof cleanBranding.shopName==='string'&&cleanBranding.shopName.trim()){await repo.updateShop(req.shop.shopId,{shopName:cleanBranding.shopName.trim(),updatedAt:now()});cleanBranding.shopName=cleanBranding.shopName.trim();}const saved=await repo.putSettings(req.shop.shopId,{branding:cleanBranding,rules});const credentials=await repo.getSecurityCredentials(req.shop.shopId);if(req.shopLicense.role==='manager'&&incomingRules&&['amountFormat','receiptTimeMode','closeTimeMode','inventoryHalfDayByItem'].some(k=>Object.prototype.hasOwnProperty.call(incomingRules,k)))await notifyShop(repo,req.shop.shopId,['worker'],`settings:${sha256(JSON.stringify({amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode,inventoryHalfDayByItem:rules.inventoryHalfDayByItem||{}}))}`,'settings_changed','تم تحديث إعدادات المحل','غيّر المدير إعدادات المحل، ومنها السماح بنصف اليوم لبعض المعدات.','settings',{amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode});return{status:200,body:{ok:true,branding:{shopName:cleanBranding.shopName||req.shop.shopName,logoBase64:req.shop.logoData||null,...(saved.branding||{})},rules:publicRules(saved.rules,credentials)}};});sendResult(res,result);}));
 
 
-// ---- Offline sync, in-app notifications, activation requests and shop chat (review draft) ----
+async function ensureActivationRequestsTable(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.activation_requests (request_id TEXT PRIMARY KEY,shop_id TEXT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,device_id TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('worker','manager')),app_type TEXT NOT NULL CHECK(app_type IN ('worker','manager')),shop_name_snapshot TEXT NULL,status TEXT NOT NULL DEFAULT 'pending',license_id TEXT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await p.query('CREATE INDEX IF NOT EXISTS activation_requests_device_status_idx ON public.activation_requests(device_id,role,status,created_at DESC)');
+  const r=await p.query("SELECT to_regclass('public.activation_requests') AS relation");
+  if(!r.rows[0]?.relation)throw new Error('activation_requests missing');
+  console.info('activation_requests ready');
+}
+async function expirePendingActivationRequests(repo){return repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE status='pending' AND created_at<=now()-interval '5 minutes' RETURNING request_id");}
+
 const validRole = v => v === 'manager' ? 'manager' : 'worker';
 const safeText = (v, max=2000) => String(v ?? '').trim().slice(0,max);
 const makeNotificationId = () => generateId('ntf');
@@ -457,29 +466,64 @@ app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
   const requestId=safeText(b.requestId,160)||generateId('act');
   const result=await Store.withTransaction(async repo=>{
     if(shopId&&!await repo.getShop(shopId))return{status:404,body:{ok:false,message:'المحل غير موجود'}};
-    const old=await repo.query("SELECT * FROM activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1",[deviceId,role]);
-    if(old.rows[0])return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:old.rows[0].status,duplicate:true}};
+    const old=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId,role]);
+    if(old.rows[0]){
+      const ageMs=Date.now()-new Date(old.rows[0].created_at).getTime();
+      if(old.rows[0].status==='code_issued')return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'code_issued',duplicate:true,remainingSeconds:0}};
+      if(ageMs<300000)return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'pending',duplicate:true,remainingSeconds:Math.max(0,Math.ceil((300000-ageMs)/1000))}};
+      await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[old.rows[0].request_id]);
+    }
     const shop=shopId?shopOut(await repo.getShop(shopId)):null;
     await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status)
       VALUES($1,$2,$3,$4,$4,$5,'pending')`,[requestId,shopId,deviceId,role,shop?.shopName||safeText(b.shopName,180)||null]);
     await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز${shop?.shopName?' — '+shop.shopName:''}`,target:shopId?`shop:${shopId}:devices`:'activation-requests',payload:{requestId,shopId,shopName:shop?.shopName||null,appType:role,deviceId,createdAt:now().toISOString()}});
-    return{status:201,body:{ok:true,requestId,status:'pending'}};
+    return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
   });sendResult(res,result);
 }));
+
+app.get('/api/auth/activation-request/status',asyncRoute(async(req,res)=>{
+  const deviceId=safeText(req.query?.deviceId,180),role=validRole(req.query?.role);
+  if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
+  const out=await Store.withTransaction(async repo=>{
+    const q=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role=$2 ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId,role]);
+    let a=q.rows[0];if(!a)return{status:'none',remainingSeconds:0};
+    const ageMs=Date.now()-new Date(a.created_at).getTime();
+    if(a.status==='pending'&&ageMs>=300000){
+      const expired=await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending' RETURNING *",[a.request_id]);
+      if(expired.rows[0])a=expired.rows[0];
+    }
+    let code=null;
+    if(a.status==='code_issued'||a.status==='approved'){
+      const n=await repo.query("SELECT payload FROM app_notifications WHERE kind='activation_code_issued' AND recipient_device_id=$1 AND source_event_id=$2 ORDER BY created_at DESC LIMIT 1",[deviceId,`activation-code:${a.request_id}`]);
+      code=n.rows[0]?.payload?.verificationCode||null;
+    }
+    return{status:a.status,requestId:a.request_id,shopId:a.shop_id,remainingSeconds:a.status==='pending'?Math.max(0,Math.ceil((300000-ageMs)/1000)):0,verificationCode:code};
+  });
+  res.json({ok:true,...out});
+}));
 app.get('/api/admin/activation-requests',requireAdmin,asyncRoute(async(req,res)=>{
-  const rows=await Store.read(repo=>repo.query(`SELECT a.*,s.shop_name FROM activation_requests a LEFT JOIN shops s ON s.shop_id=a.shop_id ORDER BY a.created_at DESC LIMIT 500`));
+  const rows=await Store.withTransaction(async repo=>{
+    await expirePendingActivationRequests(repo);
+    return repo.query(`SELECT a.*,s.shop_name FROM public.activation_requests a LEFT JOIN shops s ON s.shop_id=a.shop_id ORDER BY a.created_at DESC LIMIT 500`);
+  });
   res.json({ok:true,requests:rows.rows.map(r=>({requestId:r.request_id,shopId:r.shop_id,shopName:r.shop_name||r.shop_name_snapshot,deviceId:r.device_id,role:r.role,appType:r.app_type,status:r.status,createdAt:iso(r.created_at)}))});
 }));
 app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRoute(async(req,res)=>{
   const result=await Store.withTransaction(async repo=>{
-    const q=await repo.query('SELECT * FROM activation_requests WHERE request_id=$1 FOR UPDATE',[req.params.requestId]);const a=q.rows[0];if(!a)return{status:404,body:{ok:false,message:'طلب التفعيل غير موجود'}};
+    const q=await repo.query('SELECT * FROM public.activation_requests WHERE request_id=$1 FOR UPDATE',[req.params.requestId]);let a=q.rows[0];if(!a)return{status:404,body:{ok:false,message:'طلب التفعيل غير موجود'}};
+    if(a.status==='pending'&&Date.now()-new Date(a.created_at).getTime()>=300000){
+      await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[a.request_id]);
+      return{status:410,body:{ok:false,expired:true,message:'انتهت صلاحية طلب التفعيل بعد خمس دقائق؛ اطلب كوداً جديداً'}};
+    }
+    if(a.status==='expired')return{status:410,body:{ok:false,expired:true,message:'انتهت صلاحية طلب التفعيل؛ اطلب كوداً جديداً'}};
     if(a.status==='code_issued'||a.status==='approved')return{status:409,body:{ok:false,message:'تم إصدار كود لهذا الطلب مسبقاً'}};
+    if(a.status!=='pending')return{status:409,body:{ok:false,message:'حالة طلب التفعيل لا تسمح بإصدار كود'}};
     const shopId=safeText(req.body?.shopId,120)||a.shop_id;if(!shopId)return{status:400,body:{ok:false,message:'اربط الطلب بمحل قبل إصدار الكود'}};
     const shop=shopOut(await repo.getShop(shopId));if(!shop)return{status:404,body:{ok:false,message:'المحل غير موجود'}};
     const bound=(await repo.listLicenses(shopId)).filter(x=>x.active&&x.device_id).length;if(bound>=shop.maxDevices)return{status:409,body:{ok:false,message:'تم الوصول للحد الأقصى للأجهزة المسموحة لهذا المحل'}};const code=generateSixDigitCode(),licenseId=generateId('lic');const license=await repo.insertLicense(shopId,{id:licenseId,verificationCodeHash:sha256(code),role:a.role,deviceId:a.device_id,active:true,createdAt:now()});
     if(!license)return{status:409,body:{ok:false,message:'تعذر إنشاء الترخيص'}};
-    await repo.query("UPDATE activation_requests SET shop_id=$2,status='code_issued',license_id=$3,updated_at=now() WHERE request_id=$1",[a.request_id,shopId,licenseId]);
-    await addAppNotification(repo,{shopId,role:a.role,deviceId:a.device_id,sourceEventId:`activation-code:${a.request_id}`,kind:'activation_code_issued',title:'تم إصدار كود التفعيل',body:'أصدرت الإدارة كود تفعيل جهازك. تواصل مع الإدارة لاستلامه.',target:'activation',payload:{requestId:a.request_id,shopId}});
+    await repo.query("UPDATE public.activation_requests SET shop_id=$2,status='code_issued',license_id=$3,updated_at=now() WHERE request_id=$1",[a.request_id,shopId,licenseId]);
+    await addAppNotification(repo,{shopId,role:a.role,deviceId:a.device_id,sourceEventId:`activation-code:${a.request_id}`,kind:'activation_code_issued',title:'تم إصدار كود التفعيل',body:`وصل كودك من الإدارة: ${code}`,target:'activation',payload:{requestId:a.request_id,shopId,verificationCode:code}});
     return{status:201,body:{ok:true,requestId:a.request_id,shopId,shopName:shop.shopName,role:a.role,verificationCode:code}};
   });sendResult(res,result);
 }));
@@ -584,5 +628,11 @@ app.get('/worker',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.get('/manager',(req,res)=>res.sendFile(path.join(__dirname,'manager.html')));
 app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Number(err.status)||500;res.status(status).json({ok:false,message:status<500?err.message:'حدث خطأ داخلي في الخادم'});});
 
-if(require.main===module) { if(!ADMIN_SECRET) { console.error('Startup aborted: ADMIN_SECRET environment variable is required.'); process.exitCode=1; } else { app.listen(PORT,()=>console.log(`Server running on port ${PORT}`)); } }
+if(require.main===module) {
+  if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
+  else ensureActivationRequestsTable().then(()=>{
+    const expiryTimer=setInterval(()=>Store.withTransaction(repo=>expirePendingActivationRequests(repo)).catch(e=>console.error('Activation expiry sweep failed:',e.message)),15000);
+    expiryTimer.unref?.();app.listen(PORT,()=>console.log(`Server running on port ${PORT}`));
+  }).catch(e=>{console.error('Startup aborted: activation_requests schema is not ready:',e.message);process.exitCode=1;});
+}
 module.exports={app};
