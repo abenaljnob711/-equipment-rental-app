@@ -37,9 +37,9 @@
     .toast { position:fixed; bottom:18px; left:18px; right:18px; max-width:540px; margin:0 auto; padding:12px 16px; border-radius:10px; background:var(--card-2); border:1px solid var(--border); color:var(--text); font-size:.9rem; z-index:999; display:none; box-shadow:0 10px 25px rgba(0,0,0,.45); } .toast.show { display:block; }
     .hint { font-size:.8rem; color:var(--muted); }
   
-    .header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;position:sticky;top:0;z-index:10010;background:var(--card);box-shadow:0 5px 16px rgba(0,0,0,.22);padding:10px 12px}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap;position:static;background:var(--card);box-shadow:0 5px 16px rgba(0,0,0,.22);padding:10px 12px}
     .header h1{min-width:0;flex:1 1 auto;font-size:1.05rem}
-    #connectionStatus{flex:0 0 auto;margin:0!important}
+    .status-badge{flex:0 0 auto;margin:0!important}
     #appHeaderActions{display:flex;align-items:center;gap:7px;flex:0 0 auto;flex-wrap:nowrap}
     .ui-update-btn{white-space:nowrap;background:#d1fae5!important;color:#047857!important;border:1px solid #6ee7b7!important;padding:9px 10px!important;font-weight:800}
     .app-menu-toggle{position:relative!important;inset:auto!important;z-index:10020;width:44px;height:44px;flex:0 0 44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:25px;display:grid;place-items:center;padding:0!important}
@@ -98,7 +98,7 @@
     const addShopForm = document.getElementById("addShopForm");
     const addShopBtn = document.getElementById("addShopBtn");
     const shopsTableBody = document.getElementById("shopsTableBody");
-    const connectionStatus = document.getElementById("connectionStatus");
+    const statusNode = document.getElementsByClassName("status-badge")[0];
     const toastEl = document.getElementById("toast");
     const shopNameModal=document.getElementById('shopNameModal'),shopNameForm=document.getElementById('shopNameForm'),shopNameEditInput=document.getElementById('shopNameEditInput'),saveShopNameBtn=document.getElementById('saveShopNameBtn');
     let editingShopId='';
@@ -117,7 +117,7 @@
     function formatPrice(v){ const n = Number(v)||0; if(n===0) return "0"; if(n<=1500) return String(n); return n.toLocaleString("en-US"); }
     let toastTimer = null;
     function showToast(message, isError=false){ toastEl.textContent=message; toastEl.style.borderColor=isError?"rgba(239,68,68,.6)":"rgba(16,185,129,.6)"; toastEl.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>toastEl.classList.remove("show"),3800); }
-    function setStatus(text,type="neutral"){ connectionStatus.textContent=text; connectionStatus.className="status-badge"; if(type==="ok")connectionStatus.classList.add("ok"); if(type==="err")connectionStatus.classList.add("err"); }
+    function setStatus(text,type="neutral"){ statusNode.textContent=text; statusNode.className="status-badge"; if(type==="ok")statusNode.classList.add("ok"); if(type==="err")statusNode.classList.add("err"); }
     function getCleanApiUrl(){ const raw=(apiUrlInput.value||"").trim().replace(/\/+$/,""); if(!raw) throw new Error("يرجى إدخال رابط الاتصال."); return raw; }
     function getAdminSecret(){ const secret=(adminSecretInput.value||"").trim(); if(!secret) throw new Error("يرجى إدخال رمز الإدارة."); return secret; }
     function encodeAdminSecretHeader(secret){
@@ -269,8 +269,34 @@
     toggleSecretBtn.addEventListener("click", ()=>{ adminSecretInput.type=adminSecretInput.type==="password"?"text":"password"; });
     (function init(){ const savedUrl=localStorage.getItem(STORAGE_KEYS.apiUrl); const savedSecret=localStorage.getItem(STORAGE_KEYS.secret); let refreshAfterUi=false; try{refreshAfterUi=sessionStorage.getItem('mustajer_admin_refresh_all_after_ui')==='1';sessionStorage.removeItem('mustajer_admin_refresh_all_after_ui');}catch(e){} apiUrlInput.value=savedUrl||DEFAULT_API_URL; if(savedSecret) adminSecretInput.value=savedSecret; if(savedSecret&&refreshAfterUi) loadShops(); })();
   </script>
-<script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const toggle=document.getElementById('adminMenuToggle');const close=()=>{d.classList.remove('open');b.classList.remove('open');toggle.setAttribute('aria-expanded','false')};toggle.addEventListener('click',()=>{const opening=!d.classList.contains('open');d.classList.toggle('open',opening);b.classList.toggle('open',opening);toggle.setAttribute('aria-expanded',opening?'true':'false')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.getElementsByClassName('container')[0]?.scrollIntoView({behavior:'smooth'})});document.getElementById('adminMenuLock').addEventListener('click',()=>{close();window.MustajerDeviceLock?.lockNow?.()});const theme=document.getElementById('adminMenuTheme');const applyTheme=()=>{const light=document.body.classList.contains('light-mode');theme.setAttribute('aria-checked',light?'true':'false');};theme.addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0');applyTheme();});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode');applyTheme()})();</script>
+<script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const toggle=document.getElementsByClassName('app-menu-toggle')[0];const close=()=>{d.classList.remove('open');b.classList.remove('open');toggle.setAttribute('aria-expanded','false')};toggle.addEventListener('click',()=>{const opening=!d.classList.contains('open');d.classList.toggle('open',opening);b.classList.toggle('open',opening);toggle.setAttribute('aria-expanded',opening?'true':'false')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.getElementsByClassName('container')[0]?.scrollIntoView({behavior:'smooth'})});document.getElementById('adminMenuLock').addEventListener('click',()=>{close();window.MustajerDeviceLock?.lockNow?.()});const theme=document.getElementById('adminMenuTheme');const applyTheme=()=>{const light=document.body.classList.contains('light-mode');theme.setAttribute('aria-checked',light?'true':'false');};theme.addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0');applyTheme();});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode');applyTheme()})();</script>
 <script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
+<script>
+(function(){
+  function cleanDuplicateAdminUi(){
+    var containers=Array.from(Array.from(document.body.children).filter(function(n){return n.classList&&n.classList.contains('container')}));
+    containers.slice(1).forEach(function(node){node.remove();});
+    var root=Array.from(document.body.children).find(function(n){return n.classList&&n.classList.contains('container')});
+    if(!root)return;
+    var headers=Array.from(Array.from(root.children).filter(function(n){return n.classList&&n.classList.contains('header')}));
+    headers.slice(1).forEach(function(node){node.remove();});
+    Array.from(Array.from(document.body.children).filter(function(n){return n.classList&&(n.classList.contains('header')||n.classList.contains('app-menu-toggle'))})).forEach(function(node){node.remove();});
+    var seen=new Set();
+    Array.from(Array.from(root.children).filter(function(n){return n.classList&&n.classList.contains('card')})).forEach(function(card){
+      var heading=Array.from(card.children).find(function(n){return n.classList&&n.classList.contains('card-title')});
+      if(!heading)return;
+      var key=heading.textContent.trim();
+      if(seen.has(key))card.remove();else seen.add(key);
+    });
+    var menuButtons=Array.from(root.getElementsByClassName('app-menu-toggle'));
+    menuButtons.slice(1).forEach(function(node){node.remove();});
+    var updateButtons=Array.from(root.getElementsByClassName('ui-update-btn'));
+    updateButtons.slice(1).forEach(function(node){node.remove();});
+  }
+  cleanDuplicateAdminUi();
+  if(document.body){new MutationObserver(function(){cleanDuplicateAdminUi();}).observe(document.body,{childList:true,subtree:true});}
+})();
+</script>
 
 <style>
 body.light-mode .btn-primary{background:#dbeafe!important;color:#1d4ed8!important;border:1px solid #93c5fd!important}
@@ -307,20 +333,22 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
 <script>
 (function(){
   function base(){return (localStorage.getItem('mustajer_admin_api_url')||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
-  var btn=document.getElementById('mustajerUiUpdateBtn');
+  var btn=document.getElementsByClassName('ui-update-btn')[0];
   if(!btn)return;
   btn.addEventListener('click',async function(){
     if(btn.disabled)return;
     btn.disabled=true;
     var old=btn.textContent;btn.textContent='جاري التحديث...';
     try{
-      var response=await fetch(base()+'/?ui='+Date.now(),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+      var stamp=Date.now();
+      var freshUrl=base()+'/?ui='+stamp;
+      var response=await fetch(freshUrl,{cache:'no-store',headers:{'Cache-Control':'no-cache','Pragma':'no-cache'}});
       if(!response.ok)throw new Error('HTTP '+response.status);
       var html=await response.text();
       if(!/<\/html\s*>/i.test(html)||html.length<5000)throw new Error('النسخة المستلمة غير مكتملة');
+      
       try{sessionStorage.setItem('mustajer_admin_refresh_all_after_ui','1')}catch(e){}
-      var target=new URL(window.location.href);target.searchParams.set('ui',String(Date.now()));
-      window.location.replace(target.toString());
+      window.location.replace(freshUrl);
     }catch(error){
       btn.disabled=false;btn.textContent=old;
       if(typeof showToast==='function')showToast('تعذر تحديث الواجهة: '+(error.message||'تحقق من الاتصال'),true);
@@ -338,18 +366,18 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   function build(){
     if(document.getElementById('activationRequestsBtn'))return;
     var drawer=document.getElementById('adminMenuDrawer');
-    var menu=document.getElementById('adminMenuToggle');
+    var menu=document.getElementsByClassName('app-menu-toggle')[0];
     if(!drawer||!menu)return;
     btn=document.createElement('button');btn.type='button';btn.id='activationRequestsBtn';
     btn.textContent='طلبات التفعيل';
     btn.style.cssText='position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border);font-weight:800;cursor:pointer';
     btn.onclick=function(){drawer.classList.remove('open');document.getElementById('adminMenuBackdrop').classList.remove('open');openPanel();};
     drawer.appendChild(btn);
-    menu.style.position='fixed';menu.style.overflow='visible';menu.style.zIndex='10020';
+    menu.style.position='relative';menu.style.overflow='visible';menu.style.zIndex='1';
     countBadge=document.createElement('span');countBadge.id='activationRequestsCountBadge';
     countBadge.style.cssText='display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;border:2px solid var(--card,#111827);font-size:11px;font-weight:900;line-height:15px;text-align:center;box-sizing:border-box';
     menu.appendChild(countBadge);
-    var menuStyle=document.createElement('style');menuStyle.textContent='#adminMenuToggle{position:relative!important}#activationRequestsCountBadge{pointer-events:none}';document.head.appendChild(menuStyle);
+    var menuStyle=document.createElement('style');menuStyle.textContent='.app-menu-toggle{position:relative!important}#activationRequestsCountBadge{pointer-events:none}';document.head.appendChild(menuStyle);
     panel=document.createElement('div');
     panel.style.cssText='display:none;position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);padding:16px;overflow:auto';
     panel.innerHTML='<div style="max-width:640px;margin:30px auto;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات التفعيل المنتظرة</h3><button type="button" id="activationRequestsClose">إغلاق</button></div><div id="activationRequestsList" style="display:grid;gap:10px;margin-top:14px"></div></div>';
