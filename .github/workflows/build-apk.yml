@@ -61,6 +61,10 @@ jobs:
         working-directory: mobile
         run: npx cap add android
 
+      - name: Register Mustajer Keystore and biometric plugins
+        working-directory: mobile
+        run: bash scripts/apply-android-security.sh
+
       - name: Enforce Android 6.0 minimum (API 23)
         working-directory: mobile
         shell: bash
@@ -73,8 +77,6 @@ jobs:
         working-directory: mobile
         run: npx cap sync android
 
-      # Generate launcher resources after cap sync so Capacitor cannot replace
-      # the approved icons with its default white launcher placeholders.
       - name: Generate shared approved Android launcher icons
         working-directory: mobile
         run: npm run generate-icons
