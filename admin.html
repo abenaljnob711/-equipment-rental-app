@@ -267,7 +267,7 @@
     }
     window.handleClearShopData=handleClearShopData;window.handleDeleteShop=handleDeleteShop;
     toggleSecretBtn.addEventListener("click", ()=>{ adminSecretInput.type=adminSecretInput.type==="password"?"text":"password"; });
-    (function init(){ const savedUrl=localStorage.getItem(STORAGE_KEYS.apiUrl); const savedSecret=localStorage.getItem(STORAGE_KEYS.secret); apiUrlInput.value=savedUrl||DEFAULT_API_URL; if(savedSecret) adminSecretInput.value=savedSecret; })();
+    (function init(){ const savedUrl=localStorage.getItem(STORAGE_KEYS.apiUrl); const savedSecret=localStorage.getItem(STORAGE_KEYS.secret); let refreshAfterUi=false; try{refreshAfterUi=sessionStorage.getItem('mustajer_admin_refresh_all_after_ui')==='1';sessionStorage.removeItem('mustajer_admin_refresh_all_after_ui');}catch(e){} apiUrlInput.value=savedUrl||DEFAULT_API_URL; if(savedSecret) adminSecretInput.value=savedSecret; if(savedSecret&&refreshAfterUi) loadShops(); })();
   </script>
 <script>(()=>{const d=document.getElementById('adminMenuDrawer'),b=document.getElementById('adminMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('adminMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('adminMenuSettings').addEventListener('click',()=>{close();document.getElementsByClassName('container')[0]?.scrollIntoView({behavior:'smooth'})});document.getElementById('adminMenuLock').addEventListener('click',()=>{close();window.MustajerDeviceLock?.lockNow?.()});const theme=document.getElementById('adminMenuTheme');const applyTheme=()=>{const light=document.body.classList.contains('light-mode');theme.setAttribute('aria-checked',light?'true':'false');};theme.addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_admin_light',document.body.classList.contains('light-mode')?'1':'0');applyTheme();});document.getElementById('adminMenuLogout').addEventListener('click',()=>{localStorage.removeItem(STORAGE_KEYS.secret);document.getElementById('adminSecretInput').value='';close();document.getElementById('adminSecretInput').focus()});if(localStorage.getItem('mustajer_admin_light')==='1')document.body.classList.add('light-mode');applyTheme()})();</script>
 <script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
@@ -331,7 +331,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
       var saved=true;
       try{localStorage.setItem(KEY,html)}catch(e){saved=false}
       fb.textContent=saved?'تم تنزيل التحديث، جاري تطبيقه...':'تم التنزيل لكن تعذر حفظه في الجهاز، جاري تطبيقه الآن...';
-      if(saved){setTimeout(function(){location.reload()},600);}
+      if(saved){try{sessionStorage.setItem('mustajer_admin_refresh_all_after_ui','1')}catch(e){}setTimeout(function(){location.reload()},600);}
       else{window.__mustajerUiApplied=null;document.open();document.write(html);document.close();}
     }catch(e){fb.textContent='تعذر التحديث: '+((e&&e.message)||'تأكد من الإنترنت');btn.disabled=false;}
   }
