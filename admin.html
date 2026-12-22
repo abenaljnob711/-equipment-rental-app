@@ -60,6 +60,10 @@
     .toast { position:fixed; bottom:18px; left:18px; right:18px; max-width:540px; margin:0 auto; padding:12px 16px; border-radius:10px; background:var(--card-2); border:1px solid var(--border); color:var(--text); font-size:.9rem; z-index:999; display:none; box-shadow:0 10px 25px rgba(0,0,0,.45); } .toast.show { display:block; }
     .hint { font-size:.8rem; color:var(--muted); }
   
+    .header{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;position:relative}
+    .header h1{min-width:0;flex:1 1 180px}
+    #connectionStatus{flex:0 0 auto}
+    #appHeaderActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
     .app-menu-toggle{position:fixed;top:14px;left:12px;z-index:10020;width:44px;height:44px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-size:25px;display:grid;place-items:center}
     .app-drawer{position:fixed;top:0;left:0;bottom:0;width:min(290px,82vw);background:var(--card);border-right:1px solid var(--border);z-index:10019;padding:76px 14px 18px;transform:translateX(-105%);transition:transform .2s;display:flex;flex-direction:column;gap:10px}.app-drawer.open{transform:translateX(0)}.app-drawer button{width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border)}.app-drawer-backdrop{position:fixed;inset:0;background:#0009;z-index:10018;display:none}.app-drawer-backdrop.open{display:block}
     .shop-cards{display:none}.shop-card{background:var(--card-2);border:1px solid var(--border);border-radius:12px;padding:13px;margin:10px 0}.shop-card h3{font-size:1rem;margin-bottom:8px}.shop-card .meta{display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:.85rem;color:var(--muted)}.shop-card .row-actions{margin-top:10px}
@@ -72,7 +76,7 @@
 <body data-app-role="admin">
   <button type="button" id="adminMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><div id="adminMenuBackdrop" class="app-drawer-backdrop"></div><aside id="adminMenuDrawer" class="app-drawer" aria-label="القائمة"><button type="button" id="adminMenuSettings">الإعدادات</button><button type="button" id="adminMenuTheme" class="mustajer-theme-control" role="switch" aria-checked="false"><span>الوضع الليلي / النهاري</span><span class="mts-track"><span class="mts-knob"></span></span></button><button type="button" id="adminMenuLogout">تسجيل الخروج</button></aside>
   <div class="container">
-    <div class="header"><h1>لوحة الإدارة - المحلات والأجهزة</h1><div id="connectionStatus" class="status-badge">غير متصل</div></div>
+    <div class="header"><h1>لوحة الإدارة - المحلات والأجهزة</h1><div id="appHeaderActions"><div id="connectionStatus" class="status-badge">غير متصل</div></div></div>
     <div class="card">
       <div class="card-title">إعدادات السيرفر والمصادقة</div>
       <div class="grid-2">
@@ -330,11 +334,15 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   function base(){return (localStorage.getItem(URLKEY)||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
   function build(){
     if(document.getElementById('mustajerUiUpdateBtn'))return;
-    var d=document.getElementById(DRAWER);if(!d)return;
-    var wrap=document.createElement('div');wrap.style.cssText='display:grid;gap:6px;margin-top:10px';
-    wrap.innerHTML='<button type="button" id="mustajerUiUpdateBtn" style="width:100%;padding:11px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer">تحديث الواجهة</button><div id="mustajerUiUpdateFeedback" style="font-size:.82rem;min-height:16px"></div>';
-    d.appendChild(wrap);
-    document.getElementById('mustajerUiUpdateBtn').addEventListener('click',update);
+    var status=document.getElementById('connectionStatus');
+    if(!status)return;
+    var btn=document.createElement('button');
+    btn.type='button';btn.id='mustajerUiUpdateBtn';btn.textContent='تحديث الواجهة';
+    btn.style.cssText='position:fixed;top:14px;left:62px;z-index:10021;padding:7px 10px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px #0003';
+    var feedback=document.createElement('span');feedback.id='mustajerUiUpdateFeedback';
+    feedback.style.cssText='position:fixed;left:62px;top:56px;font-size:.75rem;max-width:72vw;z-index:10022;background:var(--card);padding:3px 6px;border-radius:6px';
+    document.body.appendChild(btn);document.body.appendChild(feedback);
+    btn.addEventListener('click',update);
   }
   async function update(){
     var btn=document.getElementById('mustajerUiUpdateBtn'),fb=document.getElementById('mustajerUiUpdateFeedback');
@@ -345,7 +353,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
       var html=await res.text();
       if(html.indexOf('</html>')===-1||html.length<5000)throw new Error('النسخة المنزلة غير مكتملة');
       var saved=true;
-      try{localStorage.setItem(KEY,html);if(localStorage.getItem(KEY)!==html)throw new Error('تعذر التحقق من حفظ الواجهة في مساحة التطبيق');}catch(e){saved=false}
+      try{localStorage.setItem(KEY,html)}catch(e){saved=false}
       fb.textContent=saved?'تم تنزيل التحديث، جاري تطبيقه...':'تم التنزيل لكن تعذر حفظه في الجهاز، جاري تطبيقه الآن...';
       if(saved){setTimeout(function(){location.reload()},600);}
       else{window.__mustajerUiApplied=null;document.open();document.write(html);document.close();}
@@ -359,21 +367,29 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
 (function(){
   function base(){return (localStorage.getItem('mustajer_admin_api_url')||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
   function headers(){return {'x-admin-secret':localStorage.getItem('mustajer_admin_secret')||'','Content-Type':'application/json'}}
-  var btn,panel,list;
+  var btn,panel,list,countBadge;
   function build(){
     if(document.getElementById('activationRequestsBtn'))return;
+    var drawer=document.getElementById('adminMenuDrawer');
+    var menu=document.getElementById('adminMenuToggle');
+    if(!drawer||!menu)return;
     btn=document.createElement('button');btn.type='button';btn.id='activationRequestsBtn';
-    btn.style.cssText='position:fixed;top:56px;left:10px;z-index:10050;border:0;border-radius:999px;padding:8px 14px;font-weight:800;background:#dbeafe;color:#1d4ed8;box-shadow:0 4px 16px rgba(0,0,0,.25);cursor:pointer';
     btn.textContent='طلبات التفعيل';
-    btn.onclick=openPanel;
-    document.body.appendChild(btn);
+    btn.style.cssText='position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border);font-weight:800;cursor:pointer';
+    btn.onclick=function(){drawer.classList.remove('open');document.getElementById('adminMenuBackdrop').classList.remove('open');openPanel();};
+    drawer.appendChild(btn);
+    menu.style.position='fixed';menu.style.overflow='visible';menu.style.zIndex='10020';
+    countBadge=document.createElement('span');countBadge.id='activationRequestsCountBadge';
+    countBadge.style.cssText='display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;border:2px solid var(--card,#111827);font-size:11px;font-weight:900;line-height:15px;text-align:center;box-sizing:border-box';
+    menu.appendChild(countBadge);
+    var menuStyle=document.createElement('style');menuStyle.textContent='#adminMenuToggle{position:fixed!important}#activationRequestsCountBadge{pointer-events:none}';document.head.appendChild(menuStyle);
     panel=document.createElement('div');
     panel.style.cssText='display:none;position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);padding:16px;overflow:auto';
     panel.innerHTML='<div style="max-width:640px;margin:30px auto;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات التفعيل المنتظرة</h3><button type="button" id="activationRequestsClose">إغلاق</button></div><div id="activationRequestsList" style="display:grid;gap:10px;margin-top:14px"></div></div>';
     document.body.appendChild(panel);
     list=panel.querySelector('#activationRequestsList');
     panel.querySelector('#activationRequestsClose').onclick=function(){panel.style.display='none'};
-    refreshCount();setInterval(refreshCount,60000);
+    refreshCount();setInterval(refreshCount,15000);
   }
   async function fetchJson(path,opts){
     var r=await fetch(base()+path,Object.assign({headers:headers()},opts||{}));
@@ -385,6 +401,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
     if(!localStorage.getItem('mustajer_admin_secret'))return;
     try{var d=await fetchJson('/api/admin/activation-requests');
       var n=(d.requests||[]).filter(function(x){return x.status==='pending'}).length;
+      if(countBadge){countBadge.textContent=n>99?'99+':String(n);countBadge.style.display=n>0?'block':'none';}
       btn.textContent='طلبات التفعيل'+(n?' ('+n+')':'');
     }catch(e){}
   }
@@ -426,6 +443,5 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<script src="mustajer-device-lock.js"></script>
 </body>
 </html>

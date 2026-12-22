@@ -51,6 +51,7 @@
     }
 
     header#managerHeader {
+      padding-left:70px;
       background: var(--card);
       border-bottom: 1px solid var(--border);
       padding: 12px 16px;
@@ -80,7 +81,9 @@
       flex-shrink: 0;
     }
 
+    .brand-group {min-width:0;flex:1 1 auto;}
     #managerShopTitle {
+      min-width:0;
       font-size: 1.08rem;
       font-weight: 800;
       white-space: nowrap;
@@ -89,6 +92,10 @@
     }
 
     .sub-badge {
+      flex:0 0 auto;
+      margin-left:8px;
+      position:relative;
+      z-index:1;
       font-size: 0.76rem;
       font-weight: 700;
       padding: 4px 10px;
@@ -326,21 +333,39 @@
       z-index: 99999;
       align-items: center;
       justify-content: center;
-      padding: 18px;
+      padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior:contain;
     }
 
     #sharedLockScreen.active { display: flex; }
 
     .lock-card {
-      width: 100%;
-      max-width: 460px;
-      background: var(--card);
-      border: 1px solid var(--danger);
-      border-radius: var(--radius);
-      padding: 22px;
-      text-align: right;
-      box-shadow: 0 24px 50px rgba(0, 0, 0, 0.65);
+      width:min(460px,calc(100vw - 20px));
+      max-width:100%;
+      min-width:0;
+      max-height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+      overflow-y:auto;
+      overflow-x:hidden;
+      overscroll-behavior:contain;
+      flex:0 1 auto;
+      margin:auto;
+      background:var(--card);
+      border:1px solid var(--danger);
+      border-radius:var(--radius);
+      padding:clamp(12px,4vw,22px);
+      box-sizing:border-box;
+      text-align:right;
+      box-shadow:0 24px 50px rgba(0,0,0,.65);
     }
+    .lock-card *, .lock-card .field, .lock-card .actions {min-width:0;max-width:100%;box-sizing:border-box}
+    .lock-card input {width:100%;min-width:0}
+    .lock-card .actions {display:flex;flex-wrap:wrap;gap:8px}
+    .lock-card .actions button {flex:1 1 145px;min-width:0;white-space:normal}
+
+    @media(max-width:520px){header#managerHeader{padding-left:66px;gap:6px;flex-wrap:wrap}.brand-group{flex:1 1 100%;}#mustajerUiUpdateBtn{font-size:.78rem;padding:6px 8px}}
+    #managerSubBadge{margin-left:56px !important;flex-shrink:0}
 
     nav.bottom-nav {
       position: fixed;
@@ -512,9 +537,10 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
         <input type="text" id="managerActivationCodeInput" class="num-en" inputmode="numeric" autocomplete="one-time-code" placeholder="الصق كود التفعيل" />
       </div>
 
-      <button type="button" class="btn btn-primary" style="width: 100%;" onclick="recheckSubscriptionFromLock()">
-        تفعيل / إعادة التحقق من الاشتراك
-      </button>
+      <div class="actions" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:4px">
+        <button type="button" class="btn btn-primary" style="flex:1 1 145px;min-width:0" onclick="recheckSubscriptionFromLock()">تفعيل الاشتراك بالكود</button>
+        <button type="button" class="btn btn-secondary" style="flex:1 1 145px;min-width:0" onclick="verifyManagerActivation()">إعادة التحقق</button>
+      </div>
 
       <div id="lockFeedbackBox" style="margin-top: 10px; font-size: 0.82rem; min-height: 18px;"></div>
     </div>
@@ -1535,7 +1561,23 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
     try { const img=new Image(); await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error('تعذر تحويل الفاتورة إلى صورة على هذا المتصفح.'));img.src=url;}); const canvas=document.createElement('canvas'); canvas.width=1080; canvas.height=Math.ceil(img.height*2); const ctx=canvas.getContext('2d'); ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height); currentPng=await new Promise(resolve=>canvas.toBlob(resolve,'image/png')); if(!currentPng) throw new Error('تعذر إنشاء صورة الفاتورة.'); return currentPng; } finally { URL.revokeObjectURL(url); }
   }
   async function shareInvoice(){ const blob=currentPng||await makeInvoiceImage(80); const file=new File([blob],'mustajer-invoice.png',{type:'image/png'}); if(navigator.canShare && navigator.canShare({files:[file]}) && navigator.share){ await navigator.share({files:[file],title:'فاتورة مُستأجر'}); return; } const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mustajer-invoice.png';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500); alert('تم تجهيز صورة الفاتورة. يمكنك إرفاق الصورة من التنزيلات في واتساب أو مشاركتها عبر قائمة النظام.'); }
-  async function printInvoice(width){ const blob=await makeInvoiceImage(width); const url=URL.createObjectURL(blob); const w=window.open('','_blank'); if(!w) throw new Error('اسمح بفتح نافذة الطباعة أولاً.'); w.document.write(`<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:${width}mm auto}html,body{margin:0;padding:0;width:${width}mm;background:#fff}img{display:block;width:${width}mm;height:auto}</style></head><body><img src="${url}">
+  async function printInvoice(width){
+    const w=window.open('','_blank');
+    if(!w)throw new Error('اسمح بفتح نافذة الطباعة أولاً.');
+    try{
+      w.document.open();
+      w.document.write('<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>تجهيز الفاتورة</title></head><body style="font-family:Tahoma,Arial,sans-serif;padding:18px">جاري تجهيز الفاتورة للطباعة...</body></html>');
+      w.document.close();
+      const blob=await makeInvoiceImage(width);
+      const url=URL.createObjectURL(blob);
+      const printHtml='<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:'+width+'mm auto}html,body{margin:0;padding:0;width:'+width+'mm;background:#fff}img{display:block;width:'+width+'mm;height:auto}</style></head><body><img id="invoicePrintImage" alt="فاتورة مُستأجر" src="'+url+'"><script>const image=document.getElementById("invoicePrintImage");function printWhenReady(){window.focus();window.print();}if(image.complete)printWhenReady();else image.addEventListener("load",printWhenReady,{once:true});'+'<'+'/script></body></html>';
+      w.document.open();w.document.write(printHtml);w.document.close();
+      setTimeout(function(){URL.revokeObjectURL(url);},30000);
+    }catch(err){try{w.close();}catch(_){}throw err;}
+  }
+  window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng};
+})();
+</script>
 
 <script>
 (function(){
@@ -1558,38 +1600,29 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   }
 
   var waitTimer=null,pollTimer=null;
-  function stopActivationTimers(){if(waitTimer)clearInterval(waitTimer);if(pollTimer)clearInterval(pollTimer);waitTimer=null;pollTimer=null;}
   function startWait(seconds){
     var btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');
-    stopActivationTimers();
-    var left=Math.max(0,Number(seconds)||300);
+    var left=Math.max(0,seconds||300);
     btn.disabled=true;
     function tick(){
-      if(left<=0){if(waitTimer)clearInterval(waitTimer);waitTimer=null;fb.textContent='انتهى عداد الانتظار؛ يجري التحقق من انتهاء الطلب على السيرفر...';return;}
+      if(left<=0){clearInterval(waitTimer);clearInterval(pollTimer);btn.disabled=false;btn.textContent='طلب رمز كود آخر';fb.textContent='انتهت مدة الانتظار، اطلب رمز كود آخر.';return;}
       var m=Math.floor(left/60),sec=left%60;
       fb.textContent='تم إرسال طلبك للإدارة، انتظر الكود... المتبقي '+m+':'+(sec<10?'0':'')+sec;
       left--;
     }
     tick();waitTimer=setInterval(tick,1000);
-    pollTimer=setInterval(poll,5000);poll();
+    pollTimer=setInterval(poll,10000);poll();
   }
   async function poll(){
     try{
       var res=await fetch(serverUrl()+'/api/auth/activation-request/status?deviceId='+encodeURIComponent(deviceId())+'&role='+ROLE,{cache:'no-store'});
       var data=await res.json().catch(function(){return{}});
-      if(!data.ok)return;
-      if(data.verificationCode){
-        stopActivationTimers();
+      if(data.ok&&data.verificationCode){
+        clearInterval(waitTimer);clearInterval(pollTimer);
         var input=el(ROLE==='manager'?'managerActivationCodeInput':'workerActivationCodeInput');
-        if(input){input.value=data.verificationCode;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));}
+        if(input)input.value=data.verificationCode;
         el('activationRequestFeedback').textContent='وصل كودك من الإدارة: '+data.verificationCode+' — اضغط زر التفعيل.';
         el('activationRequestBtn').disabled=false;
-        el('activationRequestBtn').textContent='تم استلام الكود';
-      }else if(data.status==='expired'){
-        stopActivationTimers();
-        el('activationRequestBtn').disabled=false;
-        el('activationRequestBtn').textContent='طلب رمز كود آخر';
-        el('activationRequestFeedback').textContent='انتهت صلاحية الطلب على السيرفر بعد خمس دقائق. يمكنك طلب كود جديد.';
       }
     }catch(e){}
   }
@@ -1607,7 +1640,6 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   }
   async function send(){
     var btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');
-    stopActivationTimers();btn.textContent='طلب كود من الإدارة';
     var name=(el('activationRequestShopName').value||'').trim(),sid=shopId();
     if(!sid&&!name){fb.textContent='اكتب اسم المحل أولاً حتى تعرف الإدارة من الطالب.';return;}
     btn.disabled=true;fb.textContent='جاري إرسال الطلب للإدارة...';
@@ -1615,7 +1647,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
       var res=await fetch(serverUrl()+'/api/auth/activation-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),role:ROLE,shopId:sid||undefined,shopName:name||undefined})});
       var data=await res.json().catch(function(){return{}});
       if(!res.ok||data.ok!==true)throw new Error(data.message||'تعذر إرسال الطلب');
-      if(data.status==='expired'){btn.disabled=false;btn.textContent='طلب رمز كود آخر';fb.textContent='انتهت صلاحية الطلب السابق؛ أرسل طلباً جديداً.';}else if(data.status==='code_issued'){pollTimer=setInterval(poll,5000);poll();}else{startWait(data.remainingSeconds||300);}
+      if(data.status==='code_issued'){poll();}else{startWait(data.remainingSeconds||300);}
     }catch(e){fb.textContent=(e&&e.message)||'تعذر إرسال الطلب، تأكد من الإنترنت وحاول مرة ثانية.';btn.disabled=false;}
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
@@ -1628,11 +1660,15 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   function base(){return (localStorage.getItem(URLKEY)||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
   function build(){
     if(document.getElementById('mustajerUiUpdateBtn'))return;
-    var d=document.getElementById(DRAWER);if(!d)return;
-    var wrap=document.createElement('div');wrap.style.cssText='display:grid;gap:6px;margin-top:10px';
-    wrap.innerHTML='<button type="button" id="mustajerUiUpdateBtn" style="width:100%;padding:11px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer">تحديث الواجهة</button><div id="mustajerUiUpdateFeedback" style="font-size:.82rem;min-height:16px"></div>';
-    d.appendChild(wrap);
-    document.getElementById('mustajerUiUpdateBtn').addEventListener('click',update);
+    var status=document.getElementById('managerSubBadge');
+    if(!status)return;
+    var btn=document.createElement('button');
+    btn.type='button';btn.id='mustajerUiUpdateBtn';btn.textContent='تحديث الواجهة';
+    btn.style.cssText='position:fixed;top:14px;left:58px;z-index:10021;padding:7px 10px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px #0003';
+    var feedback=document.createElement('span');feedback.id='mustajerUiUpdateFeedback';
+    feedback.style.cssText='position:fixed;left:58px;top:56px;font-size:.75rem;max-width:72vw;z-index:10022;background:var(--card);padding:3px 6px;border-radius:6px';
+    document.body.appendChild(btn);document.body.appendChild(feedback);
+    btn.addEventListener('click',update);
   }
   async function update(){
     var btn=document.getElementById('mustajerUiUpdateBtn'),fb=document.getElementById('mustajerUiUpdateFeedback');
@@ -1643,7 +1679,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
       var html=await res.text();
       if(html.indexOf('</html>')===-1||html.length<5000)throw new Error('النسخة المنزلة غير مكتملة');
       var saved=true;
-      try{localStorage.setItem(KEY,html);if(localStorage.getItem(KEY)!==html)throw new Error('تعذر التحقق من حفظ الواجهة في مساحة التطبيق');}catch(e){saved=false}
+      try{localStorage.setItem(KEY,html)}catch(e){saved=false}
       fb.textContent=saved?'تم تنزيل التحديث، جاري تطبيقه...':'تم التنزيل لكن تعذر حفظه في الجهاز، جاري تطبيقه الآن...';
       if(saved){setTimeout(function(){location.reload()},600);}
       else{window.__mustajerUiApplied=null;document.open();document.write(html);document.close();}
@@ -1652,10 +1688,7 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-</body></html>`);w.document.close();w.onload=()=>{w.focus();w.print();}; }
-  window.MustajerInvoice={makeImage:makeInvoiceImage,share:shareInvoice,print:printInvoice,getImage:()=>currentPng};
-})();
-</script>
+
 
 <script>
 (()=>{const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuSettings').addEventListener('click',()=>{close();document.getElementById('managerSettingsCard')?.scrollIntoView({behavior:'smooth'})});document.getElementById('managerMenuLock').addEventListener('click',()=>{close();window.MustajerDeviceLock?.lockNow?.()});document.getElementById('managerMenuTheme').addEventListener('click',()=>{document.body.classList.toggle('light-mode');localStorage.setItem('mustajer_manager_light',document.body.classList.contains('light-mode')?'1':'0')});if(localStorage.getItem('mustajer_manager_light')==='1')document.body.classList.add('light-mode')})();
