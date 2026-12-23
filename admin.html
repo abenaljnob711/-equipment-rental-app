@@ -65,31 +65,44 @@
       <div class="actions"><button id="saveAndLoadBtn" class="btn-primary" type="button">حفظ وجلب المحلات</button><button id="toggleSecretBtn" class="btn-ghost" type="button">إظهار / إخفاء المفتاح</button></div>
     </div>
     <div class="card">
-      <div class="card-title">إضافة محل جديد</div>
-      <form id="addShopForm">
-        <div class="grid-3">
-          <div class="field"><label for="shopNameInput">اسم المحل</label><input type="text" id="shopNameInput" placeholder="مثال: حماس لتأجير المعدات" required /></div>
-          <div class="field"><label for="planTypeInput">نوع الاشتراك</label><select id="planTypeInput"><option value="free" selected>مجاني - للانطلاقة</option><option value="months">بفلوس - شهور</option><option value="days">بفلوس - أيام</option></select><span class="hint" id="planHint">مجاني: بدون مدة، لا ينتهي</span></div>
-          <div class="field" id="monthsField" style="display:none"><label for="monthsInput">مدة الاشتراك بالشهور</label><input type="number" id="monthsInput" class="ltr-input" min="1" step="1" value="1" /></div>
-          <div class="field" id="daysField" style="display:none"><label for="daysInput">مدة الاشتراك بالأيام</label><input type="number" id="daysInput" class="ltr-input" min="1" step="1" value="30" /></div>
-          <div class="field" id="priceField" style="display:none"><label for="priceInput">مبلغ الاشتراك</label><input type="number" id="priceInput" class="ltr-input" min="0" step="1" value="15000" /><span class="hint">مثال: 15000 يمني أو 40 سعودي</span></div>
-          <div class="field" id="currencyField" style="display:none"><label for="currencyInput">عملة الاشتراك</label><select id="currencyInput"><option value="YER" selected>ريال يمني (YER)</option><option value="SAR">ريال سعودي (SAR)</option><option value="USD">دولار أمريكي (USD)</option><option value="AED">درهم إماراتي (AED)</option><option value="KWD">دينار كويتي (KWD)</option><option value="QAR">ريال قطري (QAR)</option><option value="BHD">دينار بحريني (BHD)</option><option value="OMR">ريال عماني (OMR)</option><option value="JOD">دينار أردني (JOD)</option><option value="EGP">جنيه مصري (EGP)</option></select></div>
-          <div class="field"><label for="deviceIdInput">الجهاز المرتبط (اختياري)</label><input type="text" id="deviceIdInput" class="ltr-input" placeholder="اتركه فارغاً إذا لم يرتبط بجهاز" /></div>
-        </div>
-        <div class="actions"><button type="submit" id="addShopBtn" class="btn-success">إضافة المحل</button></div>
-      </form>
-    </div>
-    <div class="card">
       <div class="card-title" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span>قائمة المحلات</span><button type="button" id="adminRefreshBtn" class="btn-primary">تحديث</button></div>
       <div class="table-wrap"><table><thead><tr><th>#</th><th>اسم المحل</th><th>الشهور / الانتهاء</th><th>مبلغ الاشتراك</th><th>تاريخ الاشتراك</th><th>تاريخ الانتهاء</th><th>أكواد التحقق</th><th>الجهاز</th><th>الحالة</th><th>التحكم</th></tr></thead><tbody id="shopsTableBody"><tr><td colspan="10" style="text-align:center;color:var(--muted)">أدخل رابط السيرفر ورمز الإدارة ثم اضغط "حفظ وجلب المحلات".</td></tr></tbody></table></div><div id="shopsCards" class="shop-cards"></div>
     </div>
   </div>
   <div id="toast" class="toast"></div>
-  <div id="shopNameModal" class="shop-name-modal" aria-hidden="true"><section class="shop-name-dialog" role="dialog" aria-modal="true" aria-labelledby="shopNameModalTitle"><h2 id="shopNameModalTitle">تعديل اسم المحل</h2><form id="shopNameForm"><label for="shopNameEditInput">اسم المحل</label><input id="shopNameEditInput" type="text" maxlength="160" required><div class="actions"><button type="submit" id="saveShopNameBtn" class="btn-primary">حفظ</button><button type="button" id="cancelShopNameBtn" class="btn-ghost">إلغاء</button></div></form></section></div>
+
+  <div id="adminActionModal" class="admin-modal" hidden>
+    <div class="admin-modal-backdrop" data-modal-cancel></div>
+    <section class="admin-modal-panel" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <h2 id="adminModalTitle" class="admin-modal-title"></h2>
+      <form id="adminModalForm">
+        <div id="adminModalFields" class="admin-modal-fields"></div>
+        <div class="admin-modal-actions">
+          <button type="submit" class="btn-primary">حفظ</button>
+          <button type="button" class="btn-ghost" data-modal-cancel>إلغاء</button>
+        </div>
+      </form>
+    </section>
+  </div>
+
   <style>
-  .shop-name-modal{display:none;position:fixed;inset:0;z-index:10030;background:#0009;align-items:center;justify-content:center;padding:18px}.shop-name-modal.open{display:flex}.shop-name-dialog{width:min(440px,100%);padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);color:var(--text);box-shadow:0 18px 50px #0007}.shop-name-dialog h2{font-size:1.05rem;margin-bottom:14px}.shop-name-dialog form{display:grid;gap:10px}
   .mustajer-theme-control{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-height:44px!important;padding:8px 10px!important;border:1px solid var(--border)!important;border-radius:12px!important;background:var(--card-2)!important;color:var(--text)!important;direction:rtl!important}.mustajer-theme-control .mts-track{position:relative;display:inline-flex;width:54px;height:30px;flex:0 0 54px;border-radius:999px;background:#64748b;border:1px solid #94a3b8;transition:background .18s}.mustajer-theme-control .mts-knob{position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0005;transition:transform .18s}.mustajer-theme-control[aria-checked="true"] .mts-track{background:#0f766e;border-color:#0f766e}.mustajer-theme-control[aria-checked="true"] .mts-knob{transform:translateX(-24px)}
   </style>
+
+  <style>
+  .admin-modal[hidden]{display:none!important}
+  .admin-modal{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:14px}
+  .admin-modal-backdrop{position:absolute;inset:0;background:rgba(0,0,0,.58)}
+  .admin-modal-panel{position:relative;width:min(440px,100%);max-height:88vh;overflow:auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px;box-shadow:0 18px 60px #0005}
+  .admin-modal-title{font-size:1.05rem;margin:0 0 14px}
+  .admin-modal-fields{display:grid;gap:11px}
+  .admin-modal-fields .field{margin:0}
+  .admin-modal-fields input,.admin-modal-fields select{width:100%;box-sizing:border-box}
+  .admin-modal-current-date{font-size:.9rem;color:var(--muted);padding:9px 11px;border:1px solid var(--border);border-radius:10px}
+  .admin-modal-actions{display:flex;gap:9px;margin-top:16px}
+  .admin-modal-actions button{flex:1}
+  </style>
+
   <script>
     const DEFAULT_API_URL = "https://equipment-rental-app-4zpm.onrender.com";
     const STORAGE_KEYS = { apiUrl: "mustajer_admin_api_url", secret: "mustajer_admin_secret" };
@@ -97,24 +110,9 @@
     const adminSecretInput = document.getElementById("adminSecretInput");
     const saveAndLoadBtn = document.getElementById("saveAndLoadBtn");
     const toggleSecretBtn = document.getElementById("toggleSecretBtn");
-    const addShopForm = document.getElementById("addShopForm");
-    const addShopBtn = document.getElementById("addShopBtn");
     const shopsTableBody = document.getElementById("shopsTableBody");
     const statusNode = document.getElementsByClassName("status-badge")[0];
     const toastEl = document.getElementById("toast");
-    const shopNameModal=document.getElementById('shopNameModal'),shopNameForm=document.getElementById('shopNameForm'),shopNameEditInput=document.getElementById('shopNameEditInput'),saveShopNameBtn=document.getElementById('saveShopNameBtn');
-    let editingShopId='';
-    window.openShopNameEditor=(encodedId,encodedName)=>{editingShopId=decodeURIComponent(encodedId);shopNameEditInput.value=decodeURIComponent(encodedName);shopNameModal.classList.add('open');shopNameModal.setAttribute('aria-hidden','false');shopNameEditInput.focus();};
-    document.getElementById('cancelShopNameBtn').addEventListener('click',()=>{shopNameModal.classList.remove('open');shopNameModal.setAttribute('aria-hidden','true');editingShopId='';});
-    shopNameForm.addEventListener('submit',async e=>{e.preventDefault();const shopName=shopNameEditInput.value.trim();if(!editingShopId||!shopName)return;try{saveShopNameBtn.disabled=true;await adminFetch('/api/admin/shops/branding',{method:'POST',body:JSON.stringify({shopId:editingShopId,shopName})});shopNameModal.classList.remove('open');shopNameModal.setAttribute('aria-hidden','true');showToast('تم تعديل اسم المحل');await loadShops();}catch(err){showToast(err.message||'تعذر تعديل اسم المحل',true);}finally{saveShopNameBtn.disabled=false;}});
-    const planTypeInput = document.getElementById("planTypeInput");
-    const monthsField = document.getElementById("monthsField");
-    const daysField = document.getElementById("daysField");
-    const planHint = document.getElementById("planHint");
-    const priceField = document.getElementById("priceField");
-    const currencyField = document.getElementById("currencyField");
-    const priceInput = document.getElementById("priceInput");
-    const currencyInput = document.getElementById("currencyInput");
     const CURRENCY_LABELS = { YER: "ريال يمني", SAR: "ريال سعودي", USD: "دولار أمريكي", AED: "درهم إماراتي", KWD: "دينار كويتي", QAR: "ريال قطري", BHD: "دينار بحريني", OMR: "ريال عماني", JOD: "دينار أردني", EGP: "جنيه مصري" };
     function formatPrice(v){ const n = Number(v)||0; if(n===0) return "0"; if(n<=1500) return String(n); return n.toLocaleString("en-US"); }
     let toastTimer = null;
@@ -128,18 +126,6 @@
       return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/g,"");
     }
     function saveConfig(){ const apiUrl=getCleanApiUrl(); const secret=getAdminSecret(); localStorage.setItem(STORAGE_KEYS.apiUrl,apiUrl); localStorage.setItem(STORAGE_KEYS.secret,secret); return {apiUrl,secret}; }
-    function updatePlanFields(){
-      const v = planTypeInput.value;
-      monthsField.style.display = v==="months" ? "flex" : "none";
-      daysField.style.display = v==="days" ? "flex" : "none";
-      const paid = v!=="free";
-      priceField.style.display = paid ? "flex" : "none";
-      currencyField.style.display = paid ? "flex" : "none";
-      if(v==="free") planHint.textContent="مجاني: بدون مدة، لا ينتهي - مناسب للانطلاقة الأولى";
-      if(v==="months") planHint.textContent="بفلوس: اشتراك بالشهور";
-      if(v==="days") planHint.textContent="بفلوس: اشتراك بالأيام";
-    }
-    planTypeInput.addEventListener("change", updatePlanFields); updatePlanFields();
     async function mustajerAdminIdempotency(url, options={}) {
       const method=String(options.method||'GET').toUpperCase();
       if(!['POST','PUT','PATCH','DELETE'].includes(method)) return {headers:{},storageKey:null,storedValue:null};
@@ -156,19 +142,10 @@
 
     async function adminFetch(endpoint, options={}){
       const {apiUrl,secret}=saveConfig(); const cleanEndpoint=endpoint.startsWith("/")?endpoint:"/"+endpoint; const url=`${apiUrl}${cleanEndpoint}`;
-      const requestMethod=String(options.method||"GET").toUpperCase();
-      const isShopCreatePost=(cleanEndpoint==="/admin/shops" || cleanEndpoint==="/api/admin/shops") && requestMethod==="POST";
-      if(isShopCreatePost) {
-        let payload={}; try{payload=JSON.parse(options.body||"{}");}catch{}
-        const pendingShopKey=`mustajer:pending-shop-id:${url}`;
-        if(!payload.shopId) payload.shopId=localStorage.getItem(pendingShopKey) || `shop_${crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}_${Math.random().toString(16).slice(2)}`}`;
-        localStorage.setItem(pendingShopKey,payload.shopId);
-        options={...options,body:JSON.stringify(payload)};
-      }
       const idem=await mustajerAdminIdempotency(url,options);
       const headers={"x-admin-secret-encoded":encodeAdminSecretHeader(secret), ...(options.body?{"Content-Type":"application/json"}:{}), ...(options.headers||{}), ...idem.headers};
       let response; try{ response=await fetch(url,{...options,headers}); if(idem.storageKey && response.status<500) clearAdminIdempotency(idem);
-        if(isShopCreatePost && response.status<500) localStorage.removeItem(`mustajer:pending-shop-id:${url}`); }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
+ }catch(networkErr){ throw new Error("تعذر الوصول إلى السيرفر. تحقق من صحة الرابط أو إعدادات CORS في السيرفر."); }
       const contentType=response.headers.get("content-type")||""; let data;
       if(contentType.includes("application/json")) data=await response.json(); else { const text=await response.text(); try{ data=JSON.parse(text);}catch{ data=text; } }
       if(!response.ok){ const msg=(data&&typeof data==="object"&&(data.message||data.error))||(typeof data==="string"&&data.trim())||`فشل الطلب برمز HTTP ${response.status}`; throw new Error(msg); }
@@ -207,6 +184,7 @@
     function isShopActive(shop){ if(typeof shop.active==="boolean")return shop.active; if(typeof shop.isActive==="boolean")return shop.isActive; if(typeof shop.enabled==="boolean")return shop.enabled; if(typeof shop.status==="string") return ["active","enabled","open","true"].includes(shop.status.toLowerCase()); return true; }
     function escapeHtml(value){ return String(value??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
     const freshCodes = new Map();
+    let currentShops = [];
     function roleLicense(shop,role){return (shop.licenses||[]).find(x=>x.role===role)||null;}
     function roleCodeKey(shopId,role){return `${shopId}:${role}`;}
     function renderRoleLicense(shop,role,label){
@@ -219,30 +197,103 @@
       return `<section class="role-license"><div class="role-license-head"><strong>${label}</strong><span class="pill ${bound?'pill-active':'pill-inactive'}">${status}</span></div><div class="role-code ltr-input" dir="ltr">${escapeHtml(codeText)}</div><div class="role-actions"><button type="button" class="btn-ghost" onclick="handleRoleCode('${sid}','${role}')">كود جديد</button><button type="button" class="btn-ghost" ${code?'':'disabled'} onclick="copyRoleCode('${sid}','${role}')">نسخ</button><button type="button" class="btn-danger" ${l&&lid?'':'disabled'} onclick="handleRoleUnlink('${sid}','${lid}')">فك ارتباط الجهاز</button></div></section>`;
     }
     function renderShops(shops){
+      currentShops = Array.isArray(shops) ? shops : [];
       if(!shops.length){ shopsTableBody.innerHTML=`<tr><td colspan="10" style="text-align:center;color:var(--muted)">لا توجد محلات مسجلة حالياً.</td></tr>`; return; }
       const rows=shops.map((shop,index)=>{ const shopId=getShopId(shop),shopName=getShopName(shop),subInfo=getSubscriptionInfo(shop),priceInfo=formatSubscriptionPrice(shop),startDate=formatDateEN(shop.createdAt||shop.created_at||null),endDate=shop.planType==="free"?"لا ينتهي":formatDateEN(shop.expiresAt||null),active=isShopActive(shop),sid=encodeURIComponent(String(shopId)),sn=encodeURIComponent(String(shopName)).replace(/'/g,'%27'),nextActive=!active;
         const manager=renderRoleLicense(shop,'manager','كود مدير المحل'),worker=renderRoleLicense(shop,'worker','كود العامل');
-        const actions=`<div class="row-actions"><button type="button" class="btn-ghost" onclick="openShopNameEditor('${sid}','${sn}')">تعديل الاسم</button><button type="button" class="${active?'btn-warning':'btn-success'}" onclick="handleStatusChange('${sid}',${nextActive})">${active?'إيقاف':'تفعيل'}</button><button type="button" class="btn-warning" onclick="handleClearShopData('${sid}','${sn}')">مسح البيانات</button><button type="button" class="btn-danger" onclick="handleDeleteShop('${sid}','${sn}')">حذف نهائي</button></div>`;
+        const actions=`<div class="row-actions"><button type="button" class="btn-primary" onclick="handleEditSubscription('${sid}')">تعديل الاشتراك</button><button type="button" class="btn-ghost" onclick="handleRenameShop('${sid}','${sn}')">تعديل اسم المحل</button><button type="button" class="${active?'btn-warning':'btn-success'}" onclick="handleStatusChange('${sid}',${nextActive})">${active?'إيقاف':'تفعيل'}</button><button type="button" class="btn-warning" onclick="handleClearShopData('${sid}','${sn}')">مسح البيانات</button><button type="button" class="btn-danger" onclick="handleDeleteShop('${sid}','${sn}')">حذف نهائي</button></div>`;
         const licensesMarkup=`<div class="role-license-grid">${manager}${worker}</div>`;
         return {row:`<tr><td>${index+1}</td><td><strong>${escapeHtml(shopName)}</strong></td><td class="ltr-input">${escapeHtml(subInfo)}</td><td class="ltr-input">${escapeHtml(priceInfo)}</td><td class="ltr-input">${escapeHtml(startDate)}</td><td class="ltr-input">${escapeHtml(endDate)}</td><td colspan="2">${licensesMarkup}</td><td><span class="pill ${active?'pill-active':'pill-inactive'}">${active?'نشط':'متوقف'}</span></td><td>${actions}</td></tr>`,card:`<article class="shop-card"><h3>${escapeHtml(shopName)} <span class="pill ${active?'pill-active':'pill-inactive'}">${active?'نشط':'متوقف'}</span></h3><div class="meta"><span>الاشتراك: ${escapeHtml(subInfo)}</span><span>القيمة: ${escapeHtml(priceInfo)}</span><span>الانتهاء: ${escapeHtml(endDate)}</span></div>${licensesMarkup}${actions}</article>`};});
       shopsTableBody.innerHTML=rows.map(x=>x.row).join('');document.getElementById('shopsCards').innerHTML=rows.map(x=>x.card).join('');
     }
     async function loadShops(){ try{ saveAndLoadBtn.disabled=true; setStatus("جاري الاتصال...","neutral"); const payload=await adminFetch("/api/admin/shops",{method:"GET"}); const shops=normalizeShopsList(payload); renderShops(shops); setStatus(`متصل (${shops.length})`,"ok"); }catch(err){ setStatus("خطأ في الاتصال","err"); showToast(err.message||"تعذر جلب المحلات",true); }finally{ saveAndLoadBtn.disabled=false; } }
-    addShopForm.addEventListener("submit", async (e)=>{
-      e.preventDefault();
-      const shopName=document.getElementById("shopNameInput").value.trim();
-      const planType=planTypeInput.value;
-      const monthsRaw=document.getElementById("monthsInput").value.trim();
-      const daysRaw=document.getElementById("daysInput").value.trim();
-      const deviceIdRaw=document.getElementById("deviceIdInput").value.trim();
-      if(!shopName){ showToast("يرجى إدخال اسم المحل.",true); return; }
-      let bodyPayload={ shopName, planType, deviceId: deviceIdRaw?deviceIdRaw:null, subscriptionPrice: 0, subscriptionCurrency: null };
-      if(planType!=="free"){ const pv=Number.parseFloat(priceInput.value); bodyPayload.subscriptionPrice = Number.isFinite(pv)&&pv>=0 ? pv : 0; bodyPayload.subscriptionCurrency = currencyInput.value || "YER"; }
-      if(planType==="months"){ const months=Number.parseInt(monthsRaw,10); if(!Number.isFinite(months)||months<1){ showToast("يرجى إدخال عدد شهور صحيح (1 فأكثر).",true); return; } bodyPayload.months=months; bodyPayload.days=null; }
-      if(planType==="days"){ const days=Number.parseInt(daysRaw,10); if(!Number.isFinite(days)||days<1){ showToast("يرجى إدخال عدد أيام صحيح (1 فأكثر).",true); return; } bodyPayload.days=days; bodyPayload.months=1; }
-      if(planType==="free"){ bodyPayload.months=1; bodyPayload.days=null; }
-      try{ addShopBtn.disabled=true; const created=await adminFetch("/api/admin/shops",{method:"POST",body:JSON.stringify(bodyPayload)}); if(created&&created.managerCode&&created.workerCode){freshCodes.set(roleCodeKey(created.shop.shopId,'manager'),created.managerCode);freshCodes.set(roleCodeKey(created.shop.shopId,'worker'),created.workerCode);} addShopForm.reset(); planTypeInput.value="free"; updatePlanFields(); document.getElementById("monthsInput").value="1"; document.getElementById("daysInput").value="30"; if(created&&created.managerCode&&created.workerCode){showToast("تم إنشاء محل واحد وترخيصين: المدير والعامل. الأكواد ظاهرة في بطاقة المحل.");}else{showToast("المحل موجود مسبقاً. استخدم كوداً جديداً لكل دور عند الحاجة.");} await loadShops(); }catch(err){ showToast(err.message||"تعذر إضافة المحل",true); }finally{ addShopBtn.disabled=false; }
+    const adminActionModal=document.getElementById("adminActionModal");
+    const adminModalTitle=document.getElementById("adminModalTitle");
+    const adminModalFields=document.getElementById("adminModalFields");
+    const adminModalForm=document.getElementById("adminModalForm");
+    let adminModalSubmit=null;
+    function closeAdminModal(){
+      adminActionModal.hidden=true;
+      adminModalForm.onsubmit=null;
+      adminModalSubmit=null;
+    }
+    function openAdminModal(title,fields,onSubmit){
+      adminModalTitle.textContent=title;
+      adminModalFields.innerHTML=fields;
+      adminModalSubmit=onSubmit;
+      adminActionModal.hidden=false;
+      const first=adminModalFields.querySelector("input,select");
+      if(first)first.focus();
+    }
+    adminActionModal.querySelectorAll("[data-modal-cancel]").forEach(el=>el.addEventListener("click",closeAdminModal));
+    adminModalForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(!adminModalSubmit)return;
+      const submit=adminModalSubmit;
+      await submit(new FormData(adminModalForm));
     });
+    function fieldValue(formData,key){return String(formData.get(key)||"").trim();}
+    async function handleEditSubscription(encodedShopId){
+      const shopId=decodeURIComponent(encodedShopId);
+      if(!shopId){showToast("معرف المحل غير متوفر",true);return;}
+      const shop=currentShops.find(item=>String(getShopId(item))===String(shopId));
+      if(!shop){showToast("تعذر العثور على بيانات المحل الحالية؛ حدّث القائمة ثم حاول مجدداً",true);return;}
+      const plan=shop.planType==="free"?"free":(shop.planType==="days"?"days":"months");
+      const duration=plan==="days"?(shop.days??shop.subscriptionDays??1):(shop.months??shop.subscriptionMonths??1);
+      const price=shop.subscriptionPrice??shop.subscription_price??0;
+      const currency=String(shop.subscriptionCurrency??shop.subscription_currency??"YER").toUpperCase();
+      const endDate=plan==="free"?"لا ينتهي":formatDateEN(shop.expiresAt||shop.expires_at||null);
+      const paid=plan!=="free";
+      const fields=`
+        <div class="field"><label for="adminPlanType">نوع الاشتراك</label><select id="adminPlanType" name="planType"><option value="free" ${plan==="free"?"selected":""}>مجاني</option><option value="paid" ${paid?"selected":""}>مدفوع</option></select></div>
+        <div id="adminPaidFields" style="${paid?"":"display:none"}">
+          <div class="field"><label for="adminDurationType">مدة الاشتراك</label><select id="adminDurationType" name="durationType"><option value="months" ${plan==="months"?"selected":""}>بالشهور</option><option value="days" ${plan==="days"?"selected":""}>بالأيام</option></select></div>
+          <div class="field"><label for="adminDuration">عدد المدة</label><input id="adminDuration" name="duration" type="number" min="1" max="3650" step="1" value="${escapeHtml(duration)}" required></div>
+          <div class="field"><label for="adminSubscriptionPrice">المبلغ</label><input id="adminSubscriptionPrice" name="subscriptionPrice" type="number" min="0" step="0.01" value="${escapeHtml(price)}" required></div>
+          <div class="field"><label for="adminSubscriptionCurrency">العملة</label><select id="adminSubscriptionCurrency" name="subscriptionCurrency"><option value="YER" ${currency==="YER"?"selected":""}>ريال يمني (YER)</option><option value="SAR" ${currency==="SAR"?"selected":""}>ريال سعودي (SAR)</option></select></div>
+        </div>
+        <div class="admin-modal-current-date">تاريخ الانتهاء الحالي: <strong>${escapeHtml(endDate)}</strong></div>`;
+      openAdminModal("تعديل اشتراك المحل",fields,async formData=>{
+        const planChoice=fieldValue(formData,"planType");
+        const keepActive=isShopActive(shop);
+        let body={shopId,active:keepActive,planType:"free",months:null,days:null,subscriptionPrice:0,subscriptionCurrency:"YER"};
+        if(planChoice==="paid"){
+          const durationType=fieldValue(formData,"durationType");
+          const duration=Number(fieldValue(formData,"duration"));
+          const amount=Number(fieldValue(formData,"subscriptionPrice"));
+          const normalizedCurrency=fieldValue(formData,"subscriptionCurrency").toUpperCase();
+          if(!["months","days"].includes(durationType)||!Number.isInteger(duration)||duration<1||duration>3650){showToast("المدة يجب أن تكون رقماً صحيحاً بين 1 و3650",true);return;}
+          if(!Number.isFinite(amount)||amount<0){showToast("مبلغ الاشتراك غير صحيح",true);return;}
+          if(!["YER","SAR"].includes(normalizedCurrency)){showToast("اختر الريال اليمني أو السعودي",true);return;}
+          body={shopId,active:keepActive,planType:durationType,months:durationType==="months"?duration:null,days:durationType==="days"?duration:null,subscriptionPrice:amount,subscriptionCurrency:normalizedCurrency};
+        }
+        try{
+          const result=await adminFetch("/api/admin/subscriptions/set",{method:"POST",body:JSON.stringify(body)});
+          closeAdminModal();
+          showToast("تم تحديث الاشتراك"+(result.shop?.expiresAt?" — الانتهاء: "+formatDateEN(result.shop.expiresAt):""));
+          await loadShops();
+        }catch(err){showToast(err.message||"تعذر تعديل الاشتراك",true);}
+      });
+      const planSelect=document.getElementById("adminPlanType");
+      planSelect.addEventListener("change",()=>{document.getElementById("adminPaidFields").style.display=planSelect.value==="paid"?"grid":"none";});
+    }
+    async function handleRenameShop(encodedShopId,encodedShopName){
+      const shopId=decodeURIComponent(encodedShopId),oldName=decodeURIComponent(encodedShopName);
+      const fields=`<div class="field"><label for="adminRenameShopName">اسم المحل</label><input id="adminRenameShopName" name="shopName" type="text" maxlength="180" value="${escapeHtml(oldName)}" required></div>`;
+      openAdminModal("تعديل اسم المحل",fields,async formData=>{
+        const shopName=fieldValue(formData,"shopName");
+        if(!shopName){showToast("اسم المحل لا يمكن أن يكون فارغاً",true);return;}
+        if(shopName===oldName){closeAdminModal();return;}
+        try{
+          await adminFetch("/api/admin/shops/branding",{method:"POST",body:JSON.stringify({shopId,shopName})});
+          closeAdminModal();
+          showToast("تم تعديل اسم المحل");
+          await loadShops();
+        }catch(err){showToast(err.message||"تعذر تعديل اسم المحل",true);}
+      });
+    }
+    window.handleEditSubscription=handleEditSubscription;
+    window.handleRenameShop=handleRenameShop;
     async function handleStatusChange(encodedShopId,nextActive){ const shopId=decodeURIComponent(encodedShopId); if(!shopId){ showToast("بيانات المحل غير متوفرة.",true); return; } try{ await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/status`,{method:"PATCH",body:JSON.stringify({active:Boolean(nextActive)})}); showToast(nextActive?"تم تفعيل المحل بنجاح":"تم إيقاف المحل بنجاح"); await loadShops(); }catch(err){ showToast(err.message||"تعذر تحديث حالة المحل",true); } }
     async function handleRoleCode(encodedShopId,role){const shopId=decodeURIComponent(encodedShopId);try{const res=await adminFetch(`/api/admin/shops/${encodeURIComponent(shopId)}/licenses/${role}/renew`,{method:"POST",body:JSON.stringify({})});freshCodes.set(roleCodeKey(shopId,role),res.verificationCode);await loadShops();showToast(`تم توليد كود ${role==='manager'?'المدير':'العامل'} الجديد. انسخه من بطاقة المحل.`);}catch(err){showToast(err.message||"تعذر توليد الكود",true);}}
     async function copyRoleCode(encodedShopId,role){const code=freshCodes.get(roleCodeKey(decodeURIComponent(encodedShopId),role));if(!code)return;try{await navigator.clipboard.writeText(code);showToast("تم نسخ الكود");}catch(_){showToast("تعذر النسخ التلقائي؛ حدد الكود وانسخه يدوياً",true);}}
@@ -252,8 +303,16 @@
     saveAndLoadBtn.addEventListener("click", loadShops);
     document.getElementById('adminRefreshBtn').addEventListener('click',async()=>{await loadShops();});
     async function typedShopConfirmation(shopName, actionLabel){
-      const typed=prompt(`${actionLabel} إجراء نهائي للمحل: ${shopName}\nاكتب اسم المحل حرفياً للتأكيد:`);
-      return typed!==null && typed.trim()===shopName;
+      return await new Promise(resolve=>{
+        const fields=`<p>هذا إجراء نهائي للمحل: <strong>${escapeHtml(shopName)}</strong></p><div class="field"><label for="adminTypedShopName">اكتب اسم المحل حرفياً للتأكيد</label><input id="adminTypedShopName" name="typedShopName" type="text" autocomplete="off" required></div>`;
+        openAdminModal(actionLabel+" — تأكيد",fields,async formData=>{
+          const accepted=fieldValue(formData,"typedShopName")===shopName;
+          closeAdminModal();
+          resolve(accepted);
+        });
+        const cancel=()=>{closeAdminModal();resolve(false);};
+        adminActionModal.querySelectorAll("[data-modal-cancel]").forEach(el=>el.addEventListener("click",cancel,{once:true}));
+      });
     }
     async function handleClearShopData(encodedShopId,encodedShopName){
       const shopId=decodeURIComponent(encodedShopId),shopName=decodeURIComponent(encodedShopName);
@@ -406,8 +465,6 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
     panel.style.display='block';list.innerHTML='جاري التحميل...';
     try{
       var d=await fetchJson('/api/admin/activation-requests');
-      var shopsData=await fetchJson('/api/admin/shops').catch(function(){return{shops:[]}});
-      var shops=shopsData.shops||[];
       var reqs=(d.requests||[]).filter(function(x){return x.status==='pending'||x.status==='code_issued'});
       if(!reqs.length){list.innerHTML='ما فيه طلبات منتظرة.';return;}
       list.innerHTML='';
@@ -416,22 +473,21 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
         var card=document.createElement('div');
         card.style.cssText='border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:12px;display:grid;gap:8px';
         var title=document.createElement('div');
-        title.innerHTML='<b>'+(x.shopName||'محل بدون اسم')+'</b> — '+(x.role==='manager'?'مدير محل':'عامل')+(x.status==='pending'?' — منتظر، باقي له '+Math.floor(age/60)+':'+('0'+(age%60)).slice(-2):' — صدر كوده');
+        var shopLabel=document.createElement('b');shopLabel.textContent=x.shopName||'اسم المحل غير متوفر';
+        title.appendChild(shopLabel);
+        title.appendChild(document.createTextNode(' — '+(x.role==='manager'?'مدير محل':'عامل')+(x.status==='pending'?' — منتظر، باقي له '+Math.floor(age/60)+':'+('0'+(age%60)).slice(-2):' — صدر كوده')));
         card.appendChild(title);
         if(x.status==='pending'){
-          var sel=document.createElement('select');sel.style.cssText='width:100%;padding:9px;border-radius:9px';
-          sel.innerHTML='<option value="">اختر المحل</option>'+shops.map(function(sh){return '<option value="'+sh.shopId+'"'+(sh.shopId===x.shopId?' selected':'')+'>'+sh.shopName+'</option>'}).join('');
-          var issue=document.createElement('button');issue.type='button';issue.textContent='إصدار كود وإرساله له داخل البرنامج';
+          var issue=document.createElement('button');issue.type='button';issue.textContent='موافقة وإصدار كود التفعيل';
           issue.style.cssText='width:100%;padding:11px;border:0;border-radius:10px;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer';
           var fb=document.createElement('div');fb.style.fontSize='.84rem';
           issue.onclick=async function(){
-            if(!sel.value){fb.textContent='اختر المحل أولاً، وإذا المحل جديد أنشئه من الإدارة ثم ارجع هنا.';return;}
-            issue.disabled=true;fb.textContent='جاري إصدار الكود وإرساله...';
-            try{var out=await fetchJson('/api/admin/activation-requests/'+encodeURIComponent(x.requestId)+'/issue',{method:'POST',body:JSON.stringify({shopId:sel.value})});
-              fb.textContent='تم إرسال الكود له داخل البرنامج: '+out.verificationCode;refreshCount();
+            issue.disabled=true;fb.textContent='جاري اعتماد الطلب وإنشاء/ربط المحل وإصدار الكود...';
+            try{var out=await fetchJson('/api/admin/activation-requests/'+encodeURIComponent(x.requestId)+'/issue',{method:'POST',body:JSON.stringify({})});
+              fb.textContent='تم إصدار الكود وربط الجهاز بالمحل ('+(out.shopName||x.shopName)+'): '+out.verificationCode;refreshCount();
             }catch(e){fb.textContent=e.message;issue.disabled=false;}
           };
-          card.appendChild(sel);card.appendChild(issue);card.appendChild(fb);
+          card.appendChild(issue);card.appendChild(fb);
         }
         list.appendChild(card);
       });
