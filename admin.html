@@ -51,6 +51,27 @@
   </style>
 
 
+<style id="mustajer-light-secondary-contrast">
+/* الوضع الفاتح فقط: تباين موحد لأزرار القائمة والإغلاق والأزرار الثانوية. */
+body.light-mode #adminMenuDrawer button,
+body.light-mode .app-drawer button,
+body.light-mode .admin-modal button:not(.btn-primary):not(.btn-success):not(.btn-warning):not(.btn-danger),
+body.light-mode #activationRequestsClose,
+body.light-mode .modal button:not(.btn-primary):not(.btn-success):not(.btn-warning):not(.btn-danger) {
+  background:#e2e8f0 !important;
+  color:#172033 !important;
+  border:1px solid #94a3b8 !important;
+  box-shadow:0 1px 2px rgba(15,23,42,.10);
+}
+body.light-mode #adminMenuDrawer button:hover,
+body.light-mode .app-drawer button:hover,
+body.light-mode .admin-modal button:not(.btn-primary):not(.btn-success):not(.btn-warning):not(.btn-danger):hover,
+body.light-mode #activationRequestsClose:hover,
+body.light-mode .modal button:not(.btn-primary):not(.btn-success):not(.btn-warning):not(.btn-danger):hover {
+  background:#cbd5e1 !important;
+}
+body.light-mode #activationRequestsClose { border-radius:8px; padding:8px 14px; font-weight:700; }
+</style>
 </head>
 <body data-app-role="admin">
   <div id="adminMenuBackdrop" class="app-drawer-backdrop"></div><aside id="adminMenuDrawer" class="app-drawer" aria-label="القائمة"><button type="button" id="adminMenuSettings">الإعدادات</button><button type="button" id="adminMenuLock">قفل الشاشة</button><button type="button" id="adminMenuLockSettings">إعدادات قفل الشاشة</button><button type="button" id="adminMenuTheme" class="mustajer-theme-control" role="switch" aria-checked="false"><span>الوضع الليلي / النهاري</span><span class="mts-track"><span class="mts-knob"></span></span></button><button type="button" id="adminMenuLogout">تسجيل الخروج</button></aside>
