@@ -833,7 +833,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
     <div class="header">
       <div class="worker-header-actions">
         <button type="button" id="workerMenuToggle" class="worker-menu-toggle" aria-label="فتح القائمة الجانبية" aria-expanded="false">☰</button>
-        <button type="button" id="workerRefreshTop" class="worker-refresh-top">تحديث البيانات</button>
+        <button type="button" id="workerRefreshTop" class="worker-refresh-top">تحديث البيانات</button><button type="button" id="workerChatTop" class="worker-refresh-top">💬 دردشة المدير</button>
       </div>
       <div class="worker-header-title">
         <h1 id="shopHeading">واجهة العامل - تشغيل التأجير</h1>
@@ -3344,24 +3344,25 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
     const card=document.querySelector('#lockScreen .lock-card');if(!card||el('activationRequestBtn'))return;
     const wrap=document.createElement('div');wrap.style.cssText='margin-top:12px;border-top:1px solid var(--border,#334155);padding-top:12px;display:grid;gap:8px';
     wrap.innerHTML='<div style="font-size:.86rem;color:var(--muted,#94a3b8)">ما عندك كود؟ اطلبه من الإدارة العامة وسيصلها إشعار بطلبك.</div>'
-      +'<input type="text" id="activationRequestShopName" required maxlength="180" placeholder="اسم المحل (إلزامي)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border,#334155);background:var(--card-2,#202430);color:var(--text,#f8fafc)">'
-      +'<button type="button" id="activationRequestBtn" class="btn-success" style="width:100%">طلب كود من الإدارة</button>'
+      +'<button type="button" id="activationRequestBtn" class="btn-success" style="width:100%">إرسال طلب كود</button>'
       +'<div id="activationRequestFeedback" style="font-size:.84rem;min-height:18px"></div>';
     card.appendChild(wrap);el('activationRequestBtn').addEventListener('click',send);
   }
   async function send(){
-    const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');const name=(el('activationRequestShopName').value||'').trim();
-    if(!name){fb.textContent='اسم المحل إلزامي. اكتبه قبل طلب رمز التفعيل.';el('activationRequestShopName').focus();return;}
+    const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback'),linkedShopId=shopId();
+    if(!linkedShopId){fb.textContent='اربط الجهاز أولاً باستخدام رابط المدير.';return;}
     btn.disabled=true;fb.textContent='جاري إرسال الطلب للإدارة...';
     try{
-      const res=await fetch(serverUrl()+'/api/auth/activation-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),role:ROLE,shopName:name})});
+      const res=await fetch(serverUrl()+'/api/auth/activation-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),role:ROLE,shopId:linkedShopId})});
       const data=await res.json().catch(()=>({}));if(!res.ok||data.ok!==true)throw new Error(data.message||'تعذر إرسال الطلب');
       if(data.status==='code_issued')poll();else startWait(data.remainingSeconds??300);
     }catch(err){fb.textContent=err.message||'تعذر إرسال الطلب، تأكد من الإنترنت وحاول مرة ثانية.';btn.disabled=false;}
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
+  async function redeemWorkerLink(){const u=new URL(location.href),token=u.searchParams.get('workerLink');if(!token)return;const fb=()=>{const x=el('activationRequestFeedback');if(x)x.textContent='جاري ربط الجهاز بالمحل...';};fb();try{const r=await fetch(serverUrl()+'/api/auth/worker-link/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,deviceId:deviceId()})}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر ربط الجهاز');localStorage.setItem('mustajer_worker_shop_id',d.shopId);if(el('shopIdInput'))el('shopIdInput').value=d.shopId;u.searchParams.delete('workerLink');history.replaceState({},'',u.pathname+u.search+u.hash);const x=el('activationRequestFeedback');if(x)x.textContent='تم ربط الجهاز بمحل '+d.shopName+'. يمكنك الآن إرسال طلب كود التفعيل.';}catch(e){const x=el('activationRequestFeedback');if(x)x.textContent=e.message;}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{build();redeemWorkerLink();});else{build();redeemWorkerLink();}
 })();
 </script>
+<script id="mustajer-worker-chat-shortcut">(()=>{const b=document.getElementById('workerChatTop');if(b)b.addEventListener('click',()=>{const x=document.getElementById('mfChat');(x||document.getElementById('mustajerFeatureCenter'))?.scrollIntoView({behavior:'smooth',block:'center'});});})();</script>
 <script id="mustajer-shared-invoice-engine">
 (function(){
   const $ = (id) => document.getElementById(id);

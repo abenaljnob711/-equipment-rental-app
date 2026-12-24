@@ -495,13 +495,42 @@ async function applySyncOperation(repo, shopId, deviceId, op) {
   return response;
 }
 
+// One-time worker binding links are stored in the existing app_notifications JSON payload.
+app.post('/api/shop/:shopId/worker-link',...shopAuth,asyncRoute(async(req,res)=>{
+  if(req.shopLicense.role!=='manager')return res.status(403).json({ok:false,message:'إنشاء رابط العامل متاح لمدير المحل فقط'});
+  const token=crypto.randomBytes(32).toString('base64url'), tokenHash=sha256(token), expiresAt=new Date(Date.now()+10*60*1000).toISOString();
+  await Store.withTransaction(async repo=>{
+    await repo.query(`UPDATE app_notifications SET read_at=COALESCE(read_at,now()),payload=COALESCE(payload,'{}'::jsonb)||'{"revokedAt":"replaced"}'::jsonb WHERE shop_id=$1 AND kind='worker_link_token' AND recipient_role='manager' AND payload->>'consumedAt' IS NULL`,[req.shop.shopId]);
+    await addAppNotification(repo,{shopId:req.shop.shopId,role:'manager',deviceId:req.shopLicense.device_id,sourceEventId:`worker-link:${tokenHash}`,kind:'worker_link_token',title:'رابط ربط عامل',body:'رابط ربط مؤقت لمرة واحدة',target:'worker-link',payload:{tokenHash,expiresAt,createdBy:req.shopLicense.device_id}});
+  });
+  const origin=`${req.protocol}://${req.get('host')}`;
+  res.status(201).json({ok:true,token,expiresAt,link:`${origin}/?workerLink=${encodeURIComponent(token)}`,message:'الرابط صالح لعشر دقائق ويُستخدم مرة واحدة لأول جهاز يفتحه.'});
+}));
+app.post('/api/auth/worker-link/redeem',asyncRoute(async(req,res)=>{
+  const token=safeText(req.body?.token,256),deviceId=safeText(req.body?.deviceId,180);
+  if(!token||!deviceId)return res.status(400).json({ok:false,message:'رمز الرابط ومعرف الجهاز مطلوبان'});
+  const hash=sha256(token);
+  const result=await Store.withTransaction(async repo=>{
+    const q=await repo.query("SELECT notification_id,shop_id,payload FROM app_notifications WHERE kind='worker_link_token' AND source_event_id=$1 FOR UPDATE",[`worker-link:${hash}`]);
+    const row=q.rows[0];if(!row)return{status:404,body:{ok:false,message:'رابط الربط غير صحيح أو غير موجود'}};
+    const payload=row.payload||{};
+    if(payload.consumedAt)return{status:409,body:{ok:false,message:'تم استخدام رابط الربط مسبقاً'}};if(payload.revokedAt)return{status:410,body:{ok:false,message:'تم إلغاء هذا الرابط بعد إنشاء رابط أحدث.'}};
+    if(!payload.expiresAt||new Date(payload.expiresAt).getTime()<Date.now())return{status:410,body:{ok:false,message:'انتهت صلاحية رابط الربط. اطلب رابطاً جديداً من المدير.'}};
+    await repo.query("UPDATE app_notifications SET payload=COALESCE(payload,'{}'::jsonb)||$2::jsonb,read_at=COALESCE(read_at,now()) WHERE notification_id=$1",[row.notification_id,JSON.stringify({consumedAt:now().toISOString(),deviceId})]);
+    const shop=await repo.getShop(row.shop_id);if(!shop)return{status:404,body:{ok:false,message:'المحل المرتبط بالرابط غير موجود'}};
+    return{status:200,body:{ok:true,shopId:row.shop_id,shopName:shop.shop_name}};
+  });sendResult(res,result);
+}));
+
 // Device activation request: does not issue a code; administration reviews and issues it separately.
 app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
   let diagnosticStage='validate_input';
   try {
-  const b=req.body||{},deviceId=safeText(b.deviceId,180),role=validRole(b.role),shopName=safeText(b.shopName,180);
+  const b=req.body||{},deviceId=safeText(b.deviceId,180),role=validRole(b.role),requestedShopId=safeText(b.shopId,180);
   if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
-  if(!shopName)return res.status(400).json({ok:false,message:'اسم المحل إلزامي قبل طلب رمز التفعيل'});
+  let linkedShop=null,shopName=safeText(b.shopName,180);
+  if(role==='worker'&&requestedShopId){linkedShop=await Store.read(async repo=>{const q=await repo.query("SELECT shop_id,payload FROM app_notifications WHERE kind='worker_link_token' AND shop_id=$1 AND payload->>'deviceId'=$2 AND payload->>'consumedAt' IS NOT NULL ORDER BY created_at DESC LIMIT 1",[requestedShopId,deviceId]);if(!q.rows[0])return null;return repo.getShop(requestedShopId);});if(!linkedShop)return res.status(403).json({ok:false,message:'هذا الجهاز غير مرتبط برابط صالح لهذا المحل'});shopName=linkedShop.shop_name;}
+  if(!shopName)return res.status(400).json({ok:false,message:'اربط جهاز العامل برابط المدير أولاً'});
   const requestId=safeText(b.requestId,160)||generateId('act');
   diagnosticStage='database_transaction';
   const result=await Store.withTransaction(async repo=>{
@@ -520,7 +549,7 @@ app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
     }
     diagnosticStage='insert_activation_request';
     await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status)
-      VALUES($1,NULL,$2,$3,$3,$4,'pending')`,[requestId,deviceId,role,shopName]);
+      VALUES($1,$5,$2,$3,$3,$4,'pending')`,[requestId,deviceId,role,shopName,linkedShop?.shop_id||null]);
     diagnosticStage='create_admin_notification';
     await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز — ${shopName}`,target:'activation-requests',payload:{requestId,shopId:null,shopName,appType:role,deviceId,createdAt:now().toISOString()}});
     return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
@@ -645,9 +674,9 @@ app.post('/api/shop/:shopId/sync/conflicts/:conflictId/resolve',...shopAuth,asyn
 }));
 
 // Chat is shop-scoped; administration has no route to message bodies.
-app.get('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 ORDER BY server_received_at,message_id LIMIT 1000',[req.shop.shopId]));res.json({ok:true,messages:q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_name,body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at)}))});}));
+app.get('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 ORDER BY server_received_at,message_id LIMIT 1000',[req.shop.shopId]));res.json({ok:true,messages:q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_device_id==='admin'?'إدارة مستأجر':(m.sender_name?.startsWith('ADMIN_REPLY:')?(m.sender_name.split(':').slice(2).join(':')==='manager'?'مدير المحل':'العامل'):m.sender_name),body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at)}))});}));
 app.post('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const b=req.body||{},messageId=safeText(b.messageId,160),body=safeText(b.body,4000);if(!messageId||!body)return res.status(400).json({ok:false,message:'messageId ونص الرسالة مطلوبان'});const result=await Store.withTransaction(async repo=>{const q=await repo.query(`INSERT INTO app_chat_messages(message_id,shop_id,sender_role,sender_device_id,sender_name,body,client_created_at)
-  VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(shop_id,message_id) DO NOTHING RETURNING *`,[messageId,req.shop.shopId,req.shopLicense.role,req.shopLicense.device_id,safeText(b.senderName,120),body,b.clientCreatedAt||now()]);let row=q.rows[0];if(!row){const old=await repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 AND message_id=$2',[req.shop.shopId,messageId]);row=old.rows[0];}if(row&&row.sender_device_id===req.shopLicense.device_id){await notifyShop(repo,req.shop.shopId,[req.shopLicense.role==='worker'?'manager':'worker'],`chat:${messageId}`,'chat_message','رسالة جديدة',`رسالة من ${row.sender_name||'المستخدم'}`,'chat',{messageId});}return{status:201,body:{ok:true,message:{id:row.message_id,serverReceivedAt:iso(row.server_received_at)}}};});sendResult(res,result);}));
+  VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(shop_id,message_id) DO NOTHING RETURNING *`,[messageId,req.shop.shopId,req.shopLicense.role,req.shopLicense.device_id,b.replyToAdminMessageId?`ADMIN_REPLY:${safeText(b.replyToAdminMessageId,160)}:${safeText(b.senderName,80)||req.shopLicense.role}`:safeText(b.senderName,120),body,b.clientCreatedAt||now()]);let row=q.rows[0];if(!row){const old=await repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 AND message_id=$2',[req.shop.shopId,messageId]);row=old.rows[0];}if(row&&row.sender_device_id===req.shopLicense.device_id){if(b.replyToAdminMessageId){await addAppNotification(repo,{role:'admin',sourceEventId:`admin-chat-reply:${messageId}`,kind:'admin_chat_reply',title:'رد جديد على رسالة الإدارة',body:`${req.shop.shopName||req.shop.shopId} — ${req.shopLicense.role==='manager'?'مدير المحل':'العامل'} رد على رسالة الإدارة`,target:'admin-chat',payload:{shopId:req.shop.shopId,messageId,replyToAdminMessageId:safeText(b.replyToAdminMessageId,160)}});}else{await notifyShop(repo,req.shop.shopId,[req.shopLicense.role==='worker'?'manager':'worker'],`chat:${messageId}`,'chat_message','رسالة جديدة',`رسالة من ${row.sender_name||'المستخدم'}`,'chat',{messageId});}}return{status:201,body:{ok:true,message:{id:row.message_id,serverReceivedAt:iso(row.server_received_at)}}};});sendResult(res,result);}));
 app.post('/api/shop/:shopId/chat/:messageId/read',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('UPDATE app_chat_messages SET read_at=COALESCE(read_at,now()),delivered_at=COALESCE(delivered_at,now()) WHERE shop_id=$1 AND message_id=$2 AND sender_device_id<>$3 RETURNING message_id',[req.shop.shopId,req.params.messageId,req.shopLicense.device_id]));res.json({ok:true,updated:q.rows.length>0});}));
 
 // Stage C: complete repair lifecycle, shop-scoped history and announcements.
@@ -670,6 +699,28 @@ app.get('/api/shop/:shopId/history/search',...shopAuth,asyncRoute(async(req,res)
 }));
 app.get('/api/shop/:shopId/announcements',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.listAnnouncements(req.shop.shopId,req.shopLicense.device_id);res.json({ok:true,announcements:q.rows.map(x=>({id:x.announcement_id,shopId:x.shop_id,title:x.title,body:x.body,createdAt:iso(x.created_at),read:x.is_read,readAt:iso(x.read_at)}))});}));
 app.post('/api/shop/:shopId/announcements/:id/read',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.markAnnouncementRead(req.shop.shopId,req.params.id,req.shopLicense.device_id);res.json({ok:true,updated:q.rows.length>0});}));
+// Administration messages share app_chat_messages with shop conversations; no parallel chat store.
+app.post('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
+  const b=req.body||{},body=safeText(b.body,4000),recipientRole=safeText(b.recipientRole,20),shopId=safeText(b.shopId,180);
+  if(!body||!['manager','worker','all'].includes(recipientRole))return res.status(400).json({ok:false,message:'نص الرسالة ونوع المستلم مطلوبان'});
+  const result=await Store.withTransaction(async repo=>{
+    const shops=shopId?[await repo.getShop(shopId)].filter(Boolean):await repo.listShops({limit:5000,offset:0});
+    if(shopId&&!shops.length)return{status:404,body:{ok:false,message:'المحل غير موجود'}};
+    let sent=0;const createdAt=now();
+    for(const shop of shops){const licenses=await repo.listLicenses(shop.shop_id||shop.shopId);for(const lic of licenses){if(!lic.active||!lic.device_id)continue;if(recipientRole!=='all'&&lic.role!==recipientRole)continue;
+      const messageId=generateId('adminmsg'),role=lic.role;
+      await repo.query(`INSERT INTO app_chat_messages(message_id,shop_id,sender_role,sender_device_id,sender_name,body,client_created_at) VALUES($1,$2,'manager','admin',$3,$4,$5) ON CONFLICT(shop_id,message_id) DO NOTHING`,[messageId,shop.shop_id||shop.shopId,`ADMIN_TO:${role}:إدارة مستأجر`,body,createdAt]);
+      await addAppNotification(repo,{shopId:shop.shop_id||shop.shopId,role,deviceId:lic.device_id,sourceEventId:`admin-chat:${messageId}`,kind:'admin_chat_message',title:'رسالة من إدارة مستأجر',body:body.slice(0,240),target:'chat',payload:{messageId}});sent++;
+    }}
+    return{status:201,body:{ok:true,sentCount:sent}};
+  });sendResult(res,result);
+}));
+app.get('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
+  const q=await Store.read(repo=>repo.query(`SELECT m.*,s.shop_name FROM app_chat_messages m LEFT JOIN shops s ON s.shop_id=m.shop_id WHERE m.sender_device_id='admin' OR m.sender_name LIKE 'ADMIN_REPLY:%' ORDER BY m.server_received_at DESC LIMIT 1000`));
+  const messages=q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,shopName:m.shop_name||m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_name,body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at),isAdminMessage:m.sender_device_id==='admin',replyToAdminMessageId:m.sender_name?.startsWith('ADMIN_REPLY:')?m.sender_name.split(':')[1]:null}));
+  res.json({ok:true,messages});
+}));
+
 app.get('/api/admin/announcements',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query(`SELECT a.announcement_id,a.shop_id,a.title,a.body,a.created_at,COUNT(r.device_id)::int AS read_count FROM admin_announcements a LEFT JOIN announcement_reads r ON r.announcement_id=a.announcement_id GROUP BY a.announcement_id ORDER BY a.created_at DESC LIMIT 500`));res.json({ok:true,announcements:q.rows.map(x=>({...x,createdAt:iso(x.created_at)}))});}));
 app.post('/api/admin/announcements',requireAdmin,asyncRoute(async(req,res)=>{const b=req.body||{},title=safeText(b.title,180),body=safeText(b.body,4000),shopId=b.shopId?safeText(b.shopId,120):null;if(!title||!body)return res.status(400).json({ok:false,message:'العنوان والنص مطلوبان'});const result=await Store.withTransaction(async repo=>{if(shopId&&!await repo.getShop(shopId))return{status:404,body:{ok:false,message:'المحل المحدد غير موجود'}};const id=generateId('ann');const q=await repo.query('INSERT INTO admin_announcements(announcement_id,shop_id,title,body,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *',[id,shopId,title,body,'admin']);const shops=shopId?[shopOut(await repo.getShop(shopId))]:await (async()=>{let a=[],off=0,pg;do{pg=await repo.listShops({limit:500,offset:off});a.push(...pg);off+=pg.length;}while(pg.length);return a.map(shopOut)})();for(const sh of shops)await notifyShop(repo,sh.shopId,['manager','worker'],`announcement:${id}:${sh.shopId}`,'announcement','منشور إداري جديد',title,'announcements',{announcementId:id,shopId:sh.shopId});return{status:201,body:{ok:true,announcement:q.rows[0],targetShopCount:shops.length}};});sendResult(res,result);}));
 
