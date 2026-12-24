@@ -3326,7 +3326,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
     return id;
   }
   function shopId(){return ((el('shopIdInput')?.value)||localStorage.getItem('mustajer_worker_shop_id')||'').trim();}
-  let waitTimer=null,pollTimer=null;
+  let waitTimer=null,pollTimer=null,linkPollTimer=null,currentLinkRequest=null;
   function startWait(seconds){
     const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');let left=Math.max(0,Number(seconds??300));
     btn.disabled=true;
@@ -3343,14 +3343,27 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
   function build(){
     const card=document.querySelector('#lockScreen .lock-card');if(!card||el('activationRequestBtn'))return;
     const wrap=document.createElement('div');wrap.style.cssText='margin-top:12px;border-top:1px solid var(--border,#334155);padding-top:12px;display:grid;gap:8px';
-    wrap.innerHTML='<div style="font-size:.86rem;color:var(--muted,#94a3b8)">ما عندك كود؟ اطلبه من الإدارة العامة وسيصلها إشعار بطلبك.</div>'
-      +'<button type="button" id="activationRequestBtn" class="btn-success" style="width:100%">إرسال طلب كود</button>'
+    wrap.innerHTML='<div style="font-size:.86rem;color:var(--muted,#94a3b8)">أولاً اطلب ربط الجهاز بمحلّك، ثم وافق على الربط بعد اعتماد المدير، وبعدها اطلب كود الإدارة العامة.</div>'
+      +'<input id="workerLinkShopInput" maxlength="180" placeholder="رمز المحل" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border,#334155);background:var(--input-bg,var(--card-2,#0b1220));color:var(--text,#f8fafc)">'
+      +'<button type="button" id="workerLinkRequestBtn" class="btn-success" style="width:100%">إرسال طلب ربط داخلي</button>'
+      +'<button type="button" id="workerLinkAcceptBtn" class="btn-success" style="width:100%" disabled>قبول الربط بعد موافقة المدير</button>'
+      +'<div id="workerLinkFeedback" style="font-size:.84rem;min-height:18px"></div>'
+      +'<button type="button" id="activationRequestBtn" class="btn-success" style="width:100%" disabled>طلب كود من الإدارة العامة</button>'
       +'<div id="activationRequestFeedback" style="font-size:.84rem;min-height:18px"></div>';
-    card.appendChild(wrap);el('activationRequestBtn').addEventListener('click',send);
+    card.appendChild(wrap);el('workerLinkRequestBtn').addEventListener('click',requestWorkerLink);el('workerLinkAcceptBtn').addEventListener('click',acceptWorkerLink);el('activationRequestBtn').addEventListener('click',send);if(currentLinkRequest){el('workerLinkShopInput').value=currentLinkRequest.shopId||'';el('workerLinkFeedback').textContent='طلب الربط السابق محفوظ؛ يجري فحص موافقة المدير.';linkPollTimer=setInterval(pollWorkerLink,3000);pollWorkerLink();}
   }
+  async function requestWorkerLink(){
+    const fb=el('workerLinkFeedback'),btn=el('workerLinkRequestBtn'),sid=(el('workerLinkShopInput').value||'').trim();if(!sid){fb.textContent='أدخل رمز المحل أولاً.';return;}
+    const counter=Number(localStorage.getItem('mustajer_worker_link_counter')||0)+1;localStorage.setItem('mustajer_worker_link_counter',String(counter));btn.disabled=true;fb.textContent='جاري إرسال طلب الربط إلى مدير المحل...';
+    try{const r=await fetch(serverUrl()+'/api/auth/worker-link/request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),shopId:sid,counter})}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر إرسال الطلب');currentLinkRequest={requestId:d.requestId,shopId:d.shopId,shopName:d.shopName,expiresAt:d.expiresAt};localStorage.setItem('mustajer_worker_link_request',JSON.stringify(currentLinkRequest));fb.textContent='رمز طلبك: '+d.code+' — رقم المحاولة: '+d.counter+' — الصلاحية خمس دقائق. انتظر اعتماد المدير.';el('workerLinkAcceptBtn').disabled=true;clearInterval(linkPollTimer);linkPollTimer=setInterval(pollWorkerLink,3000);await pollWorkerLink();}
+    catch(e){fb.textContent=e.message;btn.disabled=false;}
+  }
+  async function pollWorkerLink(){if(!currentLinkRequest)return;try{const r=await fetch(serverUrl()+'/api/auth/worker-link/status?requestId='+encodeURIComponent(currentLinkRequest.requestId)+'&deviceId='+encodeURIComponent(deviceId()),{cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر فحص طلب الربط');if(d.status==='approved'){el('workerLinkFeedback').textContent='رمز طلبك: '+(d.code||'—')+' — وافق المدير. اضغط «قبول الربط» لإكمال الربط.';el('workerLinkAcceptBtn').disabled=false;}else if(d.status==='expired'||d.status==='accepted'){clearInterval(linkPollTimer);el('workerLinkFeedback').textContent=d.status==='accepted'?'تم قبول الربط. يمكنك طلب كود الإدارة العامة.':'انتهت صلاحية طلب الربط؛ أرسل طلباً جديداً.';if(d.status==='accepted')el('activationRequestBtn').disabled=false;else el('workerLinkRequestBtn').disabled=false;}}
+    catch(e){el('workerLinkFeedback').textContent=e.message;}}
+  async function acceptWorkerLink(){if(!currentLinkRequest)return;const b=el('workerLinkAcceptBtn');b.disabled=true;try{const r=await fetch(serverUrl()+'/api/auth/worker-link/accept',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId:currentLinkRequest.requestId,deviceId:deviceId()})}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر قبول الربط');localStorage.setItem('mustajer_worker_shop_id',d.shopId);if(el('shopIdInput'))el('shopIdInput').value=d.shopId;el('workerLinkFeedback').textContent='تم ربط الجهاز بمحل '+d.shopName+'. يمكنك الآن طلب كود الإدارة العامة.';el('activationRequestBtn').disabled=false;clearInterval(linkPollTimer);}catch(e){el('workerLinkFeedback').textContent=e.message;b.disabled=false;}}
   async function send(){
     const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback'),linkedShopId=shopId();
-    if(!linkedShopId){fb.textContent='اربط الجهاز أولاً باستخدام رابط المدير.';return;}
+    if(!linkedShopId){fb.textContent='أكمل طلب الربط الداخلي واقبله بعد موافقة المدير.';return;}
     btn.disabled=true;fb.textContent='جاري إرسال الطلب للإدارة...';
     try{
       const res=await fetch(serverUrl()+'/api/auth/activation-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId:deviceId(),role:ROLE,shopId:linkedShopId})});
@@ -3358,8 +3371,8 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
       if(data.status==='code_issued')poll();else startWait(data.remainingSeconds??300);
     }catch(err){fb.textContent=err.message||'تعذر إرسال الطلب، تأكد من الإنترنت وحاول مرة ثانية.';btn.disabled=false;}
   }
-  async function redeemWorkerLink(){const u=new URL(location.href),token=u.searchParams.get('workerLink');if(!token)return;const fb=()=>{const x=el('activationRequestFeedback');if(x)x.textContent='جاري ربط الجهاز بالمحل...';};fb();try{const r=await fetch(serverUrl()+'/api/auth/worker-link/redeem',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,deviceId:deviceId()})}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر ربط الجهاز');localStorage.setItem('mustajer_worker_shop_id',d.shopId);if(el('shopIdInput'))el('shopIdInput').value=d.shopId;u.searchParams.delete('workerLink');history.replaceState({},'',u.pathname+u.search+u.hash);const x=el('activationRequestFeedback');if(x)x.textContent='تم ربط الجهاز بمحل '+d.shopName+'. يمكنك الآن إرسال طلب كود التفعيل.';}catch(e){const x=el('activationRequestFeedback');if(x)x.textContent=e.message;}}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>{build();redeemWorkerLink();});else{build();redeemWorkerLink();}
+  try{currentLinkRequest=JSON.parse(localStorage.getItem('mustajer_worker_link_request')||'null');}catch{}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
 <script id="mustajer-worker-chat-shortcut">(()=>{const b=document.getElementById('workerChatTop');if(b)b.addEventListener('click',()=>{const x=document.getElementById('mfChat');(x||document.getElementById('mustajerFeatureCenter'))?.scrollIntoView({behavior:'smooth',block:'center'});});})();</script>
