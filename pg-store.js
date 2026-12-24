@@ -668,5 +668,10 @@ module.exports = {
   deterministicRecoveryRequestId,
   redactSecrets,
   close,
-  RepositorySession
+  RepositorySession,
+  // Stage C helpers: additive, shop-scoped persistence only.
+  listMaintenanceJobs: async function(shopId) { required(shopId, 'shopId'); return read(repo => repo.query('SELECT * FROM maintenance_jobs WHERE shop_id=$1 ORDER BY created_at DESC', [shopId])); },
+  saveMaintenanceJob: async function(shopId, job) { required(shopId, 'shopId'); required(job?.jobId, 'jobId'); return withTransaction(repo => repo.query(`INSERT INTO maintenance_jobs(shop_id,job_id,report_id,item_id,item_name,quantity,fault_description,repair_description,repair_cost,currency,status,reported_by,repaired_by,out_at,repaired_at) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15) ON CONFLICT(shop_id,job_id) DO UPDATE SET repair_description=EXCLUDED.repair_description,repair_cost=EXCLUDED.repair_cost,currency=EXCLUDED.currency,status=EXCLUDED.status,repaired_by=EXCLUDED.repaired_by,repaired_at=EXCLUDED.repaired_at,updated_at=now() RETURNING *`, [shopId,job.jobId,job.reportId||null,job.itemId,job.itemName,job.quantity,job.faultDescription,job.repairDescription||null,job.repairCost||0,job.currency||'YER',job.status||'open',job.reportedBy||null,job.repairedBy||null,job.outAt||new Date(),job.repairedAt||null])); },
+  listAnnouncements: async function(shopId, deviceId) { required(shopId,'shopId'); required(deviceId,'deviceId'); return read(repo => repo.query(`SELECT a.*, (r.read_at IS NOT NULL) AS is_read, r.read_at FROM admin_announcements a LEFT JOIN announcement_reads r ON r.announcement_id=a.announcement_id AND r.shop_id=$1 AND r.device_id=$2 WHERE a.active=true AND (a.shop_id IS NULL OR a.shop_id=$1) ORDER BY a.created_at DESC`,[shopId,deviceId])); },
+  markAnnouncementRead: async function(shopId, announcementId, deviceId) { required(shopId,'shopId'); required(announcementId,'announcementId'); required(deviceId,'deviceId'); return read(repo => repo.query(`INSERT INTO announcement_reads(announcement_id,shop_id,device_id) SELECT announcement_id,$2,$3 FROM admin_announcements WHERE announcement_id=$1 AND (shop_id IS NULL OR shop_id=$2) ON CONFLICT DO NOTHING RETURNING *`,[announcementId,shopId,deviceId])); }
 };

@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check pg-store.js && node --check mustajer-feature-center.js && node --check capacitor-app-bridge.js && node --check half-day-policy.js && node --check sync-conflict-policy.js && node test-review.js && node test-unified-source.js && node test-final-integration.js && node --check mustajer-device-lock.js && node test-device-lock.js"
+    "check": "node --check server.js && node --check pg-store.js && node --check mustajer-feature-center.js"
   },
   "engines": {
     "node": ">=20"

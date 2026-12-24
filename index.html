@@ -788,6 +788,7 @@ body.light-worker-mode .shift-modal-card button:not(.btn-primary):not(.btn-succe
 body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-success):not(.btn-danger):not(.btn-warning):hover {
   background:#cbd5e1 !important;
 }
+.rental-info-tile.date-tile{padding:7px!important;gap:5px!important;min-height:0!important}.rental-info-tile.date-tile .tile-icon{font-size:15px!important}.rental-info-tile.date-tile .tile-content{gap:3px!important}.rental-info-tile.date-tile label{font-size:.72rem!important;margin:0!important}.rental-info-tile.date-tile input{min-height:32px!important;padding:4px 6px!important;font-size:.82rem!important}.rental-info-tile.date-tile .weekday{font-size:.7rem!important;min-height:15px!important}
 </style>
 </head>
 <body class="home-worker-mode">
@@ -881,8 +882,8 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
         <div>
           <div class="rental-section-title"><span>📅 فترة التأجير</span><span class="form-note">التواريخ وأيام الأسبوع تلقائياً</span></div>
           <div class="rental-meta-grid">
-            <div class="rental-info-tile date-tile"><div class="tile-icon">🟢</div><div class="tile-content"><label for="rentalStartDate">تاريخ الاستلام</label><input type="date" id="rentalStartDate"/><div class="weekday" id="startDateDisplay">—</div><label for="rentalStartTime">وقت الاستلام</label><input type="time" id="rentalStartTime" value="10:00"/></div></div>
-            <div class="rental-info-tile date-tile return"><div class="tile-icon">🔵</div><div class="tile-content"><label for="rentalEndDate">تاريخ التسليم</label><input type="date" id="rentalEndDate"/><div class="weekday" id="endDateDisplay">—</div><label for="rentalEndTime">وقت الترجيع</label><input type="time" id="rentalEndTime" value="06:00"/></div></div>
+            <div class="rental-info-tile date-tile"><div class="tile-icon">🟢</div><div class="tile-content"><label for="rentalStartDate">تاريخ الاستلام</label><input type="date" id="rentalStartDate"/><div class="weekday" id="startDateDisplay">—</div><label for="rentalStartTime">وقت الاستلام</label><input type="time" id="rentalStartTime" value="07:00"/></div></div>
+            <div class="rental-info-tile date-tile return"><div class="tile-icon">🔵</div><div class="tile-content"><label for="rentalEndDate">تاريخ التسليم</label><input type="date" id="rentalEndDate"/><div class="weekday" id="endDateDisplay">—</div><label for="rentalEndTime">وقت الترجيع</label><input type="time" id="rentalEndTime" value="07:00"/></div></div>
           </div>
         </div>
         <div class="days-summary"><div><div class="form-note">عدد الأيام المحسوبة</div><strong id="daysDisplay">0 يوم</strong></div><div class="form-note" id="morningRuleHint">اليوم الصباحي ينتهي الساعة 7:00 صباحاً</div>
@@ -894,7 +895,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
         <select id="billingModeSelect" aria-hidden="true" tabindex="-1" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none"><option value="morning" selected>صباحية</option><option value="24h">24 ساعة</option></select></div>
         <div class="field"><label for="rentalQtyInput">الكمية</label><input type="number" id="rentalQtyInput" min="1" step="1" value="1" required/></div>
         <div class="legacy-controls">
-          <div class="field"><label id="durationLabel" for="durationInput">عدد الأيام</label><input type="number" id="durationInput" min="0.5" step="0.5" value="1" required/></div>
+          <div class="field"><label id="durationLabel" for="durationInput">عدد الأيام</label><input type="number" id="durationInput" min="1" step="0.5" value="1" required/></div>
           <div class="field"><label for="unitPriceInput">السعر اليومي</label><input type="text" inputmode="decimal" id="unitPriceInput" data-money-input min="0" value="0"/></div>
           <div class="field"><label for="rentalAmountInput">الإجمالي</label><input type="text" inputmode="decimal" id="rentalAmountInput" data-money-input min="0" value="0"/></div>
         </div>
@@ -1659,17 +1660,17 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
       const start = new Date(a + "T12:00:00");
       const end = new Date(b + "T12:00:00");
       if (end < start) return 1;
-      const startTime = document.getElementById("rentalStartTime").value || "10:00";
-      const endTime = document.getElementById("rentalEndTime").value || "06:00";
+      const startTime = document.getElementById("rentalStartTime").value || "07:00";
+      const endTime = document.getElementById("rentalEndTime").value || "07:00";
       if (billingModeSelect.value === "24h") {
         const startDateTime = new Date(a + "T" + startTime + ":00");
         const endDateTime = new Date(document.getElementById("rentalEndDate").value + "T" + endTime + ":00");
         return Math.max(1,Math.ceil((endDateTime-startDateTime)/86400000));
       }
       // الصباحية: تُحسب أيام التقويم شاملة يوم البداية؛ التسليم حتى 07:00
-      // يبقى ضمن اليوم الأخير، وما بعد 07:00 يضيف يوماً كاملاً.
+      // يبقى ضمن اليوم الأخير حتى 08:00؛ بعد 08:00 بدقيقة أو أكثر يضاف يوم كامل.
       const calendarGap = Math.floor((end-start)/86400000);
-      const endAfterCutoff = endTime > "07:00";
+      const endAfterCutoff = endTime > "08:00";
       return Math.max(1, calendarGap + 1 + (endAfterCutoff ? 1 : 0));
     }
 
@@ -1803,9 +1804,9 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
         halfDayControl.title = halfDayAllowed ? 'هذه المعدة تقبل نصف اليوم' : 'هذه المعدة لا تقبل نصف اليوم؛ التأجير يوم كامل فقط';
       }
       if (!selectedItem) {
-        durationInput.value = "0";
-        durationInput.dataset.baseDuration = "0";
-        document.getElementById("daysDisplay").textContent = "0 يوم";
+        durationInput.value = "1";
+        durationInput.dataset.baseDuration = "1";
+        document.getElementById("daysDisplay").textContent = "1 يوم";
         durationLabel.textContent = mode === "24h" ? "عدد الأيام بنظام 24 ساعة" : "عدد الأيام الصباحية";
         const currency = document.getElementById("currencySelect").value;
         const zero = formatMoney(0, currency);
@@ -1875,7 +1876,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
         button.classList.toggle("is-active", active);
         button.setAttribute("aria-pressed", active ? "true" : "false");
       });
-      const startTime = document.getElementById("rentalStartTime")?.value || "10:00";
+      const startTime = document.getElementById("rentalStartTime")?.value || "07:00";
       const hint = document.getElementById("morningRuleHint");
       if (hint) hint.textContent = mode === "24h"
         ? `يوم 24 ساعة ينتهي الساعة ${startTime} من اليوم التالي`
@@ -2041,16 +2042,16 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
 
     // Date/time edit permissions are shop-scoped. Defaults are captured for each unsaved rental.
     let workerRentalDateTimeDefaults = null;
+    function adenNowParts(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Aden',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());const o={};parts.forEach(p=>o[p.type]=p.value);return{date:`${o.year}-${o.month}-${o.day}`,time:`${o.hour}:${o.minute}`};}
+    function addIsoDays(value,n){const d=new Date(value+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;}
     function workerDateIso(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
     function captureWorkerRentalDateTimeDefaults(){
-      const today=new Date(),tomorrow=new Date(today);tomorrow.setDate(tomorrow.getDate()+1);
+      const aden=adenNowParts(),tomorrow=addIsoDays(aden.date,1);
       const start=document.getElementById("rentalStartDate"),end=document.getElementById("rentalEndDate");
       const startTime=document.getElementById("rentalStartTime"),endTime=document.getElementById("rentalEndTime");
       if(!start||!end||!startTime||!endTime)return;
-      workerRentalDateTimeDefaults={
-        start:{date:start.value||workerDateIso(today),time:startTime.value||"10:00"},
-        end:{date:end.value||workerDateIso(tomorrow),time:endTime.value||"06:00"}
-      };
+      workerRentalDateTimeDefaults={start:{date:aden.date,time:aden.time},end:{date:tomorrow,time:'07:00'}};
+      start.value=aden.date;startTime.value=aden.time;end.value=tomorrow;endTime.value='07:00';
     }
     function applyWorkerDateTimePermissions({revertLocked=false}={}){
       const rules=state.rules||{};
@@ -2188,9 +2189,12 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
       const selectedItem = state.inventory.find(
         (x) => String(x.id) === String(rentalItemSelect.value)
       );
-      if (selectedItem && selectedItem.dailyPrice > 0) {
-        unitPriceInput.value = formatMoneyNumber(selectedItem.dailyPrice);
-        amountManuallyEdited = false;
+      if (selectedItem) {
+        document.getElementById("rentalItemSearch").value=selectedItem.name||'';
+        const price=Number(selectedItem.dailyPrice??selectedItem.price??0)||0;
+        if(price>=0){unitPriceInput.value=formatMoneyNumber(price);document.getElementById("visibleUnitPrice").value=formatMoneyNumber(price);amountManuallyEdited=false;}
+        workerRentalDateTimeDefaults=null;
+        captureWorkerRentalDateTimeDefaults();
       }
       const halfMap = state.rules?.inventoryHalfDayByItem || {};
       const halfAllowed = selectedItem && (!Object.prototype.hasOwnProperty.call(halfMap, String(selectedItem.id)) || halfMap[String(selectedItem.id)] !== false);
@@ -2225,16 +2229,9 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
     });
     document.getElementById("workerLocalLockBtn").addEventListener("click",()=>{closeWorkerDrawer();window.MustajerDeviceLock?.lockNow?.();});
     window.mustajerWorkerRecoverLock=async()=>{
-      const recoveryCode=prompt("أدخل رمز استعادة قفل العامل الذي حدده المدير:");
-      if(recoveryCode===null)return;
-      try{
-        const shopId=String(document.getElementById("shopIdInput")?.value||"").trim();
-        if(!shopId)throw new Error("معرّف المحل غير متوفر.");
-        const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:"POST",body:JSON.stringify({recoveryCode:recoveryCode.trim()})});
-        if(!result.ok)throw new Error(result.message||"رمز الاستعادة غير صحيح.");
-        window.MustajerDeviceLock?.openSettings?.();
-        const feedback=document.getElementById("msError");if(feedback)feedback.textContent="تم التحقق. عيّن الآن رقماً أو نمطاً جديداً.";
-      }catch(error){const feedback=document.getElementById("msError");if(feedback)feedback.textContent=error.message||"تعذرت استعادة القفل.";else showToast(error.message||"تعذرت استعادة القفل.",true);}
+      let modal=document.getElementById('workerRecoveryCodeModal');
+      if(!modal){modal=document.createElement('div');modal.id='workerRecoveryCodeModal';modal.className='modal-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:10040;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML='<div style="width:100%;max-width:360px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:10px"><b>استعادة قفل العامل</b><label for="workerRecoveryCodeInput">أدخل رمز الاستعادة الذي حدده المدير</label><input id="workerRecoveryCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code"><div id="workerRecoveryCodeFeedback" style="min-height:20px;font-size:.82rem"></div><div style="display:flex;gap:8px"><button type="button" id="workerRecoveryCodeSave" class="btn-primary" style="flex:1">تحقق</button><button type="button" id="workerRecoveryCodeCancel" class="btn-ghost" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#workerRecoveryCodeCancel').onclick=()=>modal.remove();modal.querySelector('#workerRecoveryCodeSave').onclick=async()=>{const input=modal.querySelector('#workerRecoveryCodeInput'),feedback=modal.querySelector('#workerRecoveryCodeFeedback'),btn=modal.querySelector('#workerRecoveryCodeSave'),recoveryCode=input.value.trim();if(!recoveryCode){feedback.textContent='أدخل رمز الاستعادة أولاً.';input.focus();return;}btn.disabled=true;feedback.textContent='جارٍ التحقق...';try{const shopId=String(document.getElementById('shopIdInput')?.value||'').trim();if(!shopId)throw new Error('معرّف المحل غير متوفر.');const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:'POST',body:JSON.stringify({recoveryCode})});if(!result.ok)throw new Error(result.message||'رمز الاستعادة غير صحيح.');modal.remove();window.MustajerDeviceLock?.openSettings?.();const f=document.getElementById('msError');if(f)f.textContent='تم التحقق. عيّن الآن رقماً أو نمطاً جديداً.';}catch(error){feedback.textContent=error.message||'تعذرت استعادة القفل.';btn.disabled=false;}};}
+      modal.querySelector('#workerRecoveryCodeInput').focus();
     };
     if(localStorage.getItem("mustajer_worker_light")==="1") document.body.classList.add("light-worker-mode");
     document.getElementById("workerThemeToggle").addEventListener("click",()=>{
@@ -2848,12 +2845,6 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
         catch(invErr){ inventorySynced=false; setInventorySyncPending(`تم حفظ الإيجار، لكن فشلت مزامنة المخزن: ${invErr.message || "خطأ اتصال"}. اضغط «إعادة مزامنة المخزن» ولا تعِد تأكيد الإيجار.`); showToast("تم حفظ الإيجار، والمخزن ينتظر إعادة المزامنة. لا تكرر الإيجار.",true); }
 
         createRentalForm.reset();
-        const resetToday=new Date(),resetTomorrow=new Date(resetToday);resetTomorrow.setDate(resetTomorrow.getDate()+1);
-        const resetIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-        document.getElementById("rentalStartDate").value=resetIso(resetToday);
-        document.getElementById("rentalEndDate").value=resetIso(resetTomorrow);
-        document.getElementById("rentalStartTime").value="10:00";
-        document.getElementById("rentalEndTime").value="06:00";
         captureWorkerRentalDateTimeDefaults();
         applyWorkerDateTimePermissions();
         rentalQtyInput.value = "1";
@@ -3349,6 +3340,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
   const fixElement = el => {
     if (!el || !el.getAttribute) return;
     if (el.matches("input,textarea")) {
+      el.lang = "en";
       if (el.value) el.value = latinize(el.value);
       if (el.placeholder) el.placeholder = latinize(el.placeholder);
     }

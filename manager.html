@@ -364,7 +364,7 @@
     .lock-card .actions {display:flex;flex-wrap:wrap;gap:8px}
     .lock-card .actions button {flex:1 1 145px;min-width:0;white-space:normal}
 
-    @media(max-width:520px){header#managerHeader{padding-left:66px;gap:6px;flex-wrap:wrap}.brand-group{flex:1 1 100%;}#mustajerUiUpdateBtn{font-size:.78rem;padding:6px 8px}}
+    @media(max-width:520px){header#managerHeader{gap:6px;flex-wrap:wrap}.brand-group{flex:1 1 100%;}#managerRefreshTop{font-size:.78rem;padding:5px 7px}}
     #managerSubBadge{margin-left:56px !important;flex-shrink:0}
 
     nav.bottom-nav {
@@ -416,7 +416,8 @@
 :root { --manager-ui-icon:17px; }
 body { padding-bottom:72px; line-height:1.45; }
 #managerMenuToggle { width:34px; height:34px; font-size:19px; border-radius:9px; }
-#managerHeader { min-height:54px; padding:7px 10px 7px 158px; gap:7px; }
+#managerRefreshTop{position:fixed;top:14px;left:54px;z-index:10020;min-height:34px;padding:5px 9px;background:var(--card-2);color:var(--text);border:1px solid var(--border);border-radius:9px;font-weight:800}
+#managerHeader { min-height:54px; padding:7px 10px 7px 180px; gap:7px; }
 #managerLogoImg { width:28px; height:28px; border-radius:7px; }
 #managerShopTitle { font-size:.95rem; max-width:100%; }
 .sub-badge { font-size:.68rem; padding:3px 7px; }
@@ -447,7 +448,7 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 #managerApprovalsModal > div { padding:12px!important; border-radius:12px!important; }
 
 #managerApprovalsModal button { min-height:30px; padding:5px 8px; }
-@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px 6px 158px; } #managerShopTitle { white-space:normal; } }
+@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px 6px 180px; } #managerShopTitle { white-space:normal; } }
 
 
 /* أوضاع ألوان متكاملة */
@@ -499,6 +500,7 @@ body.light-mode .btn-primary{background:#dbeafe!important;color:#1d4ed8!importan
 body.light-mode .btn-success{background:#d1fae5!important;color:#047857!important;border:1px solid #6ee7b7!important}
 body.light-mode .btn-warning{background:#fef3c7!important;color:#92400e!important;border:1px solid #fcd34d!important}
 body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important;border:1px solid #fca5a5!important}
+body:not(.light-mode) #rentalAuditCard button.btn-ghost{background:#fff!important;color:#111827!important;border:1px solid #d1d5db!important}
 </style>
 
 
@@ -526,7 +528,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 </style>
 </head>
 <body>
-  <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button>
+  <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><button type="button" id="managerRefreshTop">تحديث البيانات</button>
   <div id="managerMenuBackdrop" class="app-drawer-backdrop"></div>
   <aside id="managerMenuDrawer" class="app-drawer" aria-label="القائمة">
     <button type="button" id="managerMenuSettings">الإعدادات</button>
@@ -583,7 +585,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
       <div class="card">
         <div class="card-title">
           <span>مراقبة الحركة اليومية (<span class="num-en" id="todayDateLabel"></span>)</span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" id="managerRefreshBtn">تحديث</button><button type="button" class="btn btn-secondary btn-sm" id="managerChatJump">الدردشة</button></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" id="managerChatJump">الدردشة</button></span>
         </div>
         <div class="stats-grid" id="dailyStatsGrid"></div>
       </div>
@@ -1305,7 +1307,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
         return;
       }
 
-      const rows = currentRentals.slice(0, 25).map((r, i) => `
+      const rows = currentRentals.map((r, i) => `
         <tr>
           <td class="num-en">${i + 1}</td>
           <td>${escapeHtml(r.clientName || 'بدون اسم')}</td>
@@ -1314,7 +1316,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
           <td><strong>${escapeHtml(r.issuedByWorker || '-')}</strong></td>
           <td class="num-en">${formatMoney(r.status === 'closed' ? (r.netDue ?? r.grossTotal ?? r.amount ?? 0) : (r.advanceAmount || r.amount || 0))}</td>
           <td>${managerInvoiceGate(r,false)?`<button type="button" class="btn btn-primary btn-sm" onclick="openManagerInvoice('${encodeURIComponent(String(r.id || r.rentalId || ''))}')">عرض الفاتورة</button>`:'<span class="hint">غير مستوفية الشروط</span>'}</td>
-          <td><button type="button" class="btn btn-ghost btn-sm" onclick="showRentalAudit('${encodeURIComponent(String(r.id || r.rentalId || ''))}')">التدقيق</button></td>
+          <td><button type="button" class="btn btn-ghost btn-sm" onclick="openManagerDateTimeEdit('${encodeURIComponent(String(r.id || r.rentalId || ''))}')">تعديل الوقت</button> <button type="button" class="btn btn-ghost btn-sm" onclick="showRentalAudit('${encodeURIComponent(String(r.id || r.rentalId || ''))}')">التدقيق</button></td>
         </tr>
       `).join('');
 
@@ -1330,7 +1332,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
                 <th>العامل</th>
                 <th>المبلغ</th>
                 <th>الفاتورة</th>
-                <th>التدقيق</th>
+                <th>التعديل / التدقيق</th>
               </tr>
             </thead>
             <tbody>${rows}</tbody>
@@ -1437,8 +1439,14 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
       try{const data=await shopApiRequest('/api/notifications');managerRentalAuditCache=(data.notifications||[]).filter(n=>String(n.kind||'').includes('rental')||n.payload?.rentalId);renderManagerRentalAudit(managerRentalAuditCache,rentalId);const f=document.getElementById('rentalAuditFilter');if(f)f.textContent=rentalId?`سجل التدقيق للإيجار ${rentalId}`:'سجل التدقيق الكامل للمحل';}
       catch(err){if(host)host.innerHTML=`<div class="empty-box">تعذر تحميل سجل التدقيق: ${escapeHtml(err.message||'خطأ غير معروف')}</div>`;}
     }
+    function openManagerDateTimeEdit(encodedId){
+      const id=decodeURIComponent(String(encodedId||''));const r=currentRentals.find(x=>String(x.id||x.rentalId||x._id)===id);if(!r)return showFeedback('pricingFeedbackBox','الإيجار غير موجود في البيانات الحالية.',false);
+      let modal=document.getElementById('managerDateTimeEditModal');if(!modal){modal=document.createElement('div');modal.id='managerDateTimeEditModal';modal.className='invoice-backdrop';modal.style.zIndex='10030';modal.innerHTML='<div class="invoice-box" style="max-width:420px"><h3 style="margin-bottom:12px">تعديل تاريخ ووقت الإيجار</h3><label>الاستلام - التاريخ</label><input id="mgrEditStartDate" type="date"><label>الاستلام - الوقت</label><input id="mgrEditStartTime" type="time"><label>التسليم - التاريخ</label><input id="mgrEditEndDate" type="date"><label>التسليم - الوقت</label><input id="mgrEditEndTime" type="time"><div id="mgrEditDateFeedback" style="min-height:22px;margin-top:8px"></div><div class="invoice-actions"><button type="button" class="btn btn-primary" id="mgrEditDateSave">حفظ</button><button type="button" class="btn btn-ghost" id="mgrEditDateCancel">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#mgrEditDateCancel').onclick=()=>modal.classList.remove('show');modal.querySelector('#mgrEditDateSave').onclick=async()=>{const b=modal.querySelector('#mgrEditDateSave'),f=modal.querySelector('#mgrEditDateFeedback');const payload={action:'update',id:r.id||r.rentalId,itemId:r.itemId,startDate:modal.querySelector('#mgrEditStartDate').value,startTime:modal.querySelector('#mgrEditStartTime').value,endDate:modal.querySelector('#mgrEditEndDate').value,endTime:modal.querySelector('#mgrEditEndTime').value,managerDateTimeEdit:true,managerName:localStorage.getItem('mustajer_manager_name')||'مدير المحل'};if(!payload.startDate||!payload.startTime||!payload.endDate||!payload.endTime){f.textContent='أكمل حقول التاريخ والوقت الأربعة.';return;}b.disabled=true;f.textContent='جارٍ الحفظ...';try{const out=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',body:JSON.stringify(payload)});const saved=out.rental||out;const i=currentRentals.findIndex(x=>String(x.id||x.rentalId)===id);if(i>=0)currentRentals[i]={...currentRentals[i],...saved};renderReportsAndActivity();modal.classList.remove('show');showFeedback('pricingFeedbackBox','تم حفظ التعديل وتسجيله في سجل التدقيق.',true);}catch(e){f.textContent=e.message||'تعذر الحفظ';}finally{b.disabled=false;}};}
+      modal.querySelector('#mgrEditStartDate').value=r.startDate||'';modal.querySelector('#mgrEditStartTime').value=r.startTime||'07:00';modal.querySelector('#mgrEditEndDate').value=r.endDate||'';modal.querySelector('#mgrEditEndTime').value=r.endTime||'07:00';modal.classList.add('show');
+    }
     function showRentalAudit(encodedId){const id=decodeURIComponent(String(encodedId||''));loadManagerRentalAudit(id);document.getElementById('rentalAuditCard')?.scrollIntoView({behavior:'smooth',block:'start'});}
 
+    window.openManagerDateTimeEdit=openManagerDateTimeEdit;
     async function syncFromServer(fromLock = false) {
       const shopId = getShopId();
       if (!shopId) {
@@ -1515,7 +1523,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
         return false;
       }
     }
-    document.getElementById('managerRefreshBtn').addEventListener('click',async()=>{await syncFromServer();});
+    document.getElementById('managerRefreshTop').addEventListener('click',async()=>{const b=document.getElementById('managerRefreshTop');b.disabled=true;b.textContent='جاري التحديث';try{await syncFromServer();}finally{b.disabled=false;b.textContent='تحديث البيانات';}});
 
     function captureManagerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id).map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
     function restoreManagerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&Array.from(el.options||[]).some(o=>o.value===item.value))el.value=item.value;else if(!el.options)el.value=item.value;}}
@@ -1731,40 +1739,6 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 })();
 </script>
 
-<script>
-(function(){
-  var KEY='mustajer_ui_override_manager',PATH='/manager',URLKEY='mustajer_server_url_v1',DRAWER='managerMenuDrawer';
-  function base(){return (localStorage.getItem(URLKEY)||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'')}
-  function build(){
-    if(document.getElementById('mustajerUiUpdateBtn'))return;
-    var status=document.getElementById('managerSubBadge');
-    if(!status)return;
-    var btn=document.createElement('button');
-    btn.type='button';btn.id='mustajerUiUpdateBtn';btn.textContent='تحديث الواجهة';
-    btn.style.cssText='position:fixed;top:14px;left:58px;z-index:10021;padding:7px 10px;border-radius:10px;border:1px solid #6ee7b7;background:#d1fae5;color:#047857;font-weight:800;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px #0003';
-    var feedback=document.createElement('span');feedback.id='mustajerUiUpdateFeedback';
-    feedback.style.cssText='position:fixed;left:58px;top:56px;font-size:.75rem;max-width:72vw;z-index:10022;background:var(--card);padding:3px 6px;border-radius:6px';
-    document.body.appendChild(btn);document.body.appendChild(feedback);
-    btn.addEventListener('click',update);
-  }
-  async function update(){
-    var btn=document.getElementById('mustajerUiUpdateBtn'),fb=document.getElementById('mustajerUiUpdateFeedback');
-    btn.disabled=true;fb.textContent='جاري تنزيل أحدث واجهة من السيرفر...';
-    try{
-      var res=await fetch(base()+PATH+'?ui='+Date.now(),{cache:'no-store'});
-      if(!res.ok)throw new Error('السيرفر رد بخطأ '+res.status);
-      var html=await res.text();
-      if(html.indexOf('</html>')===-1||html.length<5000)throw new Error('النسخة المنزلة غير مكتملة');
-      var saved=true;
-      try{localStorage.setItem(KEY,html)}catch(e){saved=false}
-      fb.textContent=saved?'تم تنزيل التحديث، جاري تطبيقه...':'تم التنزيل لكن تعذر حفظه في الجهاز، جاري تطبيقه الآن...';
-      if(saved){setTimeout(function(){location.reload()},600);}
-      else{window.__mustajerUiApplied=null;document.open();document.write(html);document.close();}
-    }catch(e){fb.textContent='تعذر التحديث: '+((e&&e.message)||'تأكد من الإنترنت');btn.disabled=false;}
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
-})();
-</script>
 
 
 <script>
@@ -1780,6 +1754,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
   const fixElement = el => {
     if (!el || !el.getAttribute) return;
     if (el.matches("input,textarea")) {
+      el.lang = "en";
       if (el.value) el.value = latinize(el.value);
       if (el.placeholder) el.placeholder = latinize(el.placeholder);
     }
