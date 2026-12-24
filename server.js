@@ -645,6 +645,9 @@ app.post('/api/notifications/:id/read',...shopAuth,asyncRoute(async(req,res)=>{
   res.json({ok:true,updated:q.rows.length>0});
 }));
 app.post('/api/admin/notifications/:id/read',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query("UPDATE app_notifications SET read_at=COALESCE(read_at,now()) WHERE notification_id=$1 AND recipient_role='admin' RETURNING notification_id",[req.params.id]));res.json({ok:true,updated:q.rows.length>0});}));
+// Delete only the admin-facing notification row; the activation_requests record and its pending counter are untouched.
+app.delete('/api/admin/notifications/:id',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query("DELETE FROM app_notifications WHERE notification_id=$1 AND recipient_role='admin' AND kind='activation_request' RETURNING notification_id",[req.params.id]));res.json({ok:true,deleted:q.rows.length>0});}));
+app.delete('/api/admin/notifications/read/activation-requests',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query("DELETE FROM app_notifications WHERE recipient_role='admin' AND kind='activation_request' AND read_at IS NOT NULL RETURNING notification_id"));res.json({ok:true,deletedCount:q.rows.length});}));
 async function createSubscriptionAlerts(repo) {
   const shops=[];let offset=0,page;
   do { page=await repo.listShops({limit:500,offset});shops.push(...page);offset+=page.length; } while(page.length);
@@ -656,15 +659,23 @@ async function createSubscriptionAlerts(repo) {
 }
 app.get('/api/admin/notifications',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(async repo=>{await createSubscriptionAlerts(repo);return repo.query("SELECT notification_id,kind,title,body,target,payload,created_at,read_at FROM app_notifications WHERE recipient_role='admin' ORDER BY created_at DESC LIMIT 300");});res.json({ok:true,notifications:q.rows.map(n=>({id:n.notification_id,kind:n.kind,title:n.title,body:n.body,target:n.target,payload:n.payload,createdAt:iso(n.created_at),readAt:iso(n.read_at)})),unreadCount:q.rows.filter(n=>!n.read_at).length});}));
 
+// Sync schema is provisioned outside this application. Fail clearly instead of masking a missing-table error as HTTP 500.
+async function checkSyncSchema(repo, includeOperations=true) {
+  const names=includeOperations?['sync_records','sync_operations','sync_conflicts']:['sync_records','sync_conflicts'];
+  const q=await repo.query("SELECT name,to_regclass('public.'||name) AS relation FROM unnest($1::text[]) AS name",[names]);
+  const missing=q.rows.filter(x=>!x.relation).map(x=>x.name);
+  if(missing.length){const e=new Error('جداول المزامنة غير مهيأة في قاعدة البيانات: '+missing.join('، ')+'. يلزم تجهيزها في قاعدة البيانات قبل استخدام المزامنة.');e.status=503;e.code='SYNC_SCHEMA_MISSING';throw e;}
+}
+
 // Conflict-aware operation log. Actual device-side queue and entity adapters are implemented in the three clients.
 app.post('/api/shop/:shopId/sync/push',...shopAuth,asyncRoute(async(req,res)=>{
   if(!Array.isArray(req.body?.operations))return res.status(400).json({ok:false,message:'operations يجب أن تكون قائمة'});
   const operations=req.body.operations.slice(0,200),results=[];
-  const result=await Store.withTransaction(async repo=>{for(const op of operations)results.push(await applySyncOperation(repo,req.shop.shopId,req.shopLicense.device_id,op));return{status:200,body:{ok:true,results,applied:results.filter(x=>x.status==='applied').length,duplicates:results.filter(x=>x.status==='duplicate').length,conflicts:results.filter(x=>x.status==='conflict').length}};});sendResult(res,result);
+  const result=await Store.withTransaction(async repo=>{await checkSyncSchema(repo,true);for(const op of operations)results.push(await applySyncOperation(repo,req.shop.shopId,req.shopLicense.device_id,op));return{status:200,body:{ok:true,results,applied:results.filter(x=>x.status==='applied').length,duplicates:results.filter(x=>x.status==='duplicate').length,conflicts:results.filter(x=>x.status==='conflict').length}};});sendResult(res,result);
 }));
 app.get('/api/shop/:shopId/sync/pull',...shopAuth,asyncRoute(async(req,res)=>{
   const since=String(req.query.since||'1970-01-01T00:00:00.000Z');
-  const data=await Store.read(async repo=>({records:await repo.query('SELECT entity_type,record_id,version,data,deleted,updated_at FROM sync_records WHERE shop_id=$1 AND updated_at>$2 ORDER BY updated_at,entity_type,record_id',[req.shop.shopId,since]),conflicts:await repo.query("SELECT conflict_id,entity_type,record_id,server_version,base_version,server_data,client_data,conflicting_fields,status,created_at FROM sync_conflicts WHERE shop_id=$1 AND status='open' ORDER BY created_at",[req.shop.shopId]),bootstrap:{settings:await repo.getSettings(req.shop.shopId),inventory:await repo.listInventory(req.shop.shopId),rentals:await repo.listRentals(req.shop.shopId)}}));
+  const data=await Store.read(async repo=>{await checkSyncSchema(repo,false);return ({records:await repo.query('SELECT entity_type,record_id,version,data,deleted,updated_at FROM sync_records WHERE shop_id=$1 AND updated_at>$2 ORDER BY updated_at,entity_type,record_id',[req.shop.shopId,since]),conflicts:await repo.query("SELECT conflict_id,entity_type,record_id,server_version,base_version,server_data,client_data,conflicting_fields,status,created_at FROM sync_conflicts WHERE shop_id=$1 AND status='open' ORDER BY created_at",[req.shop.shopId]),bootstrap:{settings:await repo.getSettings(req.shop.shopId),inventory:await repo.listInventory(req.shop.shopId),rentals:await repo.listRentals(req.shop.shopId)}});});
   res.json({ok:true,serverTime:now().toISOString(),records:data.records.rows,conflicts:data.conflicts.rows,bootstrap:{settings:data.bootstrap.settings,inventory:data.bootstrap.inventory.map(inventoryOut),rentals:data.bootstrap.rentals.map(r=>rentalOut(r))}});
 }));
 app.post('/api/shop/:shopId/sync/conflicts/:conflictId/resolve',...shopAuth,asyncRoute(async(req,res)=>{
@@ -699,11 +710,20 @@ app.get('/api/shop/:shopId/history/search',...shopAuth,asyncRoute(async(req,res)
 }));
 app.get('/api/shop/:shopId/announcements',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.listAnnouncements(req.shop.shopId,req.shopLicense.device_id);res.json({ok:true,announcements:q.rows.map(x=>({id:x.announcement_id,shopId:x.shop_id,title:x.title,body:x.body,createdAt:iso(x.created_at),read:x.is_read,readAt:iso(x.read_at)}))});}));
 app.post('/api/shop/:shopId/announcements/:id/read',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.markAnnouncementRead(req.shop.shopId,req.params.id,req.shopLicense.device_id);res.json({ok:true,updated:q.rows.length>0});}));
+async function checkAdminChatSchema(repo) {
+  const q=await repo.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=ANY($1::text[])",[['app_chat_messages','shops']]);
+  const found=new Set(q.rows.map(x=>x.table_name+'.'+x.column_name));
+  const required=['app_chat_messages.message_id','app_chat_messages.shop_id','app_chat_messages.sender_role','app_chat_messages.sender_device_id','app_chat_messages.sender_name','app_chat_messages.body','app_chat_messages.client_created_at','app_chat_messages.server_received_at','app_chat_messages.delivered_at','app_chat_messages.read_at','shops.shop_id','shops.shop_name'];
+  const missing=required.filter(x=>!found.has(x));
+  if(missing.length){const e=new Error('بنية جدول الدردشة الحالية غير مكتملة: '+missing.join('، '));e.status=503;e.code='ADMIN_CHAT_SCHEMA_MISSING';throw e;}
+}
+
 // Administration messages share app_chat_messages with shop conversations; no parallel chat store.
 app.post('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
   const b=req.body||{},body=safeText(b.body,4000),recipientRole=safeText(b.recipientRole,20),shopId=safeText(b.shopId,180);
   if(!body||!['manager','worker','all'].includes(recipientRole))return res.status(400).json({ok:false,message:'نص الرسالة ونوع المستلم مطلوبان'});
   const result=await Store.withTransaction(async repo=>{
+    await checkAdminChatSchema(repo);
     const shops=shopId?[await repo.getShop(shopId)].filter(Boolean):await repo.listShops({limit:5000,offset:0});
     if(shopId&&!shops.length)return{status:404,body:{ok:false,message:'المحل غير موجود'}};
     let sent=0;const createdAt=now();
@@ -716,7 +736,7 @@ app.post('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
   });sendResult(res,result);
 }));
 app.get('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
-  const q=await Store.read(repo=>repo.query(`SELECT m.*,s.shop_name FROM app_chat_messages m LEFT JOIN shops s ON s.shop_id=m.shop_id WHERE m.sender_device_id='admin' OR m.sender_name LIKE 'ADMIN_REPLY:%' ORDER BY m.server_received_at DESC LIMIT 1000`));
+  const q=await Store.read(async repo=>{await checkAdminChatSchema(repo);return repo.query(`SELECT m.*,s.shop_name FROM app_chat_messages m LEFT JOIN shops s ON s.shop_id=m.shop_id WHERE m.sender_device_id='admin' OR m.sender_name LIKE 'ADMIN_REPLY:%' ORDER BY m.server_received_at DESC LIMIT 1000`);});
   const messages=q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,shopName:m.shop_name||m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_name,body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at),isAdminMessage:m.sender_device_id==='admin',replyToAdminMessageId:m.sender_name?.startsWith('ADMIN_REPLY:')?m.sender_name.split(':')[1]:null}));
   res.json({ok:true,messages});
 }));
@@ -732,6 +752,7 @@ app.post('/api/shop/:shopId/backup/restore',...shopAuth,asyncRoute(async(req,res
   if(snapshot&&(!snapshot.bootstrap||typeof snapshot.bootstrap!=='object'))return res.status(400).json({ok:false,message:'بيانات لقطة النسخة غير مكتملة'});
   const hash=sha256(JSON.stringify({manifest,operationIds:ops.map(x=>x.operationId),snapshot}));
   const result=await Store.withTransaction(async repo=>{
+    if(ops.length)await checkSyncSchema(repo,true);
     const prior=await repo.query('SELECT * FROM backup_restore_batches WHERE shop_id=$1 AND batch_id=$2',[req.shop.shopId,b.batchId]);
     if(prior.rows[0])return prior.rows[0].manifest_hash!==hash?{status:409,body:{ok:false,message:'معرف دفعة الاستعادة مستخدم لنسخة مختلفة'}}:{status:200,body:{ok:true,duplicateBatch:true,...prior.rows[0]}};
     let applied=0,duplicates=0,conflicts=0,restored={inventory:0,rentals:0,movements:0,shifts:0,maintenance:0,withdrawals:0};
@@ -754,7 +775,7 @@ app.post('/api/shop/:shopId/backup/restore',...shopAuth,asyncRoute(async(req,res
 app.get('/',(req,res)=>res.sendFile(path.join(__dirname,'admin.html')));
 app.get('/worker',(req,res)=>res.sendFile(path.join(__dirname,'index.html')));
 app.get('/manager',(req,res)=>res.sendFile(path.join(__dirname,'manager.html')));
-app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Number(err.status)||500;res.status(status).json({ok:false,message:status<500?err.message:'حدث خطأ داخلي في الخادم'});});
+app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Number(err.status)||500;if(status>=500){const diagnostic={event:'request_error',method:req.method,path:String(req.originalUrl||req.url||'').split('?')[0],status,code:err.code?String(err.code).slice(0,32):undefined,table:err.table?String(err.table).slice(0,128):undefined,column:err.column?String(err.column).slice(0,128):undefined,constraint:err.constraint?String(err.constraint).slice(0,128):undefined,message:String(err.message||'unknown').slice(0,500)};console.error(JSON.stringify(diagnostic));}res.status(status).json({ok:false,message:status<500?err.message:'حدث خطأ داخلي في الخادم'});});
 
 if(require.main===module) {
   if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
