@@ -529,6 +529,38 @@
     .equipment-search{width:100%;margin-top:7px;background:#0b1728!important;border:1px solid #36506d!important}
     .search-results{display:none;max-height:190px;overflow:auto;background:#0b1422;border:1px solid #36506d;border-radius:10px;margin-top:5px}
     .search-results.show{display:block}.search-results button{display:block;width:100%;text-align:right;background:transparent;border-radius:0;border-bottom:1px solid #24364c;padding:11px;color:#f8fafc}
+
+    .equipment-picker-backdrop{position:fixed;inset:0;z-index:5000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(0,0,0,.68);backdrop-filter:blur(3px)}
+    .equipment-picker-backdrop.show{display:flex}
+    .equipment-picker{width:min(100%,620px);max-height:min(78dvh,760px);display:flex;flex-direction:column;overflow:hidden;background:#192a35;border:1px solid #354b59;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.55);color:#f8fafc}
+    .equipment-picker-grip{width:54px;height:5px;border-radius:9px;background:#71818b;margin:10px auto 2px;flex:0 0 auto}
+    .equipment-picker-header{display:flex;align-items:center;gap:12px;padding:12px 16px 14px;border-bottom:1px solid #31434d}
+    .equipment-picker-header h3{font-size:1.15rem;font-weight:900;flex:1;margin:0}
+    .equipment-picker-header-icon{font-size:1.25rem;color:#9bb8c7}
+    .equipment-picker-close{background:transparent;color:#cbd5e1;font-size:1.8rem;padding:0 5px;line-height:1}
+    .equipment-picker-search-wrap{display:flex;align-items:center;gap:10px;margin:12px 14px;padding:0 12px;border:1px solid #3a5260;border-radius:13px;background:#243744;color:#aebfca}
+    .equipment-picker-search-wrap input{width:100%;min-width:0;border:0!important;outline:0;background:transparent!important;color:#f8fafc!important;padding:12px 0!important;box-shadow:none!important}
+    .equipment-picker-list{overflow:auto;overscroll-behavior:contain;padding:0 0 8px}
+    .equipment-picker-row{width:100%;display:grid;grid-template-columns:58px minmax(0,1fr) auto 28px;gap:10px;align-items:center;text-align:right;padding:10px 14px;border-radius:0;border-bottom:1px solid #2c414c;background:transparent;color:#f8fafc}
+    .equipment-picker-row:active,.equipment-picker-row.selected{background:#203d4a}
+    .equipment-picker-thumb{width:58px;height:58px;border-radius:10px;display:grid;place-items:center;overflow:hidden;background:#263d49;color:#b5c7d1;font-size:1.6rem}
+    .equipment-picker-thumb img{width:100%;height:100%;object-fit:cover}
+    .equipment-picker-main{min-width:0;display:grid;gap:4px}
+    .equipment-picker-name{font-weight:800;overflow-wrap:anywhere}
+    .equipment-picker-period{font-size:.76rem;color:#a9bac4}
+    .equipment-picker-available{white-space:nowrap;padding:5px 7px;border-radius:7px;background:rgba(52,211,153,.14);color:#6ee7b7;font-size:.72rem;font-weight:800}
+    .equipment-picker-available.empty{background:rgba(248,113,113,.13);color:#fca5a5}
+    .equipment-picker-radio{width:23px;height:23px;border:2px solid #82929b;border-radius:50%;display:grid;place-items:center;color:#67e8f9;font-size:1.15rem}
+    .equipment-picker-row.selected .equipment-picker-radio{border-color:#4dd0e1}
+    .equipment-picker-empty{padding:24px 16px;text-align:center;color:#aebfca}
+    body.light-worker-mode .equipment-picker{background:#fff;color:#172033;border-color:#d1d5db}
+    body.light-worker-mode .equipment-picker-header,body.light-worker-mode .equipment-picker-row{border-color:#e2e8f0}
+    body.light-worker-mode .equipment-picker-row{color:#172033}
+    body.light-worker-mode .equipment-picker-search-wrap{background:#f1f5f9;border-color:#cbd5e1}
+    body.light-worker-mode .equipment-picker-search-wrap input{color:#172033!important}
+    body.light-worker-mode .equipment-picker-period{color:#64748b}
+    @media(max-width:520px){.equipment-picker-backdrop{align-items:flex-end;padding:8px}.equipment-picker{max-height:78dvh;border-radius:20px}.equipment-picker-row{grid-template-columns:52px minmax(0,1fr) auto 24px;gap:8px;padding:9px 10px}.equipment-picker-thumb{width:52px;height:52px}}
+
     .form-note{font-size:.78rem;color:#9eabc0}
     body { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
     body.rental-workspace-mode .container > .card:not(#rentalsOperationsCard){display:none!important}
@@ -883,7 +915,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
           <div class="rental-info-tile"><div class="tile-icon">📞</div><div class="tile-content"><label for="rentalPhoneDisplay">رقم الجوال</label><input id="rentalPhoneDisplay" type="tel" placeholder="7XXXXXXXX" inputmode="numeric"/></div></div>
         </div>
         <div class="rental-meta-grid">
-          <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🛠️</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
+          <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🛠️</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results" aria-hidden="true"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
           <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><input id="guaranteeInput" type="text" placeholder="اكتب نوع الضمانة يدوياً"/></div></div>
         </div>
         <div>
@@ -1135,6 +1167,21 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
   </div>
 
   <div id="toast" class="toast"></div>
+  <div id="equipmentPickerBackdrop" class="equipment-picker-backdrop" aria-hidden="true">
+    <section class="equipment-picker" role="dialog" aria-modal="true" aria-labelledby="equipmentPickerTitle">
+      <div class="equipment-picker-grip"></div>
+      <header class="equipment-picker-header">
+        <span class="equipment-picker-header-icon" aria-hidden="true">▣</span>
+        <h3 id="equipmentPickerTitle">اختر المعدة من المخزن</h3>
+        <button type="button" id="equipmentPickerClose" class="equipment-picker-close" aria-label="إغلاق">×</button>
+      </header>
+      <label class="equipment-picker-search-wrap" for="equipmentPickerSearch">
+        <span aria-hidden="true">⌕</span>
+        <input id="equipmentPickerSearch" type="search" placeholder="ابحث باسم المعدة..." autocomplete="off" />
+      </label>
+      <div id="equipmentPickerList" class="equipment-picker-list" role="listbox" aria-label="معدات المخزن"></div>
+    </section>
+  </div>
 
   <script>
     const DEFAULT_API_URL = "https://equipment-rental-app-4zpm.onrender.com";
@@ -1960,17 +2007,62 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
       updateBillingCalculation();
     }));
     ["rentalStartDate","rentalEndDate"].forEach(id=>document.getElementById(id).addEventListener("change",()=>{amountManuallyEdited=false;updateBillingCalculation();}));
-    document.getElementById("rentalItemSearch").addEventListener("input",renderEquipmentSearch);
-    document.getElementById("rentalItemSearch").addEventListener("focus",renderEquipmentSearch);
-    function renderEquipmentSearch(){
-      const q=document.getElementById("rentalItemSearch").value.trim().toLowerCase();
-      const box=document.getElementById("equipmentSearchResults");
-      const matches=state.inventory.filter(x=>x.available>0 && (!q || x.name.toLowerCase().includes(q)));
-      box.innerHTML=matches.slice(0,30).map(x=>`<button type="button" data-id="${escapeHtml(String(x.id))}">${escapeHtml(x.name)} <span style="color:#9ca3af">— متوفر ${x.available}</span></button>`).join("") || '<div style="padding:12px;color:#9ca3af">لا توجد معدة مطابقة في المخزن</div>';
-      box.classList.add("show");
-      box.querySelectorAll("button[data-id]").forEach(b=>b.addEventListener("click",()=>{rentalItemSelect.value=b.dataset.id;rentalItemSelect.dispatchEvent(new Event("change"));const item=state.inventory.find(x=>String(x.id)===String(b.dataset.id));document.getElementById("rentalItemSearch").value=item?item.name:"";box.classList.remove("show");}));
+    const equipmentPickerBackdrop=document.getElementById("equipmentPickerBackdrop");
+    const equipmentPickerSearch=document.getElementById("equipmentPickerSearch");
+    const equipmentPickerList=document.getElementById("equipmentPickerList");
+    function equipmentRentalPeriodLabel(item){
+      const direct=item.rentalPeriodLabel??item.rentalPeriod??item.periodLabel??item.allowedRentalPeriod??item.rentalType;
+      if(typeof direct==="string"&&direct.trim())return direct.trim();
+      const halfMap=state.rules?.inventoryHalfDayByItem||{};
+      const allowsHalf=Object.prototype.hasOwnProperty.call(halfMap,String(item.id))?halfMap[String(item.id)]!==false:(item.acceptsHalfDay??item.halfDayAllowed);
+      if(allowsHalf===true)return "نصف يوم ويوم كامل";
+      if(allowsHalf===false)return "يوم كامل فقط";
+      return "فترة التأجير حسب إعداد المعدة";
     }
-    document.addEventListener("click",e=>{if(!e.target.closest("#rentalItemSearch")&&!e.target.closest("#equipmentSearchResults"))document.getElementById("equipmentSearchResults").classList.remove("show");});
+    function equipmentImageMarkup(item){
+      const raw=item.imageUrl??item.image??item.photoUrl??item.photo??item.iconUrl??"";
+      const url=String(raw||"").trim();
+      if(/^https?:\/\//i.test(url)||/^data:image\/(png|jpeg|webp|gif);base64,/i.test(url))return `<img src="${escapeHtml(url)}" alt="" loading="lazy" onerror="this.remove()">`;
+      return "🛠️";
+    }
+    function renderEquipmentSearch(){
+      const q=equipmentPickerSearch.value.trim().toLocaleLowerCase();
+      const matches=state.inventory.filter(x=>!q||String(x.name||"").toLocaleLowerCase().includes(q));
+      if(!matches.length){equipmentPickerList.innerHTML='<div class="equipment-picker-empty">لا توجد معدات مطابقة في المخزن</div>';return;}
+      const selected=String(rentalItemSelect.value||"");
+      equipmentPickerList.innerHTML=matches.slice(0,100).map(item=>{
+        const available=Math.max(0,Number(item.available)||0),isEmpty=available<=0,isSelected=String(item.id)===selected;
+        return `<button type="button" class="equipment-picker-row${isSelected?" selected":""}" data-id="${escapeHtml(String(item.id))}" role="option" aria-selected="${isSelected}" ${isEmpty?"disabled":""}>
+          <span class="equipment-picker-thumb">${equipmentImageMarkup(item)}</span>
+          <span class="equipment-picker-main"><span class="equipment-picker-name">${escapeHtml(item.name)}</span><span class="equipment-picker-period">${escapeHtml(equipmentRentalPeriodLabel(item))}</span></span>
+          <span class="equipment-picker-available${isEmpty?" empty":""}">${isEmpty?"غير متوفر":`متوفر: ${available}`}</span>
+          <span class="equipment-picker-radio" aria-hidden="true">${isSelected?"◉":""}</span>
+        </button>`;
+      }).join("");
+      equipmentPickerList.querySelectorAll("button[data-id]:not(:disabled)").forEach(button=>button.addEventListener("click",()=>{
+        const id=button.dataset.id,item=state.inventory.find(x=>String(x.id)===String(id));
+        if(!item)return;
+        rentalItemSelect.value=id;
+        rentalItemSelect.dispatchEvent(new Event("change",{bubbles:true}));
+        document.getElementById("rentalItemSearch").value=item.name;
+        closeEquipmentPicker();
+      }));
+    }
+    function openEquipmentPicker(){
+      equipmentPickerSearch.value="";
+      equipmentPickerBackdrop.classList.add("show");
+      equipmentPickerBackdrop.setAttribute("aria-hidden","false");
+      document.getElementById("equipmentSearchResults").classList.remove("show");
+      renderEquipmentSearch();
+      setTimeout(()=>equipmentPickerSearch.focus(),40);
+    }
+    function closeEquipmentPicker(){equipmentPickerBackdrop.classList.remove("show");equipmentPickerBackdrop.setAttribute("aria-hidden","true");}
+    document.getElementById("rentalItemSearch").addEventListener("click",openEquipmentPicker);
+    document.getElementById("rentalItemSearch").addEventListener("focus",openEquipmentPicker);
+    equipmentPickerSearch.addEventListener("input",renderEquipmentSearch);
+    document.getElementById("equipmentPickerClose").addEventListener("click",closeEquipmentPicker);
+    equipmentPickerBackdrop.addEventListener("click",event=>{if(event.target===equipmentPickerBackdrop)closeEquipmentPicker();});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape"&&equipmentPickerBackdrop.classList.contains("show"))closeEquipmentPicker();});
 
 
     // تطبيع بيانات Bootstrap
@@ -3194,7 +3286,7 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
       if(drawer?.classList.contains("open")){closeWorkerDrawer();return true;}
       const modalIds=["invoiceBackdrop","accountReceiptModal","closeShiftModal","shiftModal","maintenanceModal","withdrawalModal"];
       for(const id of modalIds){const el=document.getElementById(id);if(el?.classList.contains("show")){el.classList.remove("show");if(id==="invoiceBackdrop")activeInvoiceRentalId=null;return true;}}
-      const search=document.getElementById("equipmentSearchResults");if(search?.classList.contains("show")){search.classList.remove("show");return true;}
+      const picker=document.getElementById("equipmentPickerBackdrop");if(picker?.classList.contains("show")){picker.classList.remove("show");picker.setAttribute("aria-hidden","true");return true;}const search=document.getElementById("equipmentSearchResults");if(search?.classList.contains("show")){search.classList.remove("show");return true;}
       if(currentRentalTab&&currentRentalTab!=="home"){
         const previous=workerTabHistory.pop();
         if(previous){
