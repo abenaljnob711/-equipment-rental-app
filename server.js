@@ -169,7 +169,12 @@ async function adminOverview(repo) {
   const shops=[], licenses=[], recoveries=[]; let offset=0, page;
   do { page=await repo.listShops({limit:500,offset}); shops.push(...page); offset+=page.length; } while(page.length);
   offset=0; do { page=await repo.listAllLicenses({limit:1000,offset}); licenses.push(...page); offset+=page.length; } while(page.length);
-  offset=0; do { page=await repo.listPendingRecoveries({limit:500,offset}); recoveries.push(...page); offset+=page.length; } while(page.length);
+  offset=0;
+  try {
+    do { page=await repo.listPendingRecoveries({limit:500,offset}); recoveries.push(...page); offset+=page.length; } while(page.length);
+  } catch (err) {
+    console.error('Admin overview: pending recovery requests could not be loaded; returning shops and licenses without recovery requests:', err.message);
+  }
   const byShop=new Map(); for(const l of licenses){ const a=byShop.get(l.shop_id)||[]; a.push(licenseOut(l)); byShop.set(l.shop_id,a); }
   const output=shops.map(row=>{const s=shopOut(row);return {...s,expired:subscriptionStatus(s).expired,subscription:subscriptionStatus(s),licenses:byShop.get(s.shopId)||[]};});
   return {ok:true,totalSoldShops:shops.length,shops:output,pendingRecoveryRequests:recoveries.filter(x=>x.status==='pending_admin_code').map(recoveryOut)};
@@ -434,6 +439,27 @@ async function ensureManagerRentalActorAuditTable(){
   const r=await p.query("SELECT to_regclass('public.rental_manager_actor_audit') AS relation");
   if(!r.rows[0]?.relation)throw new Error('rental_manager_actor_audit missing');
   console.info('rental_manager_actor_audit ready');
+}
+
+async function ensureRecoveryRequestsTable(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.recovery_requests (
+    request_id TEXT PRIMARY KEY,
+    shop_id TEXT NULL,
+    device_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    otp_hash TEXT NULL,
+    status TEXT NOT NULL DEFAULT 'pending_admin_code',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    issued_at TIMESTAMPTZ NULL,
+    verified_at TIMESTAMPTZ NULL,
+    expires_at TIMESTAMPTZ NULL,
+    failed_attempts INTEGER NOT NULL DEFAULT 0
+  )`);
+  await p.query('CREATE INDEX IF NOT EXISTS recovery_requests_status_created_idx ON public.recovery_requests(status,created_at DESC)');
+  const r=await p.query("SELECT to_regclass('public.recovery_requests') AS relation");
+  if(!r.rows[0]?.relation)throw new Error('recovery_requests missing');
+  console.info('recovery_requests ready');
 }
 
 async function ensureAppNotificationsTable(){
@@ -796,9 +822,9 @@ app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Nu
 
 if(require.main===module) {
   if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
-  else Promise.all([ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable()]).then(()=>{
+  else Promise.all([ensureRecoveryRequestsTable(),ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable()]).then(()=>{
     const expiryTimer=setInterval(()=>Store.withTransaction(repo=>expirePendingActivationRequests(repo)).catch(e=>console.error('Activation expiry sweep failed:',e.message)),15000);
     expiryTimer.unref?.();app.listen(PORT,()=>console.log(`Server running on port ${PORT}`));
-  }).catch(e=>{console.error('Startup aborted: required activation/notification schema is not ready:',e.message);process.exitCode=1;});
+  }).catch(e=>{console.error('Startup aborted: required recovery/activation/notification schema is not ready:',e.message);process.exitCode=1;});
 }
 module.exports={app};

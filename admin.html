@@ -122,6 +122,38 @@ body.light-mode .shop-card .row-actions .btn-danger{background:#dc2626;color:#ff
 @media(max-width:390px){.shop-card .row-actions{gap:4px}.shop-card .row-actions button{font-size:.68rem;padding:8px 2px;}}
 @media(max-width:390px){.shop-card{padding:10px}.shop-hammer-icon{width:50px;height:50px;flex-basis:50px}.shop-card-title h3{font-size:1rem}.shop-card-header>.pill{font-size:.75rem;padding:5px 8px}.role-license{padding:8px}.role-actions{gap:3px}.role-actions .role-status{font-size:.62rem;padding:4px}.role-actions .role-code{font-size:.68rem;padding:5px 2px}.role-actions button{font-size:.64rem;padding:5px 4px}.role-actions .role-unlink{font-size:.61rem;padding:5px 3px}.shop-meta strong{font-size:.86rem}}
 </style>
+
+<style id="role-unlink-full-label">
+/* إبقاء زر فك الارتباط ظاهراً بكامل نصه ضمن صف أكواد المدير والعامل. */
+.role-actions{
+  display:grid;
+  grid-template-columns:auto minmax(42px,1fr) auto auto max-content;
+  align-items:center;
+  gap:4px;
+  min-width:0;
+  width:100%;
+}
+.role-actions .role-unlink{
+  display:inline-flex;
+  flex:0 0 auto;
+  width:max-content;
+  min-width:max-content;
+  max-width:none;
+  white-space:nowrap;
+  overflow:visible;
+  text-overflow:clip;
+  padding:6px 7px;
+  font-size:.68rem;
+}
+@media(max-width:390px){
+  .role-actions{grid-template-columns:auto minmax(34px,1fr) auto auto max-content;gap:3px}
+  .role-actions .role-status{font-size:.60rem;padding:4px 4px}
+  .role-actions .role-code{font-size:.64rem;padding:5px 2px}
+  .role-actions button{font-size:.62rem;padding:5px 4px}
+  .role-actions .role-unlink{font-size:.60rem;padding:5px 5px}
+}
+</style>
+
 </head>
 <body data-app-role="admin">
   <div id="adminMenuBackdrop" class="app-drawer-backdrop"></div><aside id="adminMenuDrawer" class="app-drawer" aria-label="القائمة"><button type="button" id="adminMenuSettings">الإعدادات</button><button type="button" id="adminMenuLock">قفل الشاشة</button><button type="button" id="adminMenuLockSettings">إعدادات قفل الشاشة</button><button type="button" id="adminMenuTheme" class="mustajer-theme-control" role="switch" aria-checked="false"><span>الوضع الليلي / النهاري</span><span class="mts-track"><span class="mts-knob"></span></span></button><button type="button" id="adminMenuLogout">تسجيل الخروج</button></aside>
