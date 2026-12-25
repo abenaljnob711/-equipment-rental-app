@@ -528,7 +528,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 </style>
 </head>
 <body>
-  <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><button type="button" id="managerRefreshTop">تحديث البيانات</button><button type="button" id="managerCreateWorkerLink" style="position:fixed;top:14px;left:150px;z-index:10020;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text);font-weight:800">طلبات ربط العامل</button>
+  <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><button type="button" id="managerRefreshTop">تحديث البيانات</button>
   <div id="managerMenuBackdrop" class="app-drawer-backdrop"></div>
   <aside id="managerMenuDrawer" class="app-drawer" aria-label="القائمة">
     <button type="button" id="managerMenuSettings">الإعدادات</button>
@@ -1786,7 +1786,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 })();
 </script>
 
-<script id="mustajer-worker-link-manager">(()=>{const b=document.getElementById('managerCreateWorkerLink');if(!b)return;b.addEventListener('click',async()=>{const shopId=typeof getShopId==='function'?getShopId():localStorage.getItem('mustajer_shop_id_v1')||'',base=typeof getServerUrl==='function'?getServerUrl():(localStorage.getItem('mustajer_server_url_v1')||'https://equipment-rental-app-4zpm.onrender.com'),deviceId=localStorage.getItem('mustajer_device_id_v1')||'';if(!shopId||!deviceId){alert('أكمل ربط جهاز المدير بالمحل أولاً.');return;}b.disabled=true;try{const r=await fetch(base.replace(/\/+$/,'')+'/api/shop/'+encodeURIComponent(shopId)+'/worker-link/requests',{headers:{'x-device-id':deviceId,'Content-Type':'application/json'},cache:'no-store'}),d=await r.json();if(!r.ok||!d.ok)throw Error(d.message||'تعذر تحميل طلبات الربط');const pending=(d.requests||[]).filter(x=>x.status==='requested');if(!pending.length){alert('لا توجد طلبات ربط معلقة.');return;}for(const x of pending){if(confirm('طلب ربط عامل جديد\nرمز الطلب: '+x.code+'\nالجهاز: '+x.deviceId+'\nالمحاولة: '+x.counter+'\nالمتبقي حتى: '+x.expiresAt+'\n\nهل توافق على الطلب؟')){const a=await fetch(base.replace(/\/+$/,'')+'/api/shop/'+encodeURIComponent(shopId)+'/worker-link/'+encodeURIComponent(x.requestId)+'/approve',{method:'POST',headers:{'Content-Type':'application/json','x-device-id':deviceId},body:'{}'}),z=await a.json();if(!a.ok||!z.ok)throw Error(z.message||'تعذر اعتماد الطلب');alert('تم اعتماد الطلب. على العامل الضغط على «قبول الربط» خلال الخمس دقائق.');}}}catch(e){alert(e.message);}finally{b.disabled=false;}});})();</script>
+
 <script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
 
 </body>

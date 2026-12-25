@@ -495,33 +495,6 @@ async function applySyncOperation(repo, shopId, deviceId, op) {
   return response;
 }
 
-// One-time worker binding links are stored in the existing app_notifications JSON payload.
-app.post('/api/shop/:shopId/worker-link',...shopAuth,asyncRoute(async(req,res)=>{
-  if(req.shopLicense.role!=='manager')return res.status(403).json({ok:false,message:'إنشاء رابط العامل متاح لمدير المحل فقط'});
-  const token=crypto.randomBytes(32).toString('base64url'), tokenHash=sha256(token), expiresAt=new Date(Date.now()+10*60*1000).toISOString();
-  await Store.withTransaction(async repo=>{
-    await repo.query(`UPDATE app_notifications SET read_at=COALESCE(read_at,now()),payload=COALESCE(payload,'{}'::jsonb)||'{"revokedAt":"replaced"}'::jsonb WHERE shop_id=$1 AND kind='worker_link_token' AND recipient_role='manager' AND payload->>'consumedAt' IS NULL`,[req.shop.shopId]);
-    await addAppNotification(repo,{shopId:req.shop.shopId,role:'manager',deviceId:req.shopLicense.device_id,sourceEventId:`worker-link:${tokenHash}`,kind:'worker_link_token',title:'رابط ربط عامل',body:'رابط ربط مؤقت لمرة واحدة',target:'worker-link',payload:{tokenHash,expiresAt,createdBy:req.shopLicense.device_id}});
-  });
-  const origin=`${req.protocol}://${req.get('host')}`;
-  res.status(201).json({ok:true,token,expiresAt,link:`${origin}/?workerLink=${encodeURIComponent(token)}`,message:'الرابط صالح لعشر دقائق ويُستخدم مرة واحدة لأول جهاز يفتحه.'});
-}));
-app.post('/api/auth/worker-link/redeem',asyncRoute(async(req,res)=>{
-  const token=safeText(req.body?.token,256),deviceId=safeText(req.body?.deviceId,180);
-  if(!token||!deviceId)return res.status(400).json({ok:false,message:'رمز الرابط ومعرف الجهاز مطلوبان'});
-  const hash=sha256(token);
-  const result=await Store.withTransaction(async repo=>{
-    const q=await repo.query("SELECT notification_id,shop_id,payload FROM app_notifications WHERE kind='worker_link_token' AND source_event_id=$1 FOR UPDATE",[`worker-link:${hash}`]);
-    const row=q.rows[0];if(!row)return{status:404,body:{ok:false,message:'رابط الربط غير صحيح أو غير موجود'}};
-    const payload=row.payload||{};
-    if(payload.consumedAt)return{status:409,body:{ok:false,message:'تم استخدام رابط الربط مسبقاً'}};if(payload.revokedAt)return{status:410,body:{ok:false,message:'تم إلغاء هذا الرابط بعد إنشاء رابط أحدث.'}};
-    if(!payload.expiresAt||new Date(payload.expiresAt).getTime()<Date.now())return{status:410,body:{ok:false,message:'انتهت صلاحية رابط الربط. اطلب رابطاً جديداً من المدير.'}};
-    await repo.query("UPDATE app_notifications SET payload=COALESCE(payload,'{}'::jsonb)||$2::jsonb,read_at=COALESCE(read_at,now()) WHERE notification_id=$1",[row.notification_id,JSON.stringify({consumedAt:now().toISOString(),deviceId})]);
-    const shop=await repo.getShop(row.shop_id);if(!shop)return{status:404,body:{ok:false,message:'المحل المرتبط بالرابط غير موجود'}};
-    return{status:200,body:{ok:true,shopId:row.shop_id,shopName:shop.shop_name}};
-  });sendResult(res,result);
-}));
-
 // Device activation request: worker requests go directly to administration without shop selection.
 app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
   let diagnosticStage='validate_input';
