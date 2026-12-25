@@ -610,30 +610,42 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
       </div>
     </section>
 
+
+    <section id="sec-rentals" class="section">
+      <div class="rental-dashboard">
+        <div class="rental-stats">
+          <div class="rental-stat"><div class="ico">🛠</div><div class="cap">المعدات المؤجرة</div><strong id="mgrRentalActiveCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">✓</div><div class="cap">المكتملة</div><strong id="mgrRentalClosedCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">◷</div><div class="cap">غير المكتملة</div><strong id="mgrRentalPendingCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">!</div><div class="cap">المتأخرة</div><strong id="mgrRentalLateCount">0</strong></div>
+        </div>
+        <div class="rental-actions"><button type="button" class="btn btn-primary" onclick="managerNewRental()">＋ إيجار جديد</button><button type="button" class="btn btn-secondary" onclick="managerCloseAccounts()">▣ إقفال الحسابات</button></div>
+        <div class="card" id="managerRentalCreatePanel" hidden>
+          <div class="card-title"><span>تسجيل إيجار جديد</span><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('managerRentalCreatePanel').hidden=true">إغلاق</button></div>
+          <div class="grid-2">
+            <div class="field"><label>اسم المدير المنفذ</label><input id="mgrRentalActorName" maxlength="120" placeholder="اسم المدير" /></div>
+            <div class="field"><label>المعدة</label><select id="mgrRentalItem"></select></div>
+            <div class="field"><label>اسم المستأجر (إلزامي)</label><input id="mgrRentalCustomer" required maxlength="180" /></div>
+            <div class="field"><label>رقم الهاتف</label><input id="mgrRentalPhone" class="num-en" inputmode="tel" /></div>
+            <div class="field"><label>الكمية</label><input id="mgrRentalQty" type="number" min="1" value="1" class="num-en" /></div>
+            <div class="field"><label>السعر اليومي</label><input id="mgrRentalPrice" type="number" min="0" step="0.01" class="num-en" /></div>
+            <div class="field"><label>من تاريخ</label><input id="mgrRentalStart" type="date" /></div>
+            <div class="field"><label>إلى تاريخ</label><input id="mgrRentalEnd" type="date" /></div>
+            <div class="field"><label>وقت الاستلام</label><input id="mgrRentalStartTime" type="time" value="08:00" /></div>
+            <div class="field"><label>وقت التسليم</label><input id="mgrRentalEndTime" type="time" value="08:00" /></div>
+            <div class="field"><label>الضمان</label><input id="mgrRentalGuarantee" /></div>
+            <div class="field"><label>ملاحظات</label><input id="mgrRentalNotes" /></div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="managerSaveRental()">حفظ الإيجار</button><div id="mgrRentalFeedback" class="hint"></div>
+        </div>
+        <div class="card"><div class="card-title"><span>الإيجارات</span><button type="button" class="btn btn-ghost btn-sm" onclick="syncFromServer()">تحديث</button></div><div id="managerRentalCards" class="rental-list"><div class="empty-box">جارٍ تحميل الإيجارات…</div></div></div>
+      </div>
+    </section>
+
     <section id="sec-rules" class="section">
       <div class="card" id="managerSettingsCard">
         <div class="card-title">
           <span>صلاحيات العامل في المحل</span>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-info-title">إلزامية اسم العميل عند العامل</div>
-            <div class="toggle-info-sub">مفتوح: اسم العميل إجباري | مغلق: اختياري ويمكن تسجيل العملية بدونه</div>
-          </div>
-          <button type="button" id="toggleRequireClientBtn" class="switch-btn switch-off" onclick="toggleRule('requireClientName')">
-            مغلق
-          </button>
-        </div>
-
-        <div class="toggle-row">
-          <div>
-            <div class="toggle-info-title">السماح للعامل بتعديل السعر اليومي</div>
-            <div class="toggle-info-sub">مفتوح: يستطيع تغيير السعر عند التأجير | مغلق: يلتزم بسعر المخزن المعتمد</div>
-          </div>
-          <button type="button" id="toggleAllowPriceEditBtn" class="switch-btn switch-on" onclick="toggleRule('allowPriceEdit')">
-            مفتوح
-          </button>
         </div>
 
         <div class="toggle-row">
@@ -761,6 +773,9 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
     <button type="button" class="nav-btn active" onclick="switchMgrSection('sec-reports', this)">
       <span>المراقبة والحركة</span>
     </button>
+    <button type="button" class="nav-btn" onclick="switchMgrSection('sec-rentals', this)">
+      <span>التأجير</span>
+    </button>
     <button type="button" class="nav-btn" onclick="switchMgrSection('sec-rules', this)">
       <span>الأسعار والصلاحيات</span>
     </button>
@@ -777,8 +792,6 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
     let isSubscriptionValid = false;
     let currentRules = {
-      requireClientName: false,
-      allowPriceEdit: true,
       allowDiscount: true,
       allowCloseRental: true,
       allowWorkerEditStartDateTime: false,
@@ -1081,9 +1094,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
     function syncRuleButtonsUI() {
       const map = [
-        { id: 'toggleRequireClientBtn', key: 'requireClientName' },
-        { id: 'toggleAllowPriceEditBtn', key: 'allowPriceEdit' },
-        { id: 'toggleAllowDiscountBtn', key: 'allowDiscount' },
+{ id: 'toggleAllowDiscountBtn', key: 'allowDiscount' },
         { id: 'toggleAllowCloseBtn', key: 'allowCloseRental' },
         { id: 'toggleWorkerEditStartDateTimeBtn', key: 'allowWorkerEditStartDateTime' },
         { id: 'toggleWorkerEditEndDateTimeBtn', key: 'allowWorkerEditEndDateTime' }
@@ -1393,7 +1404,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
       if(!Number.isNaN(a.getTime())&&!Number.isNaN(b.getTime())){for(let d=new Date(a),i=0;d<=b&&i<370;d.setDate(d.getDate()+1),i++)dayList.push(weekdays[d.getDay()]);}
       const fmtDate=v=>{if(!v)return 'غير مسجل';const z=String(v).slice(0,10).split('-');return z.length===3?`${z[2]}/${z[1]}/${z[0]}`:String(v)};
       const rentalRuleNote=r.billingMode==='24h'?'نظام التأجير: يحسب الإيجار بنظام 24 ساعة وفق وقت الاستلام والتسليم.':'نظام التأجير الصباحي: آخر موعد للتسليم الساعة 7:00 صباحاً، والتأخير بعد ذلك يحتسب يوماً إضافياً.';
-      document.getElementById('invBody').innerHTML = `<div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(itemName)}</strong></div><div class="invoice-row"><span>العميل</span><strong>${escapeHtml(client)}</strong></div><div class="invoice-row"><span>هاتف المستأجر</span><strong>${escapeHtml(r.customerPhone||r.phone||'غير مسجل')}</strong></div><div class="invoice-row"><span>الكمية</span><strong>${qty}</strong></div><div class="invoice-row"><span>نظام الحساب</span><strong>${mode}</strong></div><div class="invoice-row"><span>من</span><strong>${fmtDate(r.startDate)} ${escapeHtml(r.startTime||'')}</strong></div><div class="invoice-row"><span>إلى</span><strong>${fmtDate(r.endDate)} ${escapeHtml(r.endTime||'')}</strong></div><div class="invoice-row"><span>المدة</span><strong>${duration} يوم</strong></div><div class="invoice-row"><span>أيام الأسبوع</span><strong>${escapeHtml(dayList.join('، ')||'غير مسجل')}</strong></div><div class="invoice-row"><span>قاعدة التأجير</span><strong>${escapeHtml(rentalRuleNote)}</strong></div><div class="invoice-row"><span>العامل</span><strong>${escapeHtml(r.issuedByWorker || r.workerName || '-')}</strong></div><div class="invoice-row"><span>الإجمالي قبل الخصم</span><strong>${formatMoney(facts.gross)} ${currency}</strong></div><div class="invoice-row"><span>الخصم</span><strong>${formatMoney(facts.discount)} ${currency}</strong></div><div class="invoice-total"><span>الإجمالي بعد الخصم</span><span>${formatMoney(facts.net)} ${currency}</span></div><div class="invoice-row"><span>المقدم والتسديدات</span><strong>${formatMoney(Number(r.totalPaid??r.depositAmount)||0)} ${currency}</strong></div><div class="invoice-row"><span>المتبقي</span><strong>${formatMoney(Math.max(0,facts.net-(Number(r.depositAmount)||0)))} ${currency}</strong></div><div style="text-align:center;padding:14px">شكراً لتعاملكم معنا</div>`;
+      document.getElementById('invBody').innerHTML = `<div class="invoice-row"><span>المعدة / الصنف</span><strong>${escapeHtml(itemName)}</strong></div><div class="invoice-row"><span>العميل</span><strong>${escapeHtml(client)}</strong></div><div class="invoice-row"><span>هاتف المستأجر</span><strong>${escapeHtml(r.customerPhone||r.phone||'غير مسجل')}</strong></div><div class="invoice-row"><span>الكمية</span><strong>${qty}</strong></div><div class="invoice-row"><span>نظام الحساب</span><strong>${mode}</strong></div><div class="invoice-row"><span>من</span><strong>${fmtDate(r.startDate)} ${escapeHtml(r.startTime||'')}</strong></div><div class="invoice-row"><span>إلى</span><strong>${fmtDate(r.endDate)} ${escapeHtml(r.endTime||'')}</strong></div><div class="invoice-row"><span>المدة</span><strong>${duration} يوم</strong></div><div class="invoice-row"><span>أيام الأسبوع</span><strong>${escapeHtml(dayList.join('، ')||'غير مسجل')}</strong></div><div class="invoice-row"><span>قاعدة التأجير</span><strong>${escapeHtml(rentalRuleNote)}</strong></div><div class="invoice-row"><span>${r.managerCreatedBy?'أنشأ الإيجار (المدير)':'العامل'}</span><strong>${escapeHtml(r.managerCreatedBy || r.issuedByWorker || r.workerName || '-')}</strong></div>${r.managerClosedBy?`<div class="invoice-row"><span>أقفل الحساب (المدير)</span><strong>${escapeHtml(r.managerClosedBy)}</strong></div>`:''}<div class="invoice-row"><span>الإجمالي قبل الخصم</span><strong>${formatMoney(facts.gross)} ${currency}</strong></div><div class="invoice-row"><span>الخصم</span><strong>${formatMoney(facts.discount)} ${currency}</strong></div><div class="invoice-total"><span>الإجمالي بعد الخصم</span><span>${formatMoney(facts.net)} ${currency}</span></div><div class="invoice-row"><span>المقدم والتسديدات</span><strong>${formatMoney(Number(r.totalPaid??r.depositAmount)||0)} ${currency}</strong></div><div class="invoice-row"><span>المتبقي</span><strong>${formatMoney(Math.max(0,facts.net-(Number(r.depositAmount)||0)))} ${currency}</strong></div><div style="text-align:center;padding:14px">شكراً لتعاملكم معنا</div>`;
       backdrop.classList.add('show');
     }
     function getActiveManagerInvoice(){return currentRentals.find(x=>String(x.id||x.rentalId||x._id)===String(activeManagerInvoiceId));}
@@ -1474,8 +1485,6 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
         if (data.rules && typeof data.rules === 'object') {
           currentRules = {
-            requireClientName: Boolean(data.rules.requireClientName),
-            allowPriceEdit: data.rules.allowPriceEdit !== false,
             allowDiscount: data.rules.allowDiscount !== false,
             allowCloseRental: data.rules.allowCloseRental !== false,
             allowWorkerEditStartDateTime: data.rules.allowWorkerEditStartDateTime === true,
@@ -1495,6 +1504,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
         currentInventory = Array.isArray(data.inventory) ? data.inventory.map(item => ({...item, qty:Number(item.qty ?? item.quantity ?? item.total ?? 0)||0, price:Number(item.price ?? item.dailyPrice ?? 0)||0, available:Number(item.available ?? item.qty ?? item.quantity ?? 0)||0})) : [];
         currentRentals = Array.isArray(data.rentals) ? data.rentals : [];
+        renderManagerRentalTab();
         try{localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify({branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,savedAt:new Date().toISOString()}));}catch{}
 
         renderPricingTable();
@@ -1531,6 +1541,22 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
     const managerSectionHistory=[];
     let managerBackNavigation=false;
+    function managerActorName(){return (document.getElementById('mgrRentalActorName')?.value||localStorage.getItem('mustajer_manager_name')||'').trim();}
+    function renderManagerRentalTab(){
+      const rows=Array.isArray(currentRentals)?currentRentals:[],open=rows.filter(r=>!['closed','completed'].includes(String(r.status||'').toLowerCase())),closed=rows.length-open.length,today=new Date().toISOString().slice(0,10),late=open.filter(r=>String(r.endDate||'').slice(0,10)<today);
+      const put=(id,n)=>{const e=document.getElementById(id);if(e)e.textContent=String(n);};put('mgrRentalActiveCount',open.length);put('mgrRentalClosedCount',closed);put('mgrRentalPendingCount',open.filter(r=>String(r.accountStatus||'').includes('غير')||r.accountStatus==='pending').length);put('mgrRentalLateCount',late.length);
+      const host=document.getElementById('managerRentalCards');if(!host)return;if(!rows.length){host.innerHTML='<div class="empty-box">لا توجد إيجارات مسجلة.</div>';return;}
+      host.innerHTML=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(r=>{const id=String(r.id||r.rentalId||''),isClosed=['closed','completed'].includes(String(r.status||'').toLowerCase()),isLate=!isClosed&&String(r.endDate||'').slice(0,10)<today;const status=isClosed?'مكتمل':isLate?'متأخر':(r.accountStatus||'مؤجر');const chip=isClosed?'':isLate?'late':'pending';return `<div class="rental-mini"><div class="rental-mini-main"><div class="rental-mini-top"><span class="rental-mini-name">${escapeHtml(r.itemName||r.equipmentName||'معدة')} · ${escapeHtml(r.customer||r.clientName||'')}</span><span class="rental-chip ${chip}">${escapeHtml(status)}</span></div><div class="rental-mini-meta">${escapeHtml(r.customerPhone||r.phone||'')} · ${escapeHtml(r.startDate||'')} ← ${escapeHtml(r.endDate||'')}<br>الكمية: <span class="num-en">${Number(r.quantity||r.qty||1)}</span> · الفاتورة: ${escapeHtml(r.invoiceNumber||'')}</div><div class="rental-mini-foot"><b class="num-en">${Number(r.grossTotal||r.grossAmount||r.amount||0).toLocaleString('en-US')} ${escapeHtml(r.currency||'')}</b>${isClosed?'<span>مقفل</span>':`<span style="display:flex;gap:4px"><button class="btn btn-ghost btn-sm" onclick="managerAccountOneRental('${encodeURIComponent(id)}')">إقفال الحساب</button><button class="btn btn-secondary btn-sm" onclick="managerCloseOneRental('${encodeURIComponent(id)}')">إرجاع المعدة</button></span>`}</div></div><div class="rental-mini-img">▧</div></div>`;}).join('');
+      const sel=document.getElementById('mgrRentalItem');if(sel&&sel.options.length<=1){sel.innerHTML='<option value="">اختر المعدة</option>'+currentInventory.map(i=>`<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} · متاح ${Number(i.available??i.quantity??0)}</option>`).join('');}
+    }
+    function managerNewRental(){const panel=document.getElementById('managerRentalCreatePanel');if(!panel)return;panel.hidden=false;const actor=document.getElementById('mgrRentalActorName');if(actor&&!actor.value)actor.value=localStorage.getItem('mustajer_manager_name')||'';const today=new Date().toISOString().slice(0,10);const startEl=document.getElementById('mgrRentalStart'),endEl=document.getElementById('mgrRentalEnd');if(startEl&&!startEl.value)startEl.value=today;if(endEl&&!endEl.value){const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);endEl.value=d.toISOString().slice(0,10);}renderManagerRentalTab();panel.scrollIntoView({behavior:'smooth',block:'start'});}
+    async function managerSaveRental(){const feedback=document.getElementById('mgrRentalFeedback'),actor=managerActorName(),itemId=document.getElementById('mgrRentalItem').value,item=currentInventory.find(x=>String(x.id)===String(itemId)),qty=Math.max(1,Number(document.getElementById('mgrRentalQty').value)||1),price=Math.max(0,Number(document.getElementById('mgrRentalPrice').value)||Number(item?.price)||0),start=document.getElementById('mgrRentalStart').value,end=document.getElementById('mgrRentalEnd').value,customer=document.getElementById('mgrRentalCustomer').value.trim();if(!customer){feedback.textContent='اسم المستأجر إلزامي ولا يمكن حفظ الإيجار بدونه.';document.getElementById('mgrRentalCustomer').focus();return;}if(!actor||!item||!start||!end||end<start){feedback.textContent='أدخل اسم المدير والمعدة والتواريخ بشكل صحيح.';return;}if(Number(item.available??item.quantity??0)<qty){feedback.textContent='الكمية المتاحة غير كافية.';return;}const days=Math.max(1,Math.round((new Date(end+'T12:00:00Z')-new Date(start+'T12:00:00Z'))/86400000)+1),id='rental_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2)),operationId='rental-create-'+(crypto.randomUUID?crypto.randomUUID():id);const payload={action:'create',id,rentalId:id,operationId,source:'manager',managerActorName:actor,itemId,itemName:item.name,quantity:qty,qty,billingMode:'morning',duration:days,unitPrice:price,amount:price*qty*days,grossAmount:price*qty*days,customer,customerPhone:document.getElementById('mgrRentalPhone').value.trim(),guarantee:document.getElementById('mgrRentalGuarantee').value.trim(),startDate:start,endDate:end,startTime:document.getElementById('mgrRentalStartTime').value||'08:00',endTime:document.getElementById('mgrRentalEndTime').value||'08:00',currency:'YER',accountStatus:'unaccounted',status:'open',notes:document.getElementById('mgrRentalNotes').value.trim(),createdAt:new Date().toISOString()};try{feedback.textContent='جارٍ حفظ الإيجار…';localStorage.setItem('mustajer_manager_name',actor);const out=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify(payload)});await syncFromServer();document.getElementById('managerRentalCreatePanel').hidden=true;feedback.textContent='تم تسجيل الإيجار.';}catch(e){feedback.textContent=e.message||'تعذر حفظ الإيجار.';}}
+    async function managerCloseOneRental(encodedId){const id=decodeURIComponent(encodedId),r=currentRentals.find(x=>String(x.id||x.rentalId)===id);if(!r)return alert('الإيجار غير موجود.');const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||prompt('أدخل اسم المدير المنفذ:');if(!actor)return alert('اسم المدير مطلوب لتوثيق الإقفال.');if(!confirm('تأكيد إرجاع المعدة وإقفال الإيجار؟'))return;const operationId='rental-close-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2));try{localStorage.setItem('mustajer_manager_name',actor);await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify({action:'close',id,rentalId:id,operationId,source:'manager',managerActorName:actor,returnedAt:new Date().toISOString()})});await syncFromServer();}catch(e){alert(e.message||'تعذر إقفال الإيجار.');}}
+    async function managerAccountOneRental(encodedId){const id=decodeURIComponent(encodedId),r=currentRentals.find(x=>String(x.id||x.rentalId)===id);if(!r)return alert('الإيجار غير موجود.');const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||prompt('أدخل اسم المدير المنفذ:');if(!actor)return alert('اسم المدير مطلوب.');if(!confirm('اعتماد الحساب كمحاسب؟ يجب أن يكون كامل المبلغ مسجلاً كمستلم مسبقاً.'))return;const operationId='rental-account-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2));try{localStorage.setItem('mustajer_manager_name',actor);await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify({action:'account',id,rentalId:id,operationId,managerActorName:actor,source:'manager'})});await syncFromServer();}catch(e){alert(e.message||'تعذر إقفال الحساب.');}}
+    window.managerAccountOneRental=managerAccountOneRental;
+    function managerCloseAccounts(){const host=document.getElementById('managerRentalCards');if(host){host.scrollIntoView({behavior:'smooth',block:'start'});host.querySelectorAll('.rental-mini').forEach(card=>card.style.outline='1px solid var(--primary)');}alert('اختر «إقفال الحساب» أمام الإيجار المطلوب. لا يتم إرجاع المعدات أو تسجيل تحصيل مالي تلقائياً.');}
+    window.managerNewRental=managerNewRental;window.managerSaveRental=managerSaveRental;window.managerCloseOneRental=managerCloseOneRental;window.managerCloseAccounts=managerCloseAccounts;
+
     function switchMgrSection(secId, btnEl) {
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const current=document.querySelector('.section.active')?.id;

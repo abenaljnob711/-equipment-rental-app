@@ -955,7 +955,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
         </div>
         <div class="rental-meta-grid">
           <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🛠️</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results" aria-hidden="true"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
-          <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><input type="text" id="guaranteeInput" aria-label="نوع الضمانة" placeholder="اكتب نوع الضمانة" autocomplete="off" /></div></div>
+          <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><select id="guaranteeInput" aria-label="اختر نوع الضمانة"><option value="">اختر نوع الضمانة</option><option value="بطاقة شخصية">بطاقة شخصية</option><option value="جواز سفر">جواز سفر</option><option value="رخصة قيادة">رخصة قيادة</option><option value="مبلغ نقدي">مبلغ نقدي</option><option value="ضمانة أخرى">ضمانة أخرى</option></select></div></div>
         </div>
         <div>
           <div class="rental-section-title"><span>📅 فترة التأجير</span><span class="form-note">التواريخ وأيام الأسبوع تلقائياً</span></div>
@@ -2233,7 +2233,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
       const customerInput=document.getElementById("rentalCustomerInput");
       if(customerInput){customerInput.required=true;customerInput.placeholder="أدخل اسم المستأجر";}
       const priceInputs=[document.getElementById("unitPriceInput"),document.getElementById("visibleUnitPrice")].filter(Boolean);
-      priceInputs.forEach(el=>{el.readOnly=rules.allowPriceEdit===false;el.disabled=rules.allowPriceEdit===false;});
+      priceInputs.forEach(el=>{el.readOnly=true;el.disabled=true;});
       const half=document.getElementById("halfDaySelect");
       const selectedItem=state.inventory.find(x=>String(x.id)===String(rentalItemSelect.value));
       const halfMap=rules.inventoryHalfDayByItem||{}; const itemAllowsHalf=!!selectedItem && (!Object.prototype.hasOwnProperty.call(halfMap,String(selectedItem.id)) || halfMap[String(selectedItem.id)]!==false);
