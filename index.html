@@ -1408,8 +1408,8 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
         localStorage.setItem(STORAGE.apiUrl,apiUrl);localStorage.setItem(STORAGE.shopId,data.shopId);localStorage.setItem(STORAGE.deviceId,deviceId);
         shopIdInput.value=data.shopId;apiUrlInput.value=apiUrl;document.getElementById("workerActivationCodeInput").value="";
         if(data.subscription?.active===false)throw new Error(data.subscription.expired?"انتهى اشتراك المحل.":"اشتراك المحل غير نشط.");
-        clearLockScreen();await startAuthorizedWorker();
-      }catch(err){triggerLockScreen(err.message||"تعذر تفعيل العامل.");showToast(err.message||"تعذر التفعيل",true);}
+        clearLockScreen();await startAuthorizedWorker();return true;
+      }catch(err){triggerLockScreen(err.message||"تعذر تفعيل العامل.");showToast(err.message||"تعذر التفعيل",true);return false;}
     }
 
     async function verifyWorkerActivation(){
@@ -3282,7 +3282,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
       apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
       shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
 
-      const savedDev = localStorage.getItem(STORAGE.deviceId);
+      const savedDev = (localStorage.getItem(STORAGE.deviceId) || '').trim();
       if (savedDev) {
         deviceIdInput.value = savedDev;
       } else {
@@ -3290,6 +3290,8 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
         deviceIdInput.value = generated;
         localStorage.setItem(STORAGE.deviceId, generated);
       }
+      // Persist the device identity before any verification/network request; do not rotate it on restart.
+      localStorage.setItem(STORAGE.apiUrl, apiUrlInput.value.trim().replace(/\/+$/, ''));
 
       const today = new Date();
       const tomorrow = new Date(today); tomorrow.setDate(tomorrow.getDate()+1);
@@ -3377,7 +3379,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
     try{
       const res=await fetch(serverUrl()+'/api/auth/activation-request/status?deviceId='+encodeURIComponent(deviceId())+'&role='+ROLE,{cache:'no-store'});
       const data=await res.json().catch(()=>({}));
-      if(data.ok&&data.verificationCode){clearInterval(waitTimer);clearInterval(pollTimer);const input=el('workerActivationCodeInput');if(input)input.value=data.verificationCode;el('activationRequestFeedback').textContent='وصل كودك من الإدارة: '+data.verificationCode+' — اضغط زر التفعيل.';el('activationRequestBtn').disabled=false;}
+      if(data.ok&&data.verificationCode){const input=el('workerActivationCodeInput');if(input)input.value=data.verificationCode;const btn=el('activationRequestBtn'),fb=el('activationRequestFeedback');if(btn)btn.disabled=true;if(fb)fb.textContent='تم استلام الكود من الإدارة، جارٍ تفعيل الجهاز تلقائياً…';if(!window.__mustajerWorkerAutoActivating){window.__mustajerWorkerAutoActivating=true;try{const activated=await activateWorker();if(activated){clearInterval(waitTimer);clearInterval(pollTimer);}}finally{window.__mustajerWorkerAutoActivating=false;}}}
       else if(data.ok&&data.status==='pending'&&data.remainingSeconds>0&&!waitTimer)startWait(data.remainingSeconds);
       else if(data.ok&&data.status==='expired'){clearInterval(waitTimer);clearInterval(pollTimer);el('activationRequestBtn').disabled=false;el('activationRequestFeedback').textContent='انتهت صلاحية الطلب؛ أرسل طلباً جديداً.';}
     }catch(_){}
@@ -3513,3 +3515,10 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
 
 </body>
 </html>
+<style id="mustajer-worker-icon-scale">
+/* تصغير رموز العامل فقط؛ تبقى الحاويات والمسافات وترتيب العناصر كما هي. */
+.tile-icon,.worker-drawer .drawer-icon,.bottom-rental-nav .nav-symbol,.equipment-picker-header-icon,.rental-empty-icon{font-size:13px!important}
+.worker-drawer .drawer-icon{font-size:13px!important}
+#workerMenuToggle,.header .worker-header-actions button{font-size:15px!important}
+.nav-btn .nav-symbol,.bottom-rental-nav .nav-symbol{font-size:13px!important}
+</style>

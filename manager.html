@@ -612,13 +612,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
 
     <section id="sec-rentals" class="section">
-      <div class="rental-dashboard">
-        <div class="rental-stats">
-          <div class="rental-stat"><div class="ico">🛠</div><div class="cap">المعدات المؤجرة</div><strong id="mgrRentalActiveCount">0</strong></div>
-          <div class="rental-stat"><div class="ico">✓</div><div class="cap">المكتملة</div><strong id="mgrRentalClosedCount">0</strong></div>
-          <div class="rental-stat"><div class="ico">◷</div><div class="cap">غير المكتملة</div><strong id="mgrRentalPendingCount">0</strong></div>
-          <div class="rental-stat"><div class="ico">!</div><div class="cap">المتأخرة</div><strong id="mgrRentalLateCount">0</strong></div>
-        </div>
+      <div class="rental-dashboard manager-rental-worker-layout">
         <div class="rental-actions"><button type="button" class="btn btn-primary" onclick="managerNewRental()">＋ إيجار جديد</button><button type="button" class="btn btn-secondary" onclick="managerCloseAccounts()">▣ إقفال الحسابات</button></div>
         <div class="card" id="managerRentalCreatePanel" hidden>
           <div class="card-title"><span>تسجيل إيجار جديد</span><button type="button" class="btn btn-ghost btn-sm" onclick="document.getElementById('managerRentalCreatePanel').hidden=true">إغلاق</button></div>
@@ -639,6 +633,12 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
           <button type="button" class="btn btn-primary" onclick="managerSaveRental()">حفظ الإيجار</button><div id="mgrRentalFeedback" class="hint"></div>
         </div>
         <div class="card"><div class="card-title"><span>الإيجارات</span><button type="button" class="btn btn-ghost btn-sm" onclick="syncFromServer()">تحديث</button></div><div id="managerRentalCards" class="rental-list"><div class="empty-box">جارٍ تحميل الإيجارات…</div></div></div>
+        <div class="rental-stats manager-rental-summary">
+          <div class="rental-stat"><div class="ico">🛠</div><div class="cap">المعدات المؤجرة</div><strong id="mgrRentalActiveCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">✓</div><div class="cap">المكتملة</div><strong id="mgrRentalClosedCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">◷</div><div class="cap">غير المكتملة</div><strong id="mgrRentalPendingCount">0</strong></div>
+          <div class="rental-stat"><div class="ico">!</div><div class="cap">المتأخرة</div><strong id="mgrRentalLateCount">0</strong></div>
+        </div>
       </div>
     </section>
 
@@ -1817,3 +1817,17 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 
 </body>
 </html>
+
+<style id="mustajer-manager-rental-layout-parity">
+.manager-rental-worker-layout{display:flex;flex-direction:column;gap:10px}
+.manager-rental-worker-layout>.rental-actions{order:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:0}
+.manager-rental-worker-layout>#managerRentalCreatePanel{order:1;margin:0;padding:11px;border-radius:15px}
+.manager-rental-worker-layout>.card:not(#managerRentalCreatePanel){order:2;margin:0;padding:11px;border-radius:15px}
+.manager-rental-worker-layout>.manager-rental-summary{order:3;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:0}
+.manager-rental-worker-layout .rental-stat{min-width:0;padding:8px 5px;border-radius:10px}
+.manager-rental-worker-layout .rental-stat .ico{font-size:13px}
+.manager-rental-worker-layout .rental-stat .cap{font-size:.68rem;line-height:1.25}
+.manager-rental-worker-layout .rental-stat strong{font-size:1rem}
+.manager-rental-worker-layout .rental-mini{margin:0 0 8px;border-radius:12px}
+@media(max-width:520px){.manager-rental-worker-layout{gap:8px}.manager-rental-worker-layout>.rental-actions button{min-height:39px;padding:7px 8px;font-size:.82rem}.manager-rental-worker-layout>.manager-rental-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
