@@ -422,73 +422,15 @@ body.light-mode .btn-danger{background:#fee2e2!important;color:#b91c1c!important
   var btn,panel,list,countBadge;
   function build(){
     if(document.getElementById('activationRequestsBtn'))return;
-    var drawer=document.getElementById('adminMenuDrawer');
-    var menu=document.getElementsByClassName('app-menu-toggle')[0];
-    if(!drawer||!menu)return;
-    btn=document.createElement('button');btn.type='button';btn.id='activationRequestsBtn';
-    btn.textContent='طلبات التفعيل';
-    btn.style.cssText='position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border);font-weight:800;cursor:pointer';
-    btn.onclick=function(){drawer.classList.remove('open');document.getElementById('adminMenuBackdrop').classList.remove('open');openPanel();};
-    drawer.appendChild(btn);
-    menu.style.position='relative';menu.style.overflow='visible';menu.style.zIndex='1';
-    countBadge=document.createElement('span');countBadge.id='activationRequestsCountBadge';
-    countBadge.style.cssText='display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;border:2px solid var(--card,#111827);font-size:11px;font-weight:900;line-height:15px;text-align:center;box-sizing:border-box';
-    menu.appendChild(countBadge);
-    var menuStyle=document.createElement('style');menuStyle.textContent='.app-menu-toggle{position:relative!important}#activationRequestsCountBadge{pointer-events:none}';document.head.appendChild(menuStyle);
-    panel=document.createElement('div');
-    panel.style.cssText='display:none;position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);padding:16px;overflow:auto';
-    panel.innerHTML='<div style="max-width:640px;margin:30px auto;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات التفعيل المنتظرة</h3><button type="button" id="activationRequestsClose">إغلاق</button></div><div id="activationRequestsList" style="display:grid;gap:10px;margin-top:14px"></div></div>';
-    document.body.appendChild(panel);
-    list=document.getElementById('activationRequestsList');
-    document.getElementById('activationRequestsClose').onclick=function(){panel.style.display='none'};
-    refreshCount();setInterval(refreshCount,15000);
+    var drawer=document.getElementById('adminMenuDrawer'),menu=document.getElementsByClassName('app-menu-toggle')[0];if(!drawer||!menu)return;
+    btn=document.createElement('button');btn.type='button';btn.id='activationRequestsBtn';btn.textContent='طلبات التفعيل';btn.style.cssText='position:static!important;display:flex;align-items:center;justify-content:space-between;width:100%;text-align:right;padding:13px;border-radius:10px;background:var(--card-2);color:var(--text);border:1px solid var(--border);font-weight:800;cursor:pointer';btn.onclick=function(){drawer.classList.remove('open');document.getElementById('adminMenuBackdrop')?.classList.remove('open');openPanel();};drawer.appendChild(btn);
+    menu.style.position='relative';menu.style.overflow='visible';menu.style.zIndex='1';countBadge=document.createElement('span');countBadge.id='activationRequestsCountBadge';countBadge.style.cssText='display:none;position:absolute;top:-6px;right:-6px;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#ef4444;color:#fff;border:2px solid var(--card,#111827);font-size:11px;font-weight:900;line-height:15px;text-align:center;box-sizing:border-box';menu.appendChild(countBadge);
+    var st=document.createElement('style');st.textContent='.app-menu-toggle{position:relative!important}#activationRequestsCountBadge{pointer-events:none}';document.head.appendChild(st);
+    panel=document.createElement('div');panel.style.cssText='display:none;position:fixed;inset:0;z-index:10060;background:rgba(15,23,42,.55);padding:16px;overflow:auto';panel.innerHTML='<div style="max-width:680px;margin:30px auto;background:var(--card,#fff);color:var(--text,#172033);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">طلبات التفعيل</h3><button type="button" id="activationRequestsClose">إغلاق</button></div><div id="activationRequestsList" style="display:grid;gap:10px;margin-top:14px"></div></div>';document.body.appendChild(panel);list=document.getElementById('activationRequestsList');document.getElementById('activationRequestsClose').onclick=function(){panel.style.display='none'};refreshCount();setInterval(refreshCount,15000);
   }
-  async function fetchJson(path,opts){
-    var r=await fetch(base()+path,Object.assign({headers:headers()},opts||{}));
-    var d=await r.json().catch(function(){return{}});
-    if(!r.ok)throw new Error(d.message||'تعذر الاتصال بالسيرفر');
-    return d;
-  }
-  async function refreshCount(){
-    if(!localStorage.getItem('mustajer_admin_secret'))return;
-    try{var d=await fetchJson('/api/admin/activation-requests');
-      var n=(d.requests||[]).filter(function(x){return x.status==='pending'}).length;
-      if(countBadge){countBadge.textContent=n>99?'99+':String(n);countBadge.style.display=n>0?'block':'none';}
-      btn.textContent='طلبات التفعيل'+(n?' ('+n+')':'');
-    }catch(e){}
-  }
-  async function openPanel(){
-    panel.style.display='block';list.innerHTML='جاري التحميل...';
-    try{
-      var d=await fetchJson('/api/admin/activation-requests');
-      var reqs=(d.requests||[]).filter(function(x){return x.status==='pending'||x.status==='code_issued'});
-      if(!reqs.length){list.innerHTML='ما فيه طلبات منتظرة.';return;}
-      list.innerHTML='';
-      reqs.forEach(function(x){
-        var age=Math.max(0,300-Math.floor((Date.now()-new Date(x.createdAt).getTime())/1000));
-        var card=document.createElement('div');
-        card.style.cssText='border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:12px;display:grid;gap:8px';
-        var title=document.createElement('div');
-        var shopLabel=document.createElement('b');shopLabel.textContent=x.shopName||'اسم المحل غير متوفر';
-        title.appendChild(shopLabel);
-        title.appendChild(document.createTextNode(' — '+(x.role==='manager'?'مدير محل':'عامل')+(x.status==='pending'?' — منتظر، باقي له '+Math.floor(age/60)+':'+('0'+(age%60)).slice(-2):' — صدر كوده')));
-        card.appendChild(title);
-        if(x.status==='pending'){
-          var issue=document.createElement('button');issue.type='button';issue.textContent='موافقة وإصدار كود التفعيل';
-          issue.style.cssText='width:100%;padding:11px;border:0;border-radius:10px;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer';
-          var fb=document.createElement('div');fb.style.fontSize='.84rem';
-          issue.onclick=async function(){
-            issue.disabled=true;fb.textContent='جاري اعتماد الطلب وإنشاء/ربط المحل وإصدار الكود...';
-            try{var out=await fetchJson('/api/admin/activation-requests/'+encodeURIComponent(x.requestId)+'/issue',{method:'POST',body:JSON.stringify({})});
-              fb.textContent='تم إصدار الكود وربط الجهاز بالمحل ('+(out.shopName||x.shopName)+'): '+out.verificationCode;refreshCount();
-            }catch(e){fb.textContent=e.message;issue.disabled=false;}
-          };
-          card.appendChild(issue);card.appendChild(fb);
-        }
-        list.appendChild(card);
-      });
-    }catch(e){list.innerHTML=e.message;}
-  }
+  async function fetchJson(path,opts){var r=await fetch(base()+path,Object.assign({headers:headers()},opts||{}));var d=await r.json().catch(function(){return{}});if(!r.ok)throw new Error(d.message||'تعذر الاتصال بالسيرفر');return d;}
+  async function refreshCount(){if(!localStorage.getItem('mustajer_admin_secret'))return;try{var d=await fetchJson('/api/admin/activation-requests');var n=(d.requests||[]).filter(x=>x.status==='pending').length;if(countBadge){countBadge.textContent=n>99?'99+':String(n);countBadge.style.display=n?'block':'none'}btn.textContent='طلبات التفعيل'+(n?' ('+n+')':'')}catch(e){}}
+  async function openPanel(){panel.style.display='block';list.textContent='جاري تحميل الطلبات والمحلات...';try{var d=await fetchJson('/api/admin/activation-requests'),reqs=(d.requests||[]).filter(x=>x.status==='pending'||x.status==='code_issued');list.innerHTML='';if(!reqs.length){list.textContent='لا توجد طلبات تفعيل.';return;}reqs.forEach(function(x){var card=document.createElement('div');card.style.cssText='border:1px solid var(--border,#cbd5e1);border-radius:12px;padding:12px;display:grid;gap:8px';var title=document.createElement('b');title.textContent=(x.role==='manager'?'طلب مدير محل':'عامل يطلب كود تفعيل')+' — الجهاز: '+x.deviceId+' — '+(x.status==='pending'?'بانتظار إصدار الكود':'تم إصدار الكود');card.appendChild(title);if(x.status==='pending'){var select=null;if(x.role==='worker'){select=document.createElement('select');select.style.cssText='width:100%;padding:10px;border-radius:9px;background:var(--card-2);color:var(--text);border:1px solid var(--border)';var placeholder=document.createElement('option');placeholder.value='';placeholder.textContent='اختر المحل الموجود مسبقاً للعامل';select.appendChild(placeholder);(d.shops||[]).forEach(function(sh){var op=document.createElement('option');op.value=sh.shopId;op.textContent=sh.shopName+(sh.active?'':' (موقوف)');op.disabled=!sh.active;select.appendChild(op)});if(x.shopId)select.value=x.shopId;card.appendChild(select);}else if(x.role==='manager'){var requested=document.createElement('div');requested.textContent='اسم المحل المطلوب إنشاؤه: '+(x.shopName||'غير محدد');requested.style.cssText='padding:10px;border-radius:9px;background:var(--card-2);font-weight:700';card.appendChild(requested);}var issue=document.createElement('button');issue.type='button';issue.textContent='إصدار كود التفعيل';issue.style.cssText='width:100%;padding:11px;border:0;border-radius:10px;background:#d1fae5;color:#047857;font-weight:800;cursor:pointer';var fb=document.createElement('div');fb.style.fontSize='.84rem';issue.onclick=async function(){if(x.role==='worker'&&!select.value){fb.textContent='اختر المحل أولاً؛ لن يصدر كود العامل دون اختيار محل.';return;}issue.disabled=true;fb.textContent=x.role==='worker'?'جاري ربط رخصة العامل بالمحل وإصدار الكود...':'جاري إنشاء محل المدير وإصدار الكود...';try{var payload=x.role==='worker'?{shopId:select.value}:{};var out=await fetchJson('/api/admin/activation-requests/'+encodeURIComponent(x.requestId)+'/issue',{method:'POST',body:JSON.stringify(payload)});fb.textContent='تم إصدار الكود '+out.verificationCode+' وربط الجهاز بمحل '+out.shopName;issue.remove();if(select)select.disabled=true;refreshCount();}catch(e){fb.textContent=e.message;issue.disabled=false;}};card.appendChild(issue);card.appendChild(fb);}list.appendChild(card);});}catch(e){list.textContent=e.message;}}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>

@@ -495,82 +495,70 @@ async function applySyncOperation(repo, shopId, deviceId, op) {
   return response;
 }
 
-// Internal worker binding handshake; stored only in app_notifications.payload (no schema changes).
-app.post('/api/auth/worker-link/request',asyncRoute(async(req,res)=>{
-  const deviceId=safeText(req.body?.deviceId,180),shopId=safeText(req.body?.shopId,180),counter=Math.max(1,Number(req.body?.counter)||1);
-  if(!deviceId||!shopId)return res.status(400).json({ok:false,message:'معرف الجهاز ورمز المحل مطلوبان'});
-  const code=String(crypto.randomInt(100000,999999)),requestId=generateId('wlr'),expiresAt=new Date(Date.now()+5*60*1000).toISOString();
+// One-time worker binding links are stored in the existing app_notifications JSON payload.
+app.post('/api/shop/:shopId/worker-link',...shopAuth,asyncRoute(async(req,res)=>{
+  if(req.shopLicense.role!=='manager')return res.status(403).json({ok:false,message:'إنشاء رابط العامل متاح لمدير المحل فقط'});
+  const token=crypto.randomBytes(32).toString('base64url'), tokenHash=sha256(token), expiresAt=new Date(Date.now()+10*60*1000).toISOString();
+  await Store.withTransaction(async repo=>{
+    await repo.query(`UPDATE app_notifications SET read_at=COALESCE(read_at,now()),payload=COALESCE(payload,'{}'::jsonb)||'{"revokedAt":"replaced"}'::jsonb WHERE shop_id=$1 AND kind='worker_link_token' AND recipient_role='manager' AND payload->>'consumedAt' IS NULL`,[req.shop.shopId]);
+    await addAppNotification(repo,{shopId:req.shop.shopId,role:'manager',deviceId:req.shopLicense.device_id,sourceEventId:`worker-link:${tokenHash}`,kind:'worker_link_token',title:'رابط ربط عامل',body:'رابط ربط مؤقت لمرة واحدة',target:'worker-link',payload:{tokenHash,expiresAt,createdBy:req.shopLicense.device_id}});
+  });
+  const origin=`${req.protocol}://${req.get('host')}`;
+  res.status(201).json({ok:true,token,expiresAt,link:`${origin}/?workerLink=${encodeURIComponent(token)}`,message:'الرابط صالح لعشر دقائق ويُستخدم مرة واحدة لأول جهاز يفتحه.'});
+}));
+app.post('/api/auth/worker-link/redeem',asyncRoute(async(req,res)=>{
+  const token=safeText(req.body?.token,256),deviceId=safeText(req.body?.deviceId,180);
+  if(!token||!deviceId)return res.status(400).json({ok:false,message:'رمز الرابط ومعرف الجهاز مطلوبان'});
+  const hash=sha256(token);
   const result=await Store.withTransaction(async repo=>{
-    const shop=await repo.getShop(shopId);if(!shop)return{status:404,body:{ok:false,message:'المحل غير موجود'} };
-    const prior=await repo.query("SELECT notification_id,payload FROM app_notifications WHERE shop_id=$1 AND kind='worker_link_request' AND payload->>'deviceId'=$2 AND payload->>'status' IN ('requested','approved') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[shopId,deviceId]);
-    if(prior.rows[0]&&prior.rows[0].payload?.expiresAt&&new Date(prior.rows[0].payload.expiresAt).getTime()>Date.now())return{status:200,body:{ok:true,...prior.rows[0].payload,requestId:prior.rows[0].payload.requestId,duplicate:true,shopName:shop.shop_name}};
-    await addAppNotification(repo,{shopId,role:'manager',sourceEventId:`worker-link-request:${requestId}`,kind:'worker_link_request',title:'طلب ربط عامل جديد',body:`طلب ربط جهاز عامل — الرمز ${code}`,target:'worker-link-requests',payload:{requestId,deviceId,code, counter,status:'requested',expiresAt,createdAt:now().toISOString()}});
-    return{status:201,body:{ok:true,requestId,code,counter,expiresAt,status:'requested',shopId,shopName:shop.shop_name}};
+    const q=await repo.query("SELECT notification_id,shop_id,payload FROM app_notifications WHERE kind='worker_link_token' AND source_event_id=$1 FOR UPDATE",[`worker-link:${hash}`]);
+    const row=q.rows[0];if(!row)return{status:404,body:{ok:false,message:'رابط الربط غير صحيح أو غير موجود'}};
+    const payload=row.payload||{};
+    if(payload.consumedAt)return{status:409,body:{ok:false,message:'تم استخدام رابط الربط مسبقاً'}};if(payload.revokedAt)return{status:410,body:{ok:false,message:'تم إلغاء هذا الرابط بعد إنشاء رابط أحدث.'}};
+    if(!payload.expiresAt||new Date(payload.expiresAt).getTime()<Date.now())return{status:410,body:{ok:false,message:'انتهت صلاحية رابط الربط. اطلب رابطاً جديداً من المدير.'}};
+    await repo.query("UPDATE app_notifications SET payload=COALESCE(payload,'{}'::jsonb)||$2::jsonb,read_at=COALESCE(read_at,now()) WHERE notification_id=$1",[row.notification_id,JSON.stringify({consumedAt:now().toISOString(),deviceId})]);
+    const shop=await repo.getShop(row.shop_id);if(!shop)return{status:404,body:{ok:false,message:'المحل المرتبط بالرابط غير موجود'}};
+    return{status:200,body:{ok:true,shopId:row.shop_id,shopName:shop.shop_name}};
   });sendResult(res,result);
 }));
-app.get('/api/shop/:shopId/worker-link/requests',...shopAuth,asyncRoute(async(req,res)=>{
-  if(req.shopLicense.role!=='manager')return res.status(403).json({ok:false,message:'عرض طلبات الربط للمدير فقط'});
-  const q=await Store.read(repo=>repo.query("SELECT notification_id,payload,created_at FROM app_notifications WHERE shop_id=$1 AND kind='worker_link_request' ORDER BY created_at DESC LIMIT 100",[req.shop.shopId]));
-  const requests=q.rows.map(r=>{const x=r.payload||{},expired=!x.expiresAt||new Date(x.expiresAt).getTime()<=Date.now();return{requestId:x.requestId,deviceId:x.deviceId,code:x.code,counter:x.counter,status:expired&&['requested','approved'].includes(x.status)?'expired':x.status,expiresAt:x.expiresAt,createdAt:iso(r.created_at)};});
-  res.json({ok:true,requests});
-}));
-app.post('/api/shop/:shopId/worker-link/:requestId/approve',...shopAuth,asyncRoute(async(req,res)=>{
-  if(req.shopLicense.role!=='manager')return res.status(403).json({ok:false,message:'اعتماد طلب الربط للمدير فقط'});
-  const approved=await Store.withTransaction(async repo=>{const q=await repo.query("SELECT notification_id,payload FROM app_notifications WHERE shop_id=$1 AND kind='worker_link_request' AND payload->>'requestId'=$2 FOR UPDATE",[req.shop.shopId,req.params.requestId]);const row=q.rows[0];if(!row)return{error:'missing'};const x=row.payload||{};if(!x.expiresAt||new Date(x.expiresAt).getTime()<=Date.now()||x.status!=='requested')return{error:'expired'};await repo.query("UPDATE app_notifications SET payload=COALESCE(payload,'{}'::jsonb)||$2::jsonb WHERE notification_id=$1",[row.notification_id,JSON.stringify({status:'approved',approvedAt:now().toISOString(),approvedBy:req.shopLicense.device_id})]);return{ok:true,requestId:x.requestId};});
-  if(approved.error==='missing')return res.status(404).json({ok:false,message:'طلب الربط غير موجود'});if(approved.error)return res.status(410).json({ok:false,message:'انتهت صلاحية الطلب أو لم يعد قابلاً للاعتماد'});res.json({ok:true,status:'approved',requestId:approved.requestId});return;
-  /* legacy unreachable block retained only as source boundary */
 
-}));
-app.get('/api/auth/worker-link/status',asyncRoute(async(req,res)=>{
-  const requestId=safeText(req.query?.requestId,180),deviceId=safeText(req.query?.deviceId,180);if(!requestId||!deviceId)return res.status(400).json({ok:false,message:'معرف الطلب والجهاز مطلوبان'});
-  const q=await Store.read(repo=>repo.query("SELECT shop_id,payload FROM app_notifications WHERE kind='worker_link_request' AND payload->>'requestId'=$1",[requestId]));const row=q.rows[0];if(!row||row.payload?.deviceId!==deviceId)return res.status(404).json({ok:false,message:'طلب الربط غير موجود لهذا الجهاز'});
-  const x=row.payload||{},expired=!x.expiresAt||new Date(x.expiresAt).getTime()<=Date.now();res.json({ok:true,requestId,status:expired&&['requested','approved'].includes(x.status)?'expired':x.status,shopId:row.shop_id,shopName:(await Store.read(repo=>repo.getShop(row.shop_id)))?.shop_name||'',code:x.code,expiresAt:x.expiresAt,counter:x.counter});
-}));
-app.post('/api/auth/worker-link/accept',asyncRoute(async(req,res)=>{
-  const requestId=safeText(req.body?.requestId,180),deviceId=safeText(req.body?.deviceId,180);if(!requestId||!deviceId)return res.status(400).json({ok:false,message:'معرف الطلب والجهاز مطلوبان'});
-  const result=await Store.withTransaction(async repo=>{const q=await repo.query("SELECT notification_id,shop_id,payload FROM app_notifications WHERE kind='worker_link_request' AND payload->>'requestId'=$1 FOR UPDATE",[requestId]);const row=q.rows[0];if(!row||row.payload?.deviceId!==deviceId)return{status:404,body:{ok:false,message:'طلب الربط لا يخص هذا الجهاز'}};const x=row.payload||{};if(!x.expiresAt||new Date(x.expiresAt).getTime()<=Date.now())return{status:410,body:{ok:false,message:'انتهت صلاحية طلب الربط بعد خمس دقائق'}};if(x.status==='accepted')return{status:409,body:{ok:false,message:'تم قبول طلب الربط مسبقاً'}};if(x.status!=='approved')return{status:409,body:{ok:false,message:'لم يعتمد المدير الطلب بعد'}};const shop=await repo.getShop(row.shop_id);if(!shop)return{status:404,body:{ok:false,message:'المحل غير موجود'}};await repo.query("UPDATE app_notifications SET payload=COALESCE(payload,'{}'::jsonb)||$2::jsonb,read_at=COALESCE(read_at,now()) WHERE notification_id=$1",[row.notification_id,JSON.stringify({status:'accepted',acceptedAt:now().toISOString()})]);return{status:200,body:{ok:true,status:'accepted',shopId:row.shop_id,shopName:shop.shop_name}};});sendResult(res,result);
-}));
-
-// Device activation request: does not issue a code; administration reviews and issues it separately.
+// Device activation request: worker requests go directly to administration without shop selection.
 app.post('/api/auth/activation-request',asyncRoute(async(req,res)=>{
   let diagnosticStage='validate_input';
   try {
-  const b=req.body||{},deviceId=safeText(b.deviceId,180),role=validRole(b.role),requestedShopId=safeText(b.shopId,180);
-  if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
-  let linkedShop=null,shopName=safeText(b.shopName,180);
-  if(role==='worker'&&requestedShopId){linkedShop=await Store.read(async repo=>{const q=await repo.query("SELECT shop_id FROM app_notifications WHERE kind='worker_link_request' AND shop_id=$1 AND payload->>'deviceId'=$2 AND payload->>'status'='accepted' ORDER BY created_at DESC LIMIT 1",[requestedShopId,deviceId]);if(!q.rows[0])return null;return repo.getShop(requestedShopId);});if(!linkedShop)return res.status(403).json({ok:false,message:'يجب إكمال قبول طلب الربط من العامل بعد موافقة المدير'});shopName=linkedShop.shop_name;}
-  if(!shopName)return res.status(400).json({ok:false,message:'اربط جهاز العامل برابط المدير أولاً'});
-  const requestId=safeText(b.requestId,160)||generateId('act');
-  diagnosticStage='database_transaction';
-  const result=await Store.withTransaction(async repo=>{
-    diagnosticStage='find_pending_request';
-    const old=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId,role]);
-    if(old.rows[0]){
-      const ageMs=Date.now()-new Date(old.rows[0].created_at).getTime();
-      if(old.rows[0].status==='code_issued')return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'code_issued',duplicate:true,remainingSeconds:0}};
-      if(ageMs<300000){
-        await repo.query('UPDATE public.activation_requests SET shop_name_snapshot=$2,updated_at=now() WHERE request_id=$1',[old.rows[0].request_id,shopName]);
-        await repo.query("UPDATE public.app_notifications SET body=$2,payload=COALESCE(payload,'{}'::jsonb)||$3::jsonb WHERE recipient_role='admin' AND source_event_id=$1",[`activation:${old.rows[0].request_id}`,`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز — ${shopName}`,JSON.stringify({shopName,appType:role,deviceId})]);
-        return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'pending',duplicate:true,remainingSeconds:Math.max(0,Math.ceil((300000-ageMs)/1000))}};
-      }
-      diagnosticStage='expire_previous_request';
-      await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[old.rows[0].request_id]);
+    const b=req.body||{},deviceId=safeText(b.deviceId,180),role=validRole(b.role),requestCounter=Math.max(1,Math.min(1000000,Number.parseInt(b.counter,10)||1));
+    if(!deviceId)return res.status(400).json({ok:false,message:'معرف الجهاز مطلوب'});
+    if(role==='worker'){
+      const result=await Store.withTransaction(async repo=>{
+        diagnosticStage='find_pending_request';
+        const old=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role='worker' AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId]);
+        if(old.rows[0]){
+          const ageMs=Date.now()-new Date(old.rows[0].created_at).getTime();
+          if(old.rows[0].status==='code_issued')return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'code_issued',duplicate:true,remainingSeconds:0}};
+          if(ageMs<300000)return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'pending',duplicate:true,remainingSeconds:Math.max(0,Math.ceil((300000-ageMs)/1000))}};
+          await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[old.rows[0].request_id]);
+        }
+        const requestId=safeText(b.requestId,160)||generateId('act');
+        diagnosticStage='insert_activation_request';
+        await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status) VALUES($1,NULL,$2,'worker','worker',NULL,'pending')`,[requestId,deviceId]);
+        diagnosticStage='create_admin_notification';
+        await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل عامل',body:`عامل يطلب كود تفعيل — الجهاز: ${deviceId} — رقم المحاولة: ${requestCounter}`,target:'activation-requests',payload:{requestId,shopId:null,shopName:null,appType:'worker',deviceId,counter:requestCounter,createdAt:now().toISOString()}});
+        return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
+      });
+      return sendResult(res,result);
     }
-    diagnosticStage='insert_activation_request';
-    await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status)
-      VALUES($1,$5,$2,$3,$3,$4,'pending')`,[requestId,deviceId,role,shopName,linkedShop?.shop_id||null]);
-    diagnosticStage='create_admin_notification';
-    await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب ${role==='manager'?'مدير محل':'عامل'} تفعيل جهاز — ${shopName}`,target:'activation-requests',payload:{requestId,shopId:null,shopName,appType:role,deviceId,createdAt:now().toISOString()}});
-    return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
-  });diagnosticStage='send_response';sendResult(res,result);
-  } catch(err) {
-    const diagnostic={event:'activation_request_diagnostic',stage:diagnosticStage};
-    if(err&&err.code)diagnostic.postgresCode=String(err.code).slice(0,32);
-    if(err&&err.table)diagnostic.table=String(err.table).slice(0,128);
-    if(err&&err.column)diagnostic.column=String(err.column).slice(0,128);
-    console.error(JSON.stringify(diagnostic));
-    throw err;
-  }
+    // Preserve the existing manager activation path; worker requests never use it.
+    const shopName=safeText(b.shopName,180);
+    if(!shopName)return res.status(400).json({ok:false,message:'اسم المحل مطلوب لطلب تفعيل المدير'});
+    const requestId=safeText(b.requestId,160)||generateId('act');
+    const result=await Store.withTransaction(async repo=>{
+      const old=await repo.query("SELECT * FROM public.activation_requests WHERE device_id=$1 AND role=$2 AND status IN ('pending','code_issued') ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[deviceId,role]);
+      if(old.rows[0]){const ageMs=Date.now()-new Date(old.rows[0].created_at).getTime();if(old.rows[0].status==='code_issued')return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'code_issued',duplicate:true,remainingSeconds:0}};if(ageMs<300000)return{status:200,body:{ok:true,requestId:old.rows[0].request_id,status:'pending',duplicate:true,remainingSeconds:Math.max(0,Math.ceil((300000-ageMs)/1000))}};await repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE request_id=$1 AND status='pending'",[old.rows[0].request_id]);}
+      await repo.query(`INSERT INTO activation_requests(request_id,shop_id,device_id,role,app_type,shop_name_snapshot,status) VALUES($1,NULL,$2,$3,$3,$4,'pending')`,[requestId,deviceId,role,shopName]);
+      await addAppNotification(repo,{role:'admin',sourceEventId:`activation:${requestId}`,kind:'activation_request',title:'طلب تفعيل جديد',body:`طلب مدير محل تفعيل جهاز — ${shopName}`,target:'activation-requests',payload:{requestId,shopId:null,shopName,appType:role,deviceId,createdAt:now().toISOString()}});
+      return{status:201,body:{ok:true,requestId,status:'pending',remainingSeconds:300}};
+    });sendResult(res,result);
+  } catch(err) {const diagnostic={event:'activation_request_diagnostic',stage:diagnosticStage};if(err&&err.code)diagnostic.postgresCode=String(err.code).slice(0,32);if(err&&err.table)diagnostic.table=String(err.table).slice(0,128);if(err&&err.column)diagnostic.column=String(err.column).slice(0,128);console.error(JSON.stringify(diagnostic));throw err;}
 }));
 
 app.get('/api/auth/activation-request/status',asyncRoute(async(req,res)=>{
@@ -598,7 +586,8 @@ app.get('/api/admin/activation-requests',requireAdmin,asyncRoute(async(req,res)=
     await expirePendingActivationRequests(repo);
     return repo.query(`SELECT a.*,s.shop_name FROM public.activation_requests a LEFT JOIN shops s ON s.shop_id=a.shop_id ORDER BY a.created_at DESC LIMIT 500`);
   });
-  res.json({ok:true,requests:rows.rows.map(r=>({requestId:r.request_id,shopId:r.shop_id,shopName:r.shop_name||r.shop_name_snapshot,deviceId:r.device_id,role:r.role,appType:r.app_type,status:r.status,createdAt:iso(r.created_at)}))});
+  const shops=await Store.read(async repo=>{let all=[],offset=0,page;do{page=await repo.listShops({limit:500,offset});all.push(...page);offset+=page.length;}while(page.length);return all.map(r=>{const s=shopOut(r);return{shopId:s.shopId,shopName:s.shopName,active:s.active};});});
+  res.json({ok:true,shops,requests:rows.rows.map(r=>({requestId:r.request_id,shopId:r.shop_id,shopName:r.shop_name||r.shop_name_snapshot,deviceId:r.device_id,role:r.role,appType:r.app_type,status:r.status,createdAt:iso(r.created_at)}))});
 }));
 app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRoute(async(req,res)=>{
   const result=await Store.withTransaction(async repo=>{
@@ -610,21 +599,24 @@ app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRou
     if(a.status==='expired')return{status:410,body:{ok:false,expired:true,message:'انتهت صلاحية طلب التفعيل؛ اطلب كوداً جديداً'}};
     if(a.status==='code_issued'||a.status==='approved')return{status:409,body:{ok:false,message:'تم إصدار كود لهذا الطلب مسبقاً'}};
     if(a.status!=='pending')return{status:409,body:{ok:false,message:'حالة طلب التفعيل لا تسمح بإصدار كود'}};
-    const shopName=safeText(a.shop_name_snapshot,180);
-    if(!shopName)return{status:400,body:{ok:false,message:'اسم المحل غير محفوظ في الطلب؛ اطلب كوداً جديداً بعد كتابة الاسم'}};
-
-    // Serialize approvals for the exact same shop name. PostgreSQL text equality is case-sensitive.
-    await repo.query('SELECT pg_advisory_xact_lock(hashtext($1))',[shopName]);
-    let shopRow=(await repo.query('SELECT * FROM public.shops WHERE shop_name COLLATE \"C\"=$1 COLLATE \"C\" ORDER BY created_at ASC,shop_id ASC LIMIT 1 FOR UPDATE',[shopName])).rows[0]||null;
-    if(!shopRow){
-      const at=now();
-      const newShop={shopId:generateId('shop'),shopName,logoData:null,maxDevices:2,planType:'free',months:1,days:null,subscriptionPrice:0,subscriptionCurrency:null,expiresAt:null,active:true,createdAt:at,updatedAt:at};
-      shopRow=await repo.insertShop(newShop);
-      if(!shopRow)return{status:409,body:{ok:false,message:'تعذر إنشاء المحل؛ أعد المحاولة'}};
-      await repo.putSettings(newShop.shopId,{branding:{shopName},rules:{}});
+    let shop;
+    if(a.role==='worker'){
+      const selectedShopId=safeText(req.body?.shopId,180);
+      if(!selectedShopId)return{status:400,body:{ok:false,message:'اختر المحل قبل إصدار كود تفعيل العامل'}};
+      const shopRow=await repo.getShop(selectedShopId);
+      if(!shopRow)return{status:404,body:{ok:false,message:'المحل المختار غير موجود؛ لم يتم إنشاء أي محل'}};
+      shop=shopOut(shopRow);
+      if(!shop.active)return{status:409,body:{ok:false,message:'المحل المختار موقوف؛ لا يمكن إصدار كود لهذا المحل'}};
+    }else if(a.role==='manager'){
+      const requestedShopName=safeText(a.shop_name_snapshot,180);
+      if(!requestedShopName)return{status:400,body:{ok:false,message:'اسم المحل غير موجود في طلب المدير؛ لم يتم إنشاء محل'}};
+      const newShopId=generateId('shop');
+      const created=await repo.insertShop({shopId:newShopId,shopName:requestedShopName,maxDevices:2,planType:'free',months:null,days:null,subscriptionPrice:0,subscriptionCurrency:null,expiresAt:null,active:true,createdAt:now(),updatedAt:now()});
+      if(!created)return{status:409,body:{ok:false,message:'تعذر إنشاء محل المدير؛ حاول مرة أخرى'}};
+      shop=shopOut(created);
+    }else{
+      return{status:400,body:{ok:false,message:'نوع طلب التفعيل غير مدعوم'}};
     }
-    let shop=shopOut(shopRow);
-    if(!shop.active){shopRow=await repo.updateShop(shop.shopId,{active:true,updatedAt:now()});shop=shopOut(shopRow);}
 
     const existing=await repo.query('SELECT * FROM public.licenses WHERE shop_id=$1 AND role=$2 AND (device_id=$3 OR device_id IS NULL) ORDER BY CASE WHEN device_id=$3 THEN 0 ELSE 1 END,created_at DESC LIMIT 1 FOR UPDATE',[shop.shopId,a.role,a.device_id]);
     const code=generateSixDigitCode(),licenseId=existing.rows[0]?.id||generateId('lic');
@@ -694,10 +686,10 @@ app.post('/api/shop/:shopId/sync/conflicts/:conflictId/resolve',...shopAuth,asyn
 }));
 
 // Chat is shop-scoped; administration has no route to message bodies.
-app.get('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.withTransaction(async repo=>{await repo.query('UPDATE app_chat_messages SET delivered_at=COALESCE(delivered_at,now()) WHERE shop_id=$1 AND sender_device_id<>$2 AND delivered_at IS NULL',[req.shop.shopId,req.shopLicense.device_id]);return repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 ORDER BY server_received_at,message_id LIMIT 1000',[req.shop.shopId]);});res.json({ok:true,messages:q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_device_id==='admin'?'إدارة مستأجر':(m.sender_name?.startsWith('ADMIN_REPLY:')?(m.sender_name.split(':').slice(2).join(':')==='manager'?'مدير المحل':'العامل'):m.sender_name),body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at)}))});}));
-app.post('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const b=req.body||{},messageId=safeText(b.messageId,160),body=safeText(b.body,4000);if(!messageId||!body)return res.status(400).json({ok:false,message:'messageId ونص الرسالة مطلوبان'});const result=await Store.withTransaction(async repo=>{if(b.replyToAdminMessageId){const parent=await repo.query("SELECT message_id FROM app_chat_messages WHERE shop_id=$1 AND message_id=$2 AND sender_device_id='admin' LIMIT 1",[req.shop.shopId,safeText(b.replyToAdminMessageId,160)]);if(!parent.rows[0])return{status:400,body:{ok:false,message:'الرسالة الأصلية غير موجودة ضمن رسائل إدارة مستأجر لهذا المحل'}};}const q=await repo.query(`INSERT INTO app_chat_messages(message_id,shop_id,sender_role,sender_device_id,sender_name,body,client_created_at)
+app.get('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 ORDER BY server_received_at,message_id LIMIT 1000',[req.shop.shopId]));res.json({ok:true,messages:q.rows.map(m=>({id:m.message_id,shopId:m.shop_id,senderRole:m.sender_role,senderDeviceId:m.sender_device_id,senderName:m.sender_device_id==='admin'?'إدارة مستأجر':(m.sender_name?.startsWith('ADMIN_REPLY:')?(m.sender_name.split(':').slice(2).join(':')==='manager'?'مدير المحل':'العامل'):m.sender_name),body:m.body,clientCreatedAt:iso(m.client_created_at),serverReceivedAt:iso(m.server_received_at),deliveredAt:iso(m.delivered_at),readAt:iso(m.read_at)}))});}));
+app.post('/api/shop/:shopId/chat',...shopAuth,asyncRoute(async(req,res)=>{const b=req.body||{},messageId=safeText(b.messageId,160),body=safeText(b.body,4000);if(!messageId||!body)return res.status(400).json({ok:false,message:'messageId ونص الرسالة مطلوبان'});const result=await Store.withTransaction(async repo=>{const q=await repo.query(`INSERT INTO app_chat_messages(message_id,shop_id,sender_role,sender_device_id,sender_name,body,client_created_at)
   VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(shop_id,message_id) DO NOTHING RETURNING *`,[messageId,req.shop.shopId,req.shopLicense.role,req.shopLicense.device_id,b.replyToAdminMessageId?`ADMIN_REPLY:${safeText(b.replyToAdminMessageId,160)}:${safeText(b.senderName,80)||req.shopLicense.role}`:safeText(b.senderName,120),body,b.clientCreatedAt||now()]);let row=q.rows[0];if(!row){const old=await repo.query('SELECT * FROM app_chat_messages WHERE shop_id=$1 AND message_id=$2',[req.shop.shopId,messageId]);row=old.rows[0];}if(row&&row.sender_device_id===req.shopLicense.device_id){if(b.replyToAdminMessageId){await addAppNotification(repo,{role:'admin',sourceEventId:`admin-chat-reply:${messageId}`,kind:'admin_chat_reply',title:'رد جديد على رسالة الإدارة',body:`${req.shop.shopName||req.shop.shopId} — ${req.shopLicense.role==='manager'?'مدير المحل':'العامل'} رد على رسالة الإدارة`,target:'admin-chat',payload:{shopId:req.shop.shopId,messageId,replyToAdminMessageId:safeText(b.replyToAdminMessageId,160)}});}else{await notifyShop(repo,req.shop.shopId,[req.shopLicense.role==='worker'?'manager':'worker'],`chat:${messageId}`,'chat_message','رسالة جديدة',`رسالة من ${row.sender_name||'المستخدم'}`,'chat',{messageId});}}return{status:201,body:{ok:true,message:{id:row.message_id,serverReceivedAt:iso(row.server_received_at)}}};});sendResult(res,result);}));
-app.post('/api/shop/:shopId/chat/:messageId/read',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('UPDATE app_chat_messages SET read_at=COALESCE(read_at,now()) WHERE shop_id=$1 AND message_id=$2 AND sender_device_id<>$3 RETURNING message_id',[req.shop.shopId,req.params.messageId,req.shopLicense.device_id]));res.json({ok:true,updated:q.rows.length>0});}));
+app.post('/api/shop/:shopId/chat/:messageId/read',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query('UPDATE app_chat_messages SET read_at=COALESCE(read_at,now()),delivered_at=COALESCE(delivered_at,now()) WHERE shop_id=$1 AND message_id=$2 AND sender_device_id<>$3 RETURNING message_id',[req.shop.shopId,req.params.messageId,req.shopLicense.device_id]));res.json({ok:true,updated:q.rows.length>0});}));
 
 // Stage C: complete repair lifecycle, shop-scoped history and announcements.
 app.get('/api/shop/:shopId/maintenance/jobs',...shopAuth,asyncRoute(async(req,res)=>{const q=await Store.listMaintenanceJobs(req.shop.shopId);res.json({ok:true,jobs:q.rows.map(x=>({...x,repairCost:Number(x.repair_cost),outAt:iso(x.out_at),repairedAt:iso(x.repaired_at)}))});}));
