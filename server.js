@@ -483,36 +483,127 @@ async function ensureRecoveryRequestsTable(){
   console.info('recovery_requests ready');
 }
 
+async function ensureAppChatMessagesTable(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.app_chat_messages (
+    message_id TEXT NOT NULL, shop_id TEXT NOT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,
+    sender_role TEXT NOT NULL, sender_device_id TEXT NOT NULL, sender_name TEXT NULL, body TEXT NOT NULL,
+    client_created_at TIMESTAMPTZ NOT NULL DEFAULT now(), server_received_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    delivered_at TIMESTAMPTZ NULL, read_at TIMESTAMPTZ NULL
+  )`);
+  await p.query(`ALTER TABLE public.app_chat_messages
+    ADD COLUMN IF NOT EXISTS message_id TEXT, ADD COLUMN IF NOT EXISTS shop_id TEXT,
+    ADD COLUMN IF NOT EXISTS sender_role TEXT DEFAULT 'worker', ADD COLUMN IF NOT EXISTS sender_device_id TEXT DEFAULT 'legacy',
+    ADD COLUMN IF NOT EXISTS sender_name TEXT, ADD COLUMN IF NOT EXISTS body TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS client_created_at TIMESTAMPTZ DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS server_received_at TIMESTAMPTZ DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS delivered_at TIMESTAMPTZ, ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ`);
+  await p.query(`UPDATE public.app_chat_messages SET message_id='legacy_'||md5(ctid::text) WHERE message_id IS NULL OR message_id=''`);
+  await p.query(`UPDATE public.app_chat_messages SET sender_role='worker' WHERE sender_role IS NULL OR sender_role=''`);
+  await p.query(`UPDATE public.app_chat_messages SET sender_device_id='legacy' WHERE sender_device_id IS NULL OR sender_device_id=''`);
+  await p.query(`UPDATE public.app_chat_messages SET body='' WHERE body IS NULL`);
+  await p.query(`UPDATE public.app_chat_messages SET client_created_at=COALESCE(client_created_at,server_received_at,now()), server_received_at=COALESCE(server_received_at,client_created_at,now())`);
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS app_chat_messages_shop_message_uidx ON public.app_chat_messages(shop_id,message_id)');
+  await p.query('CREATE INDEX IF NOT EXISTS app_chat_messages_shop_received_idx ON public.app_chat_messages(shop_id,server_received_at DESC,message_id)');
+  const r=await p.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='app_chat_messages'");
+  const cols=new Set(r.rows.map(x=>x.column_name));
+  const required=['message_id','shop_id','sender_role','sender_device_id','sender_name','body','client_created_at','server_received_at','delivered_at','read_at'];
+  const missing=required.filter(x=>!cols.has(x)); if(missing.length)throw new Error('app_chat_messages missing columns: '+missing.join(','));
+  console.info('app_chat_messages ready');
+}
+
+async function ensureAdminAnnouncementsTables(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.admin_announcements (
+    announcement_id TEXT PRIMARY KEY, shop_id TEXT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,
+    title TEXT NOT NULL, body TEXT NOT NULL, created_by TEXT NOT NULL DEFAULT 'admin',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), active BOOLEAN NOT NULL DEFAULT TRUE
+  )`);
+  await p.query(`ALTER TABLE public.admin_announcements
+    ADD COLUMN IF NOT EXISTS announcement_id TEXT, ADD COLUMN IF NOT EXISTS shop_id TEXT,
+    ADD COLUMN IF NOT EXISTS title TEXT DEFAULT '', ADD COLUMN IF NOT EXISTS body TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS created_by TEXT DEFAULT 'admin', ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now(),
+    ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT TRUE`);
+  await p.query(`UPDATE public.admin_announcements SET announcement_id='legacy_ann_'||md5(ctid::text) WHERE announcement_id IS NULL OR announcement_id=''`);
+  await p.query(`UPDATE public.admin_announcements SET title='' WHERE title IS NULL`);
+  await p.query(`UPDATE public.admin_announcements SET body='' WHERE body IS NULL`);
+  await p.query(`UPDATE public.admin_announcements SET created_by='admin' WHERE created_by IS NULL OR created_by=''`);
+  await p.query(`UPDATE public.admin_announcements SET created_at=COALESCE(created_at,now()),active=COALESCE(active,TRUE)`);
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS admin_announcements_id_uidx ON public.admin_announcements(announcement_id)');
+  await p.query('CREATE INDEX IF NOT EXISTS admin_announcements_scope_created_idx ON public.admin_announcements(active,shop_id,created_at DESC)');
+  await p.query(`CREATE TABLE IF NOT EXISTS public.announcement_reads (
+    announcement_id TEXT NOT NULL REFERENCES public.admin_announcements(announcement_id) ON DELETE CASCADE,
+    shop_id TEXT NOT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,
+    device_id TEXT NOT NULL, read_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await p.query(`ALTER TABLE public.announcement_reads
+    ADD COLUMN IF NOT EXISTS announcement_id TEXT, ADD COLUMN IF NOT EXISTS shop_id TEXT,
+    ADD COLUMN IF NOT EXISTS device_id TEXT, ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ DEFAULT now()`);
+  await p.query('UPDATE public.announcement_reads SET read_at=COALESCE(read_at,now())');
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS announcement_reads_announcement_shop_device_uidx ON public.announcement_reads(announcement_id,shop_id,device_id)');
+  await p.query('CREATE INDEX IF NOT EXISTS announcement_reads_shop_device_idx ON public.announcement_reads(shop_id,device_id,read_at DESC)');
+  const check=await p.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name=ANY($1::text[])",[['admin_announcements','announcement_reads']]);
+  const found=new Set(check.rows.map(x=>x.table_name+'.'+x.column_name));
+  const required=['admin_announcements.announcement_id','admin_announcements.shop_id','admin_announcements.title','admin_announcements.body','admin_announcements.created_by','admin_announcements.created_at','admin_announcements.active','announcement_reads.announcement_id','announcement_reads.shop_id','announcement_reads.device_id','announcement_reads.read_at'];
+  const missing=required.filter(x=>!found.has(x)); if(missing.length)throw new Error('announcement schema missing columns: '+missing.join(','));
+  console.info('admin_announcements and announcement_reads ready');
+}
+
 async function ensureAppNotificationsTable(){
   const p=Store.getPool();
   await p.query(`CREATE TABLE IF NOT EXISTS public.app_notifications (
-    notification_id TEXT PRIMARY KEY,
-    shop_id TEXT NULL,
+    notification_id TEXT PRIMARY KEY, shop_id TEXT NULL,
     recipient_role TEXT NOT NULL CHECK(recipient_role IN ('admin','manager','worker')),
-    recipient_device_id TEXT NULL,
-    source_event_id TEXT NOT NULL,
-    kind TEXT NOT NULL,
-    title TEXT NOT NULL,
-    body TEXT NOT NULL,
-    target TEXT NOT NULL,
-    payload JSONB NOT NULL DEFAULT '{}'::jsonb,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    read_at TIMESTAMPTZ NULL,
-    CONSTRAINT app_notifications_recipient_event_key UNIQUE(recipient_role,recipient_device_id,source_event_id)
+    recipient_device_id TEXT NULL, source_event_id TEXT NOT NULL, kind TEXT NOT NULL,
+    title TEXT NOT NULL, body TEXT NOT NULL, target TEXT NOT NULL, payload JSONB NOT NULL DEFAULT '{}'::jsonb,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), read_at TIMESTAMPTZ NULL
   )`);
+  await p.query(`ALTER TABLE public.app_notifications
+    ADD COLUMN IF NOT EXISTS notification_id TEXT, ADD COLUMN IF NOT EXISTS shop_id TEXT,
+    ADD COLUMN IF NOT EXISTS recipient_role TEXT DEFAULT 'manager', ADD COLUMN IF NOT EXISTS recipient_device_id TEXT,
+    ADD COLUMN IF NOT EXISTS source_event_id TEXT, ADD COLUMN IF NOT EXISTS kind TEXT DEFAULT 'legacy',
+    ADD COLUMN IF NOT EXISTS title TEXT DEFAULT '', ADD COLUMN IF NOT EXISTS body TEXT DEFAULT '',
+    ADD COLUMN IF NOT EXISTS target TEXT DEFAULT '', ADD COLUMN IF NOT EXISTS payload JSONB DEFAULT '{}'::jsonb,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now(), ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ`);
+  await p.query(`UPDATE public.app_notifications SET notification_id='legacy_ntf_'||md5(ctid::text) WHERE notification_id IS NULL OR notification_id=''`);
+  await p.query(`UPDATE public.app_notifications SET source_event_id='legacy:'||notification_id WHERE source_event_id IS NULL OR source_event_id=''`);
+  await p.query(`UPDATE public.app_notifications SET recipient_role='manager' WHERE recipient_role IS NULL OR recipient_role NOT IN ('admin','manager','worker')`);
+  await p.query(`UPDATE public.app_notifications SET kind=COALESCE(NULLIF(kind,''),'legacy'),title=COALESCE(title,''),body=COALESCE(body,''),target=COALESCE(target,''),payload=COALESCE(payload,'{}'::jsonb),created_at=COALESCE(created_at,now()) WHERE kind IS NULL OR title IS NULL OR body IS NULL OR target IS NULL OR payload IS NULL OR created_at IS NULL`);
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS app_notifications_id_uidx ON public.app_notifications(notification_id)');
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS app_notifications_recipient_event_uidx ON public.app_notifications(recipient_role,recipient_device_id,source_event_id)');
   await p.query('CREATE INDEX IF NOT EXISTS app_notifications_admin_unread_idx ON public.app_notifications(recipient_role,read_at,created_at DESC)');
   await p.query('CREATE INDEX IF NOT EXISTS app_notifications_device_created_idx ON public.app_notifications(recipient_device_id,created_at DESC)');
-  const r=await p.query("SELECT to_regclass('public.app_notifications') AS relation");
-  if(!r.rows[0]?.relation)throw new Error('app_notifications missing');
+  const r=await p.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='app_notifications'");
+  const cols=new Set(r.rows.map(x=>x.column_name));const required=['notification_id','shop_id','recipient_role','recipient_device_id','source_event_id','kind','title','body','target','payload','created_at','read_at'];
+  const missing=required.filter(x=>!cols.has(x));if(missing.length)throw new Error('app_notifications missing columns: '+missing.join(','));
   console.info('app_notifications ready');
 }
 
 async function ensureActivationRequestsTable(){
   const p=Store.getPool();
-  await p.query(`CREATE TABLE IF NOT EXISTS public.activation_requests (request_id TEXT PRIMARY KEY,shop_id TEXT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,device_id TEXT NOT NULL,role TEXT NOT NULL CHECK(role IN ('worker','manager')),app_type TEXT NOT NULL CHECK(app_type IN ('worker','manager')),shop_name_snapshot TEXT NULL,status TEXT NOT NULL DEFAULT 'pending',license_id TEXT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now(),updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
+  await p.query(`CREATE TABLE IF NOT EXISTS public.activation_requests (
+    request_id TEXT PRIMARY KEY, shop_id TEXT NULL REFERENCES public.shops(shop_id) ON DELETE CASCADE,
+    device_id TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('worker','manager')),
+    app_type TEXT NOT NULL CHECK(app_type IN ('worker','manager')), shop_name_snapshot TEXT NULL,
+    status TEXT NOT NULL DEFAULT 'pending', license_id TEXT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(), updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+  )`);
+  await p.query(`ALTER TABLE public.activation_requests
+    ADD COLUMN IF NOT EXISTS request_id TEXT, ADD COLUMN IF NOT EXISTS shop_id TEXT,
+    ADD COLUMN IF NOT EXISTS device_id TEXT, ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'worker',
+    ADD COLUMN IF NOT EXISTS app_type TEXT DEFAULT 'worker', ADD COLUMN IF NOT EXISTS shop_name_snapshot TEXT,
+    ADD COLUMN IF NOT EXISTS status TEXT DEFAULT 'pending', ADD COLUMN IF NOT EXISTS license_id TEXT,
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT now(), ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now()`);
+  await p.query(`UPDATE public.activation_requests SET request_id='legacy_act_'||md5(ctid::text) WHERE request_id IS NULL OR request_id=''`);
+  await p.query(`UPDATE public.activation_requests SET role='worker' WHERE role IS NULL OR role NOT IN ('worker','manager')`);
+  await p.query(`UPDATE public.activation_requests SET app_type=role WHERE app_type IS NULL OR app_type NOT IN ('worker','manager')`);
+  await p.query(`UPDATE public.activation_requests SET status='pending' WHERE status IS NULL OR status=''`);
+  await p.query(`UPDATE public.activation_requests SET created_at=COALESCE(created_at,now()),updated_at=COALESCE(updated_at,created_at,now())`);
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS activation_requests_id_uidx ON public.activation_requests(request_id)');
   await p.query('CREATE INDEX IF NOT EXISTS activation_requests_device_status_idx ON public.activation_requests(device_id,role,status,created_at DESC)');
-  const r=await p.query("SELECT to_regclass('public.activation_requests') AS relation");
-  if(!r.rows[0]?.relation)throw new Error('activation_requests missing');
+  const r=await p.query("SELECT table_name,column_name FROM information_schema.columns WHERE table_schema='public' AND table_name='activation_requests'");
+  const cols=new Set(r.rows.map(x=>x.column_name));const required=['request_id','shop_id','device_id','role','app_type','shop_name_snapshot','status','license_id','created_at','updated_at'];
+  const missing=required.filter(x=>!cols.has(x));if(missing.length)throw new Error('activation_requests missing columns: '+missing.join(','));
   console.info('activation_requests ready');
 }
 async function expirePendingActivationRequests(repo){return repo.query("UPDATE public.activation_requests SET status='expired',updated_at=now() WHERE status='pending' AND created_at<=now()-interval '5 minutes' RETURNING request_id");}
@@ -821,7 +912,7 @@ app.get('/api/admin/chat/messages',requireAdmin,asyncRoute(async(req,res)=>{
   res.json({ok:true,messages});
 }));
 
-app.get('/api/admin/announcements',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query(`SELECT a.announcement_id,a.shop_id,a.title,a.body,a.created_at,COUNT(r.device_id)::int AS read_count FROM admin_announcements a LEFT JOIN announcement_reads r ON r.announcement_id=a.announcement_id GROUP BY a.announcement_id ORDER BY a.created_at DESC LIMIT 500`));res.json({ok:true,announcements:q.rows.map(x=>({...x,createdAt:iso(x.created_at)}))});}));
+app.get('/api/admin/announcements',requireAdmin,asyncRoute(async(req,res)=>{const q=await Store.read(repo=>repo.query(`SELECT a.announcement_id,a.shop_id,a.title,a.body,a.created_at,COUNT(r.device_id)::int AS read_count FROM admin_announcements a LEFT JOIN announcement_reads r ON r.announcement_id=a.announcement_id GROUP BY a.announcement_id,a.shop_id,a.title,a.body,a.created_at ORDER BY a.created_at DESC LIMIT 500`));res.json({ok:true,announcements:q.rows.map(x=>({...x,createdAt:iso(x.created_at)}))});}));
 app.post('/api/admin/announcements',requireAdmin,asyncRoute(async(req,res)=>{const b=req.body||{},title=safeText(b.title,180),body=safeText(b.body,4000),shopId=b.shopId?safeText(b.shopId,120):null;if(!title||!body)return res.status(400).json({ok:false,message:'العنوان والنص مطلوبان'});const result=await Store.withTransaction(async repo=>{if(shopId&&!await repo.getShop(shopId))return{status:404,body:{ok:false,message:'المحل المحدد غير موجود'}};const id=generateId('ann');const q=await repo.query('INSERT INTO admin_announcements(announcement_id,shop_id,title,body,created_by) VALUES($1,$2,$3,$4,$5) RETURNING *',[id,shopId,title,body,'admin']);const shops=shopId?[shopOut(await repo.getShop(shopId))]:await (async()=>{let a=[],off=0,pg;do{pg=await repo.listShops({limit:500,offset:off});a.push(...pg);off+=pg.length;}while(pg.length);return a.map(shopOut)})();for(const sh of shops)await notifyShop(repo,sh.shopId,['manager','worker'],`announcement:${id}:${sh.shopId}`,'announcement','منشور إداري جديد',title,'announcements',{announcementId:id,shopId:sh.shopId});return{status:201,body:{ok:true,announcement:q.rows[0],targetShopCount:shops.length}};});sendResult(res,result);}));
 
 // Backup files stay on the user's device. Server accepts only a manifest + original operation IDs.
@@ -859,9 +950,9 @@ app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Nu
 
 if(require.main===module) {
   if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
-  else Promise.all([ensureRecoveryRequestsTable(),ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable()]).then(()=>{
+  else Promise.all([ensureRecoveryRequestsTable(),ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable(),ensureAppChatMessagesTable(),ensureAdminAnnouncementsTables()]).then(()=>{
     const expiryTimer=setInterval(()=>Store.withTransaction(repo=>expirePendingActivationRequests(repo)).catch(e=>console.error('Activation expiry sweep failed:',e.message)),15000);
     expiryTimer.unref?.();app.listen(PORT,()=>console.log(`Server running on port ${PORT}`));
-  }).catch(e=>{console.error('Startup aborted: required recovery/activation/notification schema is not ready:',e.message);process.exitCode=1;});
+  }).catch(e=>{console.error('Startup aborted: required messaging/announcement/notification/activation schema is not ready:',e.message);process.exitCode=1;});
 }
 module.exports={app};

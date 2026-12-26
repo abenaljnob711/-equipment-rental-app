@@ -864,6 +864,75 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
 #workerChatTop span{display:inline-block!important;font-size:15px!important;line-height:1!important}
 @media(max-width:520px){#workerChatTop{top:14px!important;left:190px!important}}
 </style>
+
+<style id="worker-compact-icons-and-rental-cards">
+/* توحيد الأيقونات في واجهة العامل: مقاس صغير وثابت في جميع الشاشات. */
+.tile-icon,.worker-drawer .drawer-icon,.bottom-rental-nav .nav-symbol,
+.rental-empty-icon,.equipment-picker-header-icon,.worker-chat-card,
+.worker-chat-card span,.worker-header-actions #workerMenuToggle,
+button .icon,button [data-icon],.icon-button svg,button svg,
+.modal-card .modal-icon,.worker-drawer svg {
+  font-size:15px!important;line-height:1!important;
+}
+.tile-icon,.worker-drawer .drawer-icon {
+  width:24px!important;height:24px!important;min-width:24px!important;
+  flex:0 0 24px!important;border-radius:7px!important;
+}
+.bottom-rental-nav .nav-symbol {font-size:15px!important}
+button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px!important}
+.worker-header-actions #workerMenuToggle {font-size:19px!important}
+
+/* بطاقتا الاستلام والتسليم: ارتفاع مضغوط مع إبقاء حقلي التاريخ والوقت قابلين للتحرير. */
+.rental-info-tile.date-tile,.rental-info-tile.date-tile.return {
+  min-height:0!important;height:auto!important;padding:5px 7px!important;
+  gap:4px!important;border-radius:11px!important;align-items:center!important;
+}
+.rental-info-tile.date-tile .tile-content {
+  display:flex!important;flex-direction:column!important;gap:1px!important;
+  min-width:0!important;width:100%!important;
+}
+.rental-info-tile.date-tile label {
+  display:block!important;margin:0!important;font-size:.66rem!important;
+  line-height:1.15!important;
+}
+.rental-info-tile.date-tile input[type="date"],
+.rental-info-tile.date-tile input[type="time"] {
+  display:block!important;width:100%!important;min-width:0!important;
+  min-height:24px!important;height:25px!important;padding:1px 3px!important;
+  font-size:.76rem!important;line-height:1.15!important;
+}
+.rental-info-tile.date-tile .weekday {
+  min-height:0!important;margin:0!important;font-size:.62rem!important;
+  line-height:1.1!important;
+}
+
+/* بطاقة الأيام وأزرار صباحية / 24 ساعة: ارتفاع أقل مع بقاء مساحة اللمس. */
+.days-summary {
+  min-height:0!important;height:auto!important;padding:5px 7px!important;
+  gap:5px!important;border-radius:9px!important;align-items:center!important;
+}
+.days-summary > div {min-width:0!important}
+.days-summary strong {font-size:1rem!important;line-height:1.15!important}
+.days-summary .form-note {font-size:.62rem!important;line-height:1.2!important}
+.billing-mode-switch {
+  min-height:32px!important;height:32px!important;margin-top:3px!important;
+  padding:2px!important;border-radius:999px!important;
+}
+.billing-mode-option {
+  min-height:26px!important;height:26px!important;padding:3px 7px!important;
+  font-size:.74rem!important;line-height:1.1!important;
+}
+.billing-mode-indicator {top:2px!important;bottom:2px!important}
+@media(max-width:520px) {
+  .rental-info-tile.date-tile,.rental-info-tile.date-tile.return {padding:4px 5px!important}
+  .rental-info-tile.date-tile input[type="date"] {font-size:.72rem!important}
+  .rental-info-tile.date-tile input[type="time"] {font-size:.70rem!important}
+  .days-summary {padding:4px 6px!important;gap:4px!important}
+  .billing-mode-switch {min-height:30px!important;height:30px!important}
+  .billing-mode-option {min-height:24px!important;height:24px!important;font-size:.70rem!important}
+}
+</style>
+
 </head>
 <body class="home-worker-mode">
   <div class="container">
@@ -3485,44 +3554,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
     const url=URL.createObjectURL(blob);
     const w=window.open('','_blank');
     if(!w){URL.revokeObjectURL(url);throw new Error('اسمح بفتح نافذة الطباعة أولاً.');}
-    const printHtml='<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:'+width+'mm auto}html,body{margin:0;padding:0;width:'+width+'mm;background:#fff}img{display:block;width:'+width+'mm;height:auto}</style>
-<style id="worker-compact-icons-and-rental-cards">
-/* تصغير موحد لأيقونات العامل في جميع الشاشات دون تغيير محتوى العناصر أو ألوانها. */
-svg { width:15px!important; height:15px!important; max-width:15px!important; max-height:15px!important; }
-.tile-icon,.worker-drawer .drawer-icon,.bottom-rental-nav .nav-symbol,
-[class*="icon"],.nav-symbol,.drawer-icon { font-size:15px!important; line-height:1.05!important; }
-.tile-icon,.worker-drawer .drawer-icon { width:25px!important; height:25px!important; min-width:25px!important; flex:0 0 25px!important; border-radius:8px!important; }
-button svg,.icon-button svg,.worker-drawer svg { width:15px!important;height:15px!important; }
-/* بطاقتا تاريخ الاستلام والتسليم: ضغط الارتفاع مع إبقاء الحقول الأصلية تفاعلية. */
-.rental-info-tile.date-tile,.rental-info-tile.date-tile.return {
-  min-height:0!important;height:auto!important;padding:5px 7px!important;gap:4px!important;
-  border-radius:11px!important;align-items:center!important;
-}
-.rental-info-tile.date-tile .tile-content { display:flex!important;flex-direction:column!important;gap:1px!important;min-width:0!important;width:100%!important; }
-.rental-info-tile.date-tile label { display:block!important;margin:0!important;font-size:.68rem!important;line-height:1.15!important; }
-.rental-info-tile.date-tile input[type="date"],.rental-info-tile.date-tile input[type="time"] {
-  display:block!important;width:100%!important;min-width:0!important;min-height:27px!important;height:27px!important;
-  padding:1px 3px!important;font-size:.76rem!important;line-height:1.15!important;
-}
-.rental-info-tile.date-tile .weekday { min-height:0!important;margin:0!important;font-size:.62rem!important;line-height:1.1!important; }
-/* بطاقة الأيام المحسوبة وخيارا صباحية و24 ساعة. */
-.days-summary { min-height:0!important;height:auto!important;padding:5px 7px!important;gap:5px!important;border-radius:10px!important;align-items:center!important; }
-.days-summary>div { min-width:0!important; }
-.days-summary strong { font-size:1.1rem!important;line-height:1.15!important; }
-.days-summary .form-note { font-size:.64rem!important;line-height:1.2!important; }
-.billing-mode-switch { min-height:32px!important;height:32px!important;margin-top:3px!important;padding:2px!important;border-radius:999px!important; }
-.billing-mode-option { min-height:26px!important;height:26px!important;padding:3px 7px!important;font-size:.74rem!important;line-height:1.1!important; }
-.billing-mode-indicator { top:2px!important;bottom:2px!important; }
-@media(max-width:520px) {
- .rental-info-tile.date-tile,.rental-info-tile.date-tile.return { padding:4px 5px!important; }
- .rental-info-tile.date-tile input[type="date"] { font-size:.72rem!important; }
- .rental-info-tile.date-tile input[type="time"] { font-size:.70rem!important; }
- .days-summary { padding:4px 6px!important;gap:4px!important; }
- .billing-mode-switch { min-height:30px!important;height:30px!important; }
- .billing-mode-option { min-height:24px!important;height:24px!important;font-size:.70rem!important; }
-}
-</style>
-</head><body><img src="'+url+'"></body></html>';
+    const printHtml='<!doctype html><html dir="rtl"><head><meta charset="utf-8"><title>طباعة الفاتورة</title><style>@page{margin:0;size:'+width+'mm auto}html,body{margin:0;padding:0;width:'+width+'mm;background:#fff}img{display:block;width:'+width+'mm;height:auto}</style></head><body><img src="'+url+'"></body></html>';
     w.onload=function(){try{w.focus();w.print();}finally{setTimeout(function(){URL.revokeObjectURL(url);},30000);}};
     w.document.open();w.document.write(printHtml);w.document.close();
   }
@@ -3574,7 +3606,7 @@ button svg,.icon-button svg,.worker-drawer svg { width:15px!important;height:15p
 })();
 </script>
 
-<script src="mustajer-feature-center.js"></script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
+<script>(function(){var local=document.createElement('script');local.src='mustajer-feature-center.js';local.onerror=function(){var base=(localStorage.getItem('mustajer_worker_api_url')||'https://equipment-rental-app-4zpm.onrender.com').replace(/\/+$/,'');var remote=document.createElement('script');remote.src=base+'/mustajer-feature-center.js';remote.onerror=function(){console.error('Mustajer feature center failed to load from both app assets and server.');};document.head.appendChild(remote);};document.head.appendChild(local);})();</script><script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
 
 </body>
 </html>
