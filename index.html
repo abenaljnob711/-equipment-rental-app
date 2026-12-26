@@ -933,8 +933,27 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 }
 </style>
 
+
+<style id="mustajer-startup-screen-style">
+#mustajerStartupScreen{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#0f172a);color:var(--text,#f8fafc);font-family:inherit;direction:rtl}
+#mustajerStartupScreen[hidden]{display:none!important}
+#mustajerStartupCard{width:min(100%,340px);padding:26px 22px;border:1px solid var(--border,#334155);border-radius:18px;background:var(--card,#172033);box-shadow:0 18px 55px #0005;text-align:center}
+#mustajerStartupSpinner{width:42px;height:42px;margin:0 auto 16px;border:4px solid var(--border,#64748b);border-top-color:var(--primary,#3b82f6);border-radius:50%;animation:mustajerStartupSpin .8s linear infinite}
+#mustajerStartupTitle{font-size:1.08rem;font-weight:800;margin:0 0 8px}
+#mustajerStartupMessage{font-size:.86rem;color:var(--muted,#94a3b8);line-height:1.7;margin:0}
+#mustajerStartupRetry{display:none;margin:16px auto 0;padding:10px 18px;border:0;border-radius:10px;background:var(--primary,#2563eb);color:#fff;font:inherit;font-weight:800;cursor:pointer}
+#mustajerStartupScreen.failed #mustajerStartupSpinner{display:none}
+#mustajerStartupScreen.failed #mustajerStartupRetry{display:inline-block}
+@keyframes mustajerStartupSpin{to{transform:rotate(360deg)}}
+</style>
+
 </head>
-<body class="home-worker-mode">
+<body class="home-worker-mode" data-app-role="worker">
+<div id="mustajerStartupScreen" role="status" aria-live="polite">
+  <div id="mustajerStartupCard"><div id="mustajerStartupSpinner" aria-hidden="true"></div><h2 id="mustajerStartupTitle">جاري التهيئة</h2><p id="mustajerStartupMessage">قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...</p><button id="mustajerStartupRetry" type="button">إعادة المحاولة</button></div>
+</div>
+<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null;window.__mustajerBootDone=()=>{root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{if(!root)return;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
+
   <div class="container">
     <!-- الشريط العلوي -->
     <div class="header">
@@ -1510,7 +1529,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
       if(!shopId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
       try{
-        const res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});
+        const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;try{res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",signal:verifyController.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});}finally{clearTimeout(verifyTimer);}
         const data=await res.json().catch(()=>({}));
         if(!res.ok||data.ok!==true||data.role!=="worker"){
           if(data.code==='DEVICE_REVOKED') {await clearWorkerNativeActivation();setWorkerActivationPrompt(true);}
@@ -1518,7 +1537,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           throw new Error(data.message||"تعذر التحقق من تفعيل العامل.");
         }
         shopIdInput.value=data.shopId;localStorage.setItem(STORAGE.shopId,data.shopId);await saveWorkerActivationNative(data);setWorkerActivationPrompt(false);clearLockScreen();await startAuthorizedWorker();
-      }catch(err){if(workerNativeActivationRestored)setWorkerActivationPrompt(false);triggerLockScreen(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.");}
+      }catch(err){if(workerNativeActivationRestored)setWorkerActivationPrompt(false);if(workerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||String(err?.message||'').includes('تعذر تنفيذ طلب الاتصال'))){const hasSavedWorkerData=[STORAGE.inventory,STORAGE.rentals,STORAGE.rules].some(key=>localStorage.getItem(key)!==null);clearLockScreen();await startAuthorizedWorker();if(!hasSavedWorkerData)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}triggerLockScreen(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.");}
     }
 
 
@@ -1573,14 +1592,14 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 
       const idem=await mustajerIdempotencyHeaders(url,options);
       Object.assign(headers,idem.headers);
-      let res;
+      let res;const requestController=new AbortController();const requestTimer=setTimeout(()=>requestController.abort(),10000);
       try {
-        res = await fetch(url, { ...options, headers });
+        res = await fetch(url, { ...options, signal:options.signal||requestController.signal, headers });
         if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
       } catch (networkErr) {
         const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة");
         throw new Error(`تعذر تنفيذ طلب الاتصال: ${detail}. تحقق من رابط السيرفر واتصال الإنترنت وشهادة HTTPS.`);
-      }
+      } finally { clearTimeout(requestTimer); }
 
       const contentType = res.headers.get("content-type") || "";
       let data;
@@ -3373,7 +3392,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     });
     bootstrapBtn.addEventListener('click',async()=>{await loadBootstrap({preserveDraft:true,quiet:true});});
 
-    (function init() {
+    async function initializeWorkerApp() {
+      window.__mustajerBootStart?.();
       apiUrlInput.value = localStorage.getItem(STORAGE.apiUrl) || DEFAULT_API_URL;
       shopIdInput.value = localStorage.getItem(STORAGE.shopId) || "";
 
@@ -3409,8 +3429,11 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       renderInventory();
       renderRentals();
       updateBillingCalculation();
-      verifyWorkerActivation();
-    })();
+      await verifyWorkerActivation();
+      window.__mustajerBootDone?.();
+    }
+    window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyWorkerActivation();window.__mustajerBootDone?.();};
+    initializeWorkerApp().catch(error=>window.__mustajerBootFail?.(error?.message||'تعذر تجهيز تطبيق العامل.',window.__mustajerRetryInitialization));
 
     function captureWorkerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id&&el.type!=='hidden').map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
     function restoreWorkerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&el.tagName==='SELECT'){if([...el.options].some(o=>o.value===item.value))el.value=item.value;}else if(el.value!==item.value)el.value=item.value;}}
