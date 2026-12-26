@@ -1396,7 +1396,26 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
     });
     document.getElementById("workerActivationCodeInput").addEventListener("change",e=>{e.target.value=e.target.value.trim();});
 
+    const nativeActivationStore = () => window.Capacitor?.Plugins?.MustajerDeviceLock || null;
+    let workerNativeActivationRestored=false;
+    function setWorkerActivationPrompt(visible){const field=document.getElementById('workerActivationCodeInput')?.closest('.field');const button=document.getElementById('activateWorkerBtn');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
+    async function saveWorkerActivationNative(data){
+      const plugin=nativeActivationStore(); if(!plugin?.saveActivation) return false;
+      try{await plugin.saveActivation({deviceId:deviceIdInput.value.trim(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,''),role:'worker'});workerNativeActivationRestored=true;setWorkerActivationPrompt(false);return true;}catch(e){console.warn('Native activation persistence failed',e);return false;}
+    }
+    async function restoreWorkerActivationNative(){
+      const plugin=nativeActivationStore(); if(!plugin?.loadActivation) return false;
+      try{const saved=await plugin.loadActivation();if(!saved?.found||!saved.activated||saved.role!=='worker')return false;
+        if(saved.deviceId){deviceIdInput.value=saved.deviceId;localStorage.setItem(STORAGE.deviceId,saved.deviceId);}
+        if(saved.shopId){shopIdInput.value=saved.shopId;localStorage.setItem(STORAGE.shopId,saved.shopId);}
+        if(saved.apiUrl){apiUrlInput.value=saved.apiUrl;localStorage.setItem(STORAGE.apiUrl,saved.apiUrl);}
+        workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return workerNativeActivationRestored;
+      }catch(e){console.warn('Native activation restore failed',e);return false;}
+    }
+    async function clearWorkerNativeActivation(){try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem(STORAGE.shopId);}
+
     async function activateWorker(){
+      setWorkerActivationPrompt(true);
       const code=document.getElementById("workerActivationCodeInput").value.trim();
       const apiUrl=(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,"");
       const deviceId=(deviceIdInput.value||"").trim();
@@ -1405,7 +1424,7 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
         const res=await fetch(`${apiUrl}/api/auth/activate`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,deviceId,role:"worker"})});
         const data=await res.json().catch(()=>({}));
         if(!res.ok||data.ok!==true||data.role!=="worker")throw new Error(data.message||"فشل تفعيل العامل.");
-        localStorage.setItem(STORAGE.apiUrl,apiUrl);localStorage.setItem(STORAGE.shopId,data.shopId);localStorage.setItem(STORAGE.deviceId,deviceId);
+        localStorage.setItem(STORAGE.apiUrl,apiUrl);localStorage.setItem(STORAGE.shopId,data.shopId);localStorage.setItem(STORAGE.deviceId,deviceId);await saveWorkerActivationNative(data);
         shopIdInput.value=data.shopId;apiUrlInput.value=apiUrl;document.getElementById("workerActivationCodeInput").value="";
         if(data.subscription?.active===false)throw new Error(data.subscription.expired?"انتهى اشتراك المحل.":"اشتراك المحل غير نشط.");
         clearLockScreen();await startAuthorizedWorker();return true;
@@ -1413,19 +1432,26 @@ input[type="date"],input[type="time"]{direction:ltr;text-align:left}
     }
 
     async function verifyWorkerActivation(){
-      triggerLockScreen("جاري التحقق من تفعيل تطبيق العامل...");
-      const apiUrl=(apiUrlInput.value||localStorage.getItem(STORAGE.apiUrl)||DEFAULT_API_URL).trim().replace(/\/+$/,"");
-      const deviceId=(deviceIdInput.value||localStorage.getItem(STORAGE.deviceId)||"").trim();
-      const shopId=localStorage.getItem(STORAGE.shopId)||"";
+      const restored=await restoreWorkerActivationNative();
+      setWorkerActivationPrompt(!restored);
+      triggerLockScreen(restored?"جاري استعادة تفعيل تطبيق العامل والتحقق منه...":"أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");
+      const apiUrl=(apiUrlInput.value||localStorage.getItem(STORAGE.apiUrl)||DEFAULT_API_URL).trim().replace(/\/+$/,'');
+      const deviceId=(deviceIdInput.value||localStorage.getItem(STORAGE.deviceId)||'').trim();
+      const shopId=localStorage.getItem(STORAGE.shopId)||'';
       apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
-      if(!shopId){triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
+      if(!shopId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
       try{
         const res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});
         const data=await res.json().catch(()=>({}));
-        if(!res.ok||data.ok!==true||data.role!=="worker")throw new Error(data.message||"الجهاز غير مفعّل؛ أدخل كود العامل.");
-        shopIdInput.value=data.shopId;localStorage.setItem(STORAGE.shopId,data.shopId);clearLockScreen();await startAuthorizedWorker();
-      }catch(err){triggerLockScreen(err.message||"تعذر التحقق من التفعيل.");}
+        if(!res.ok||data.ok!==true||data.role!=="worker"){
+          if(data.code==='DEVICE_REVOKED') {await clearWorkerNativeActivation();setWorkerActivationPrompt(true);}
+          else setWorkerActivationPrompt(false);
+          throw new Error(data.message||"تعذر التحقق من تفعيل العامل.");
+        }
+        shopIdInput.value=data.shopId;localStorage.setItem(STORAGE.shopId,data.shopId);await saveWorkerActivationNative(data);setWorkerActivationPrompt(false);clearLockScreen();await startAuthorizedWorker();
+      }catch(err){if(workerNativeActivationRestored)setWorkerActivationPrompt(false);triggerLockScreen(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.");}
     }
+
 
     async function startAuthorizedWorker(){
       loadShiftFromStorage();

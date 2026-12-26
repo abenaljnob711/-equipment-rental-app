@@ -1008,7 +1008,15 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
       }
     }
 
+    const nativeManagerActivationStore = () => window.Capacitor?.Plugins?.MustajerDeviceLock || null;
+    let managerNativeActivationRestored=false;
+    function setManagerActivationPrompt(visible){const field=document.getElementById('managerActivationCodeInput')?.closest('.field');const button=document.querySelector('#sharedLockScreen button[onclick*="recheckSubscriptionFromLock"]');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
+    async function saveManagerActivationNative(data){const plugin=nativeManagerActivationStore();if(!plugin?.saveActivation)return false;try{await plugin.saveActivation({deviceId:getOrCreateDeviceId(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:getServerUrl(),role:'manager'});managerNativeActivationRestored=true;setManagerActivationPrompt(false);return true;}catch(e){console.warn('Native activation persistence failed',e);return false;}}
+    async function restoreManagerActivationNative(){const plugin=nativeManagerActivationStore();if(!plugin?.loadActivation)return false;try{const saved=await plugin.loadActivation();if(!saved?.found||!saved.activated||saved.role!=='manager')return false;if(saved.deviceId)localStorage.setItem(DEVICE_ID_STORAGE_KEY,saved.deviceId);if(saved.shopId)localStorage.setItem(SHOP_ID_KEY,saved.shopId);if(saved.apiUrl)localStorage.setItem(SERVER_URL_KEY,saved.apiUrl);const d=document.getElementById('mgrServerUrlInput'),sh=document.getElementById('mgrShopIdInput');if(d&&saved.apiUrl)d.value=saved.apiUrl;if(sh&&saved.shopId)sh.value=saved.shopId;managerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return managerNativeActivationRestored;}catch(e){console.warn('Native activation restore failed',e);return false;}}
+    async function clearManagerNativeActivation(){try{await nativeManagerActivationStore()?.clearActivation?.();}catch(e){}managerNativeActivationRestored=false;localStorage.removeItem(SHOP_ID_KEY);}
+
     async function recheckSubscriptionFromLock() {
+      setManagerActivationPrompt(true);
       const srv = (document.getElementById('lockServerUrlInput').value || '').trim().replace(/\/+$/, '');
       const code = (document.getElementById('managerActivationCodeInput').value || '').trim();
       const deviceId = getOrCreateDeviceId();
@@ -1022,6 +1030,7 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
         document.getElementById('mgrServerUrlInput').value = srv;
         document.getElementById('mgrShopIdInput').value = data.shopId;
         localStorage.setItem('mustajer_manager_role','manager');
+        await saveManagerActivationNative(data);
         document.getElementById('managerActivationCodeInput').value = '';
         if (data.subscription && data.subscription.active === false) throw new Error(data.subscription.expired ? 'انتهى اشتراك المحل.' : 'اشتراك المحل غير نشط.');
         await syncFromServer(true);
@@ -1029,18 +1038,26 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
     }
 
     async function verifyManagerActivation() {
-      showLockScreen('جاري التحقق من تفعيل تطبيق المدير...');
+      const restored=await restoreManagerActivationNative();
+      setManagerActivationPrompt(!restored);
+      showLockScreen(restored?'جاري استعادة تفعيل تطبيق المدير والتحقق منه...':'أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
       const srv=getServerUrl(), deviceId=getOrCreateDeviceId(), savedShop=getShopId();
-      if(!savedShop){showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
+      if(!savedShop){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
       try {
         const res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});
         const data=await res.json().catch(()=>({}));
-        if(!res.ok||data.ok!==true||data.role!=='manager')throw new Error(data.message||'الجهاز غير مفعّل. أدخل كود التفعيل.');
+        if(!res.ok||data.ok!==true||data.role!=='manager'){
+          if(data.code==='DEVICE_REVOKED'){await clearManagerNativeActivation();setManagerActivationPrompt(true);}
+          else setManagerActivationPrompt(false);
+          throw new Error(data.message||'تعذر التحقق من تفعيل المدير.');
+        }
         document.getElementById('mgrShopIdInput').value=data.shopId;
+        await saveManagerActivationNative(data);
         persistConnectionPrefs(srv,data.shopId);
+        setManagerActivationPrompt(false);
         hideLockScreen(data.subscription?.remainingDays||0);
         await syncFromServer();
-      } catch(err){showLockScreen(err.message||'تعذر التحقق من تفعيل المدير.');}
+      } catch(err){if(managerNativeActivationRestored)setManagerActivationPrompt(false);showLockScreen(err.message||'تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.');}
     }
 
 

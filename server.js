@@ -294,9 +294,30 @@ app.post(['/auth/activate','/api/auth/activate'],asyncRoute(async(req,res)=>{
   }
 }));
 app.post(['/auth/verify-device','/api/auth/verify-device'],asyncRoute(async(req,res)=>{
-  const {deviceId,shopId}=req.body||{};if(!deviceId)return res.status(400).json({ok:false,valid:false,message:'معرف الجهاز مطلوب'});const l=await Store.read(async r=>{const found=shopId?await r.findLicenseByDeviceAndId(deviceId,req.body.licenseId||''):null;return found;});
-  let license=l;if(!license){const matches=await Store.read(r=>r.findLicensesByDeviceRole(deviceId,'manager'));const workers=await Store.read(r=>r.findLicensesByDeviceRole(deviceId,'worker'));license=[...matches,...workers].find(x=>!shopId||x.shop_id===shopId)||null;}
-  const shop=license?shopOut(await Store.read(r=>r.getShop(license.shop_id))):null;if(!license||!license.active||!shop||!shop.active)return res.status(403).json({ok:false,valid:false,message:'الجهاز غير مفعّل أو تم إيقاف الترخيص'});const sub=subscriptionStatus(shop);res.json({ok:true,valid:true,shopId:shop.shopId,shopName:shop.shopName,logoData:shop.logoData||null,planType:shop.planType,expiresAt:shop.expiresAt,subscription:sub,settlementOnly:!sub.active,role:license.role});
+  const {deviceId,shopId}=req.body||{};
+  const requestedRole=String(req.body?.role||'').trim();
+  if(!deviceId)return res.status(400).json({ok:false,valid:false,message:'معرف الجهاز مطلوب'});
+  if(requestedRole && !['manager','worker'].includes(requestedRole))return res.status(400).json({ok:false,valid:false,message:'دور الجهاز غير صحيح'});
+  const license=await Store.read(async repo=>{
+    if(req.body?.licenseId){
+      const exact=await repo.findLicenseByDeviceAndId(deviceId,String(req.body.licenseId));
+      if(exact && (!shopId||exact.shop_id===shopId) && (!requestedRole||exact.role===requestedRole))return exact;
+      return null;
+    }
+    const roles=requestedRole?[requestedRole]:['manager','worker'];
+    for(const role of roles){
+      const matches=await repo.findLicensesByDeviceRole(deviceId,role);
+      const found=matches.find(x=>!shopId||x.shop_id===shopId);
+      if(found)return found;
+    }
+    return null;
+  });
+  if(!license)return res.status(403).json({ok:false,valid:false,code:'DEVICE_REVOKED',message:'الجهاز غير مرتبط بترخيص مفعّل لهذا الدور'});
+  if(!license.active)return res.status(403).json({ok:false,valid:false,code:'DEVICE_REVOKED',message:'تم إيقاف ترخيص هذا الجهاز'});
+  const shop=shopOut(await Store.read(repo=>repo.getShop(license.shop_id)));
+  if(!shop||!shop.active)return res.status(403).json({ok:false,valid:false,code:'SHOP_INACTIVE',message:'المحل موقوف حالياً؛ تواصل مع الإدارة الرسمية'});
+  const sub=subscriptionStatus(shop);
+  res.json({ok:true,valid:true,shopId:shop.shopId,shopName:shop.shopName,logoData:shop.logoData||null,planType:shop.planType,expiresAt:shop.expiresAt,subscription:sub,settlementOnly:!sub.active,role:license.role});
 }));
 
 app.post(['/auth/forgot-password/request','/api/auth/forgot-password/request'],asyncRoute(async(req,res)=>{
@@ -628,7 +649,7 @@ app.get('/api/admin/activation-requests',requireAdmin,asyncRoute(async(req,res)=
     await expirePendingActivationRequests(repo);
     return repo.query(`SELECT a.*,s.shop_name FROM public.activation_requests a LEFT JOIN shops s ON s.shop_id=a.shop_id ORDER BY a.created_at DESC LIMIT 500`);
   });
-  const shops=await Store.read(async repo=>{let all=[],offset=0,page;do{page=await repo.listShops({limit:500,offset});all.push(...page);offset+=page.length;}while(page.length);return all.map(r=>{const s=shopOut(r);return{shopId:s.shopId,shopName:s.shopName,active:s.active};});});
+  const shops=await Store.read(async repo=>{let all=[],offset=0,page;do{page=await repo.listShops({limit:500,offset});all.push(...page);offset+=page.length;}while(page.length);const out=[];for(const row of all){const shop=shopOut(row),licenses=await repo.listLicenses(shop.shopId);for(const role of ['manager','worker']){const occupied=licenses.some(l=>l.role===role&&l.active===true&&!!l.device_id);out.push({shopId:shop.shopId,shopName:shop.shopName,active:shop.active,role,roleLabel:role==='manager'?'مدير المحل':'العامل',available:!occupied});}}return out;});
   res.json({ok:true,shops,requests:rows.rows.map(r=>({requestId:r.request_id,shopId:r.shop_id,shopName:r.shop_name||r.shop_name_snapshot,deviceId:r.device_id,role:r.role,appType:r.app_type,status:r.status,createdAt:iso(r.created_at)}))});
 }));
 app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRoute(async(req,res)=>{
@@ -652,18 +673,33 @@ app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRou
     }else if(a.role==='manager'){
       const requestedShopName=safeText(a.shop_name_snapshot,180);
       if(!requestedShopName)return{status:400,body:{ok:false,message:'اسم المحل غير موجود في طلب المدير؛ لم يتم إنشاء محل'}};
-      const newShopId=generateId('shop');
-      const created=await repo.insertShop({shopId:newShopId,shopName:requestedShopName,maxDevices:2,planType:'free',months:null,days:null,subscriptionPrice:0,subscriptionCurrency:null,expiresAt:null,active:true,createdAt:now(),updatedAt:now()});
-      if(!created)return{status:409,body:{ok:false,message:'تعذر إنشاء محل المدير؛ حاول مرة أخرى'}};
-      shop=shopOut(created);
+      await repo.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`mustajer-shop-name:${requestedShopName.toLowerCase()}`]);
+      const sameName=await repo.query('SELECT * FROM public.shops WHERE lower(trim(shop_name))=lower(trim($1)) ORDER BY created_at FOR UPDATE',[requestedShopName]);
+      if(sameName.rows.length){
+        const namedShops=sameName.rows.map(shopOut);
+        for(const candidate of namedShops){
+          const managerSlot=await repo.query("SELECT id,device_id,active FROM public.licenses WHERE shop_id=$1 AND role='manager' AND active=true ORDER BY created_at DESC LIMIT 1 FOR UPDATE",[candidate.shopId]);
+          if(managerSlot.rows[0])return{status:409,body:{ok:false,message:'يوجد مدير محل مفعّل بهذا الاسم بالفعل؛ لم يتم إنشاء محل مكرر.'}};
+        }
+        shop=namedShops[0];
+      }else{ 
+        const newShopId=generateId('shop');
+        const created=await repo.insertShop({shopId:newShopId,shopName:requestedShopName,maxDevices:2,planType:'free',months:null,days:null,subscriptionPrice:0,subscriptionCurrency:null,expiresAt:null,active:true,createdAt:now(),updatedAt:now()});
+        if(!created)return{status:409,body:{ok:false,message:'تعذر إنشاء محل المدير؛ حاول مرة أخرى'}};
+        shop=shopOut(created);
+      }
     }else{
       return{status:400,body:{ok:false,message:'نوع طلب التفعيل غير مدعوم'}};
     }
 
-    const existing=await repo.query('SELECT * FROM public.licenses WHERE shop_id=$1 AND role=$2 AND (device_id=$3 OR device_id IS NULL) ORDER BY CASE WHEN device_id=$3 THEN 0 ELSE 1 END,created_at DESC LIMIT 1 FOR UPDATE',[shop.shopId,a.role,a.device_id]);
-    const code=generateSixDigitCode(),licenseId=existing.rows[0]?.id||generateId('lic');
+    await repo.query('SELECT pg_advisory_xact_lock(hashtext($1))',[`mustajer-license-role:${shop.shopId}:${a.role}`]);
+    const existing=await repo.query('SELECT * FROM public.licenses WHERE shop_id=$1 AND role=$2 ORDER BY CASE WHEN device_id=$3 THEN 0 ELSE 1 END,created_at DESC FOR UPDATE',[shop.shopId,a.role,a.device_id]);
+    const occupied=existing.rows.find(l=>l.active===true&&!!l.device_id&&l.device_id!==a.device_id);
+    if(occupied)return{status:409,body:{ok:false,message:a.role==='manager'?'هذا المحل لديه مدير مفعّل بالفعل.':'هذا المحل لديه عامل مفعّل بالفعل؛ لا يمكن إنشاء ترخيص عامل ثانٍ.'}};
+    const reusable=existing.rows.find(l=>l.device_id===a.device_id)||existing.rows.find(l=>!l.active)||existing.rows.find(l=>!l.device_id);
+    const code=generateSixDigitCode(),licenseId=reusable?.id||generateId('lic');
     let license;
-    if(existing.rows[0]){
+    if(reusable){
       license=await repo.updateLicense(shop.shopId,licenseId,{verificationCodeHash:sha256(code),deviceId:a.device_id,active:true,activatedAt:now(),updatedAt:now()});
     }else{
       const bound=(await repo.listLicenses(shop.shopId)).filter(x=>x.active&&x.device_id).length;
@@ -671,6 +707,7 @@ app.post('/api/admin/activation-requests/:requestId/issue',requireAdmin,asyncRou
       license=await repo.insertLicense(shop.shopId,{id:licenseId,verificationCodeHash:sha256(code),role:a.role,deviceId:a.device_id,active:true,createdAt:now(),activatedAt:now()});
     }
     if(!license)return{status:409,body:{ok:false,message:'تعذر إنشاء أو تحديث ترخيص الجهاز'}};
+    await repo.query('UPDATE public.licenses SET active=false,updated_at=now() WHERE shop_id=$1 AND role=$2 AND id<>$3 AND active=true',[shop.shopId,a.role,licenseId]);
     await repo.query("UPDATE public.activation_requests SET shop_id=$2,status='code_issued',license_id=$3,updated_at=now() WHERE request_id=$1",[a.request_id,shop.shopId,licenseId]);
     await addAppNotification(repo,{shopId:shop.shopId,role:a.role,deviceId:a.device_id,sourceEventId:`activation-code:${a.request_id}`,kind:'activation_code_issued',title:'تم إصدار كود التفعيل',body:`وصل كودك من الإدارة: ${code}`,target:'activation',payload:{requestId:a.request_id,shopId:shop.shopId,shopName:shop.shopName,verificationCode:code}});
     return{status:201,body:{ok:true,requestId:a.request_id,shopId:shop.shopId,shopName:shop.shopName,role:a.role,verificationCode:code}};
