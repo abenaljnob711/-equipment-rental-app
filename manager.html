@@ -532,28 +532,6 @@ body.light-mode #rentalAuditCard button.btn-ghost:hover {
 </style>
 
 
-
-<style id="mustajer-manager-color-scheme-and-compact-rental">
-:root{color-scheme:dark;--input-bg:#0b1220}
-body{color-scheme:dark}
-body:not(.light-mode) input,body:not(.light-mode) select,body:not(.light-mode) textarea{background:var(--input-bg,#0b1220)!important;color:var(--text,#f8fafc)!important;border-color:var(--border,#334155)!important;color-scheme:dark}
-body.light-mode{color-scheme:light;--input-bg:#f8fafc!important}
-body.light-mode input,body.light-mode select,body.light-mode textarea{background:var(--input-bg,#f8fafc)!important;color:var(--text,#172033)!important;border-color:var(--border,#cbd5e1)!important;color-scheme:light}
-#sec-rentals>.card,#sec-rentals .card{margin-bottom:12px}
-#managerRentalCreatePanel{margin-bottom:14px!important;padding:10px!important}
-#managerRentalCreatePanel .mw-two{gap:10px;margin-bottom:12px}
-#managerRentalCreatePanel .mw-tile,#managerRentalCreatePanel .mw-date-tile{gap:7px;padding:8px;min-width:0}
-#managerRentalCreatePanel .mw-date-tile{padding:7px!important}
-#managerRentalCreatePanel .mw-icon{font-size:14px;flex-basis:16px}
-#managerRentalCreatePanel #mwItemSearch{margin-bottom:7px}
-#managerRentalCreatePanel #mwSearchResults{margin:6px 0 8px}
-#managerRentalCreatePanel #mwItem{margin-top:5px!important}
-#managerRentalCreatePanel .mw-days{margin:9px 0;padding:8px}
-#managerRentalCreatePanel .mw-date-tile input{min-height:30px;padding:4px 5px;font-variant-numeric:tabular-nums}
-#managerRentalCreatePanel input[type=date],#managerRentalCreatePanel input[type=time],#managerDateTimeEditModal input[type=date],#managerDateTimeEditModal input[type=time]{direction:ltr;font-variant-numeric:tabular-nums}
-</style>
-<script id="mustajer-manager-latin-date-time">(()=>{const fix=root=>{(root||document).querySelectorAll?.('input[type="date"],input[type="time"],input[type="datetime-local"]').forEach(el=>{el.lang='en-GB';el.setAttribute('lang','en-GB');el.style.direction='ltr';});};fix(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches?.('input[type="date"],input[type="time"],input[type="datetime-local"]')){n.lang='en-GB';n.style.direction='ltr';}fix(n);}}))).observe(document.documentElement,{subtree:true,childList:true});})();</script>
-
 <style id="mustajer-startup-screen-style">
 #mustajerStartupScreen{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg,#0f172a);color:var(--text,#f8fafc);font-family:inherit;direction:rtl}
 #mustajerStartupScreen[hidden]{display:none!important}
@@ -567,12 +545,32 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
 @keyframes mustajerStartupSpin{to{transform:rotate(360deg)}}
 </style>
 
+
+<style id="mustajer-manager-input-theme-fix">
+:root{color-scheme:dark}
+body{color-scheme:dark}
+body:not(.light-mode) input,body:not(.light-mode) select,body:not(.light-mode) textarea{background:var(--input-bg,#0b1220)!important;color:var(--text,#f8fafc)!important;border-color:var(--border,#334155)!important;color-scheme:dark}
+body.light-mode{color-scheme:light}
+body.light-mode input,body.light-mode select,body.light-mode textarea{background:#f8fafc!important;color:#172033!important;border-color:#cbd5e1!important;color-scheme:light}
+input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!important;text-align:left!important;font-variant-numeric:lining-nums tabular-nums!important;font-feature-settings:"lnum" 1,"tnum" 1}
+.manager-worker-rental .mw-two{gap:11px;margin-bottom:12px}
+.manager-worker-rental .mw-tile{gap:8px;padding:9px;min-width:0}
+.manager-worker-rental .mw-icon{font-size:14px;flex-basis:17px;width:17px}
+.manager-worker-rental .mw-block .mw-inline{gap:7px;margin-bottom:8px}
+.manager-worker-rental .mw-block select{display:block;margin-top:3px}
+.manager-worker-rental .mw-date-tile{padding:7px!important}
+.manager-worker-rental .mw-date-tile label{margin:1px 0;font-size:.7rem}
+.manager-worker-rental .mw-date-tile input{min-height:30px;padding:3px 6px}
+.manager-worker-rental .mw-days{padding:8px;gap:5px 8px;margin:8px 0;border-radius:13px}
+.manager-worker-rental .mw-days>div:first-child strong{font-size:1.12rem}
+@media(max-width:520px){.manager-worker-rental .mw-two{gap:9px;margin-bottom:10px}.manager-worker-rental .mw-tile{padding:8px}.manager-worker-rental .mw-date-tile{padding:6px!important}}
+</style>
 </head>
 <body data-app-role="manager">
 <div id="mustajerStartupScreen" role="status" aria-live="polite">
   <div id="mustajerStartupCard"><div id="mustajerStartupSpinner" aria-hidden="true"></div><h2 id="mustajerStartupTitle">جاري التهيئة</h2><p id="mustajerStartupMessage">قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...</p><button id="mustajerStartupRetry" type="button">إعادة المحاولة</button></div>
 </div>
-<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null,failed=false;window.__mustajerBootDone=()=>{if(!failed)root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;failed=true;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{if(!root)return;failed=false;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
+<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null,failed=false;window.__mustajerBootDone=()=>{if(!failed)root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;failed=true;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{failed=false;if(!root)return;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
 
   <button type="button" id="managerMenuToggle" class="app-menu-toggle" aria-label="فتح القائمة">☰</button><button type="button" id="managerRefreshTop">تحديث البيانات</button>
   <div id="managerMenuBackdrop" class="app-drawer-backdrop"></div>
@@ -591,7 +589,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         الاشتراك منتهٍ أو غير مفعل
       </h2>
       <p id="lockReasonText" style="font-size: 0.86rem; color: #cbd5e1; margin-bottom: 12px; line-height: 1.75;">
-        هذا الاشتراك مشترك بين المدير والمحل عبر السيرفر. تحقق من بيانات ربط التطبيق أو رابط السيرفر، أو تواصل مع الإدارة للتجديد.
+        هذا الاشتراك مشترك بين المدير والمحل عبر السيرفر. تحقق من معرّف المحل ورابط السيرفر أو تواصل مع الإدارة للتجديد.
       </p>
 
       <div style="background: var(--input-bg); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; font-size: 0.82rem; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -631,7 +629,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       <div class="card">
         <div class="card-title">
           <span>مراقبة الحركة اليومية (<span class="num-en" id="todayDateLabel"></span>)</span>
-          <span style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="btn btn-secondary btn-sm" id="managerChatJump">الدردشة</button></span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap"></span>
         </div>
         <div class="stats-grid" id="dailyStatsGrid"></div>
       </div>
@@ -668,7 +666,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
             <div class="mw-two"><div class="mw-tile"><span class="mw-icon">👤</span><div><label for="mwCustomer">اسم المستأجر</label><input id="mwCustomer" required maxlength="180" placeholder="أدخل اسم المستأجر" /></div></div><div class="mw-tile"><span class="mw-icon">📞</span><div><label for="mwPhone">رقم الجوال</label><input id="mwPhone" type="tel" inputmode="numeric" placeholder="7XXXXXXXX" /></div></div></div>
             <div class="mw-two"><div class="mw-tile mw-block"><div class="mw-inline"><span class="mw-icon">🛠️</span><div class="mw-grow"><label for="mwItemSearch">نوع المعدة</label><input id="mwItemSearch" type="search" autocomplete="off" placeholder="ابحث عن معدة من المخزن..." /><div id="mwSearchResults" class="mw-results" hidden></div></div></div><select id="mwItem" required><option value="">اختر المعدة من المخزن</option></select><div class="mw-hint" id="mwItemAvailability"></div></div><div class="mw-tile"><span class="mw-icon">🛡️</span><div class="mw-grow"><label for="mwGuarantee">نوع الضمانة</label><select id="mwGuarantee" required><option value="">اختر نوع الضمانة</option><option>بطاقة شخصية</option><option>جواز سفر</option><option>رخصة قيادة</option><option>مبلغ نقدي</option><option>ضمانة أخرى</option></select></div></div></div>
             <div class="mw-section-title"><b>📅 فترة التأجير</b><small>التواريخ وأيام الأسبوع تلقائياً</small></div>
-            <div class="mw-two"><div class="mw-date-tile"><label for="mwStartDate">تاريخ الاستلام</label><input id="mwStartDate" type="date" required /><small id="mwStartDay">—</small><label for="mwStartTime">وقت الاستلام</label><input id="mwStartTime" type="time" value="07:00" required /></div><div class="mw-date-tile"><label for="mwEndDate">تاريخ التسليم</label><input id="mwEndDate" type="date" required /><small id="mwEndDay">—</small><label for="mwEndTime">وقت الترجيع</label><input id="mwEndTime" type="time" value="07:00" required /></div></div>
+            <div class="mw-two"><div class="mw-date-tile"><label for="mwStartDate">تاريخ الاستلام</label><input id="mwStartDate" lang="en-GB" dir="ltr" type="date" required /><small id="mwStartDay">—</small><label for="mwStartTime">وقت الاستلام</label><input id="mwStartTime" lang="en-GB" dir="ltr" type="time" value="07:00" required /></div><div class="mw-date-tile"><label for="mwEndDate">تاريخ التسليم</label><input id="mwEndDate" lang="en-GB" dir="ltr" type="date" required /><small id="mwEndDay">—</small><label for="mwEndTime">وقت الترجيع</label><input id="mwEndTime" lang="en-GB" dir="ltr" type="time" value="07:00" required /></div></div>
             <div class="mw-days"><div><small>عدد الأيام المحسوبة</small><strong id="mwDays">1 يوم</strong></div><small id="mwDayHint">اليوم الصباحي ينتهي الساعة 7:00 صباحاً</small><div class="mw-mode" id="mwMode"><button type="button" data-mode="morning" class="active">صباحية</button><button type="button" data-mode="24h">24 ساعة</button></div></div>
             <div class="mw-two mw-extra"><div><label for="mwQty">الكمية</label><input id="mwQty" type="number" min="1" step="1" value="1" required /></div><div><label for="mwPrice">السعر اليومي</label><input id="mwPrice" type="number" min="0" step="0.01" value="0" /></div></div>
             <div class="mw-total"><span>الإجمالي التقديري</span><strong id="mwTotal">0</strong><span id="mwCurrency">YER</span></div>
@@ -831,8 +829,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     const DEFAULT_APP_NAME = 'مُستأجر';
 
     let isSubscriptionValid = false;
-    let managerSettlementOnlyOffline = false;
-    function updateManagerSubscriptionCache(sub,shopId=getShopId()){if(!sub||!shopId)return;try{localStorage.setItem(`mustajer_manager_subscription_cache:${shopId}`,JSON.stringify(sub));}catch{}const plan=String(sub.planType||'');const expires=sub.expiresAt?new Date(sub.expiresAt).getTime():NaN;managerSettlementOnlyOffline=sub.settlementOnly===true||sub.active===false||(plan!=='free'&&Number.isFinite(expires)&&expires<=Date.now());}function managerIsSettlementOnly(){if(!managerSettlementOnlyOffline){try{const sub=JSON.parse(localStorage.getItem(`mustajer_manager_subscription_cache:${getShopId()}`)||'null');const expires=sub?.expiresAt?new Date(sub.expiresAt).getTime():NaN;if(sub&&(sub.settlementOnly===true||sub.active===false||(String(sub.planType||'')!=='free'&&Number.isFinite(expires)&&expires<=Date.now())))managerSettlementOnlyOffline=true;}catch{}}return managerSettlementOnlyOffline;}
+    let managerSettlementOnly = false;
     let currentRules = {
       allowDiscount: true,
       allowCloseRental: true,
@@ -1032,8 +1029,8 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       const badge = document.getElementById('managerSubBadge');
       if (overlay) overlay.classList.remove('active');
       if (badge) {
-        badge.className = managerIsSettlementOnly() ? 'sub-badge badge-warn' : 'sub-badge badge-ok';
-        badge.textContent = managerIsSettlementOnly() ? 'تسوية فقط' : (remainingDays > 0 ? `ساري (${remainingDays}ي)` : 'اشتراك ساري');
+        badge.className = 'sub-badge badge-ok';
+        badge.textContent = remainingDays > 0 ? `ساري (${remainingDays}ي)` : 'اشتراك ساري';
       }
     }
 
@@ -1053,7 +1050,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     const nativeManagerActivationStore = () => window.Capacitor?.Plugins?.MustajerDeviceLock || null;
     let managerNativeActivationRestored=false;
     function setManagerActivationPrompt(visible){const field=document.getElementById('managerActivationCodeInput')?.closest('.field');const button=document.querySelector('#sharedLockScreen button[onclick*="recheckSubscriptionFromLock"]');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
-    async function saveManagerActivationNative(data){const plugin=nativeManagerActivationStore();if(data?.subscription)updateManagerSubscriptionCache({...data.subscription,planType:data.planType||data.subscription.planType,expiresAt:data.expiresAt||data.subscription.expiresAt},data.shopId);if(!plugin?.saveActivation)return false;try{await plugin.saveActivation({deviceId:getOrCreateDeviceId(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:getServerUrl(),role:'manager'});managerNativeActivationRestored=true;setManagerActivationPrompt(false);return true;}catch(e){console.warn('Native activation persistence failed',e);return false;}}
+    async function saveManagerActivationNative(data){const plugin=nativeManagerActivationStore();if(!plugin?.saveActivation)return false;try{await plugin.saveActivation({deviceId:getOrCreateDeviceId(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:getServerUrl(),role:'manager'});managerNativeActivationRestored=true;setManagerActivationPrompt(false);return true;}catch(e){console.warn('Native activation persistence failed',e);return false;}}
     async function restoreManagerActivationNative(){const plugin=nativeManagerActivationStore();if(!plugin?.loadActivation)return false;try{const saved=await plugin.loadActivation();if(!saved?.found||!saved.activated||saved.role!=='manager')return false;if(saved.deviceId)localStorage.setItem(DEVICE_ID_STORAGE_KEY,saved.deviceId);if(saved.shopId)localStorage.setItem(SHOP_ID_KEY,saved.shopId);if(saved.apiUrl)localStorage.setItem(SERVER_URL_KEY,saved.apiUrl);const d=document.getElementById('mgrServerUrlInput'),sh=document.getElementById('mgrShopIdInput');if(d&&saved.apiUrl)d.value=saved.apiUrl;if(sh&&saved.shopId)sh.value=saved.shopId;managerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return managerNativeActivationRestored;}catch(e){console.warn('Native activation restore failed',e);return false;}}
     async function clearManagerNativeActivation(){try{await nativeManagerActivationStore()?.clearActivation?.();}catch(e){}managerNativeActivationRestored=false;localStorage.removeItem(SHOP_ID_KEY);}
 
@@ -1085,7 +1082,7 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       showLockScreen(restored?'جاري استعادة تفعيل تطبيق المدير والتحقق منه...':'أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
       const srv=getServerUrl(), deviceId=getOrCreateDeviceId(), savedShop=getShopId();
       if(!savedShop){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
-      if(restored&&!navigator.onLine){let cached={};try{cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`)||'{}')}catch{}let sub=null;try{sub=JSON.parse(localStorage.getItem(`mustajer_manager_subscription_cache:${savedShop}`)||'null')}catch{}sub=sub||cached.subscription||null;if(sub)updateManagerSubscriptionCache(sub,savedShop);hideLockScreen(sub?.remainingDays||0);const loaded=await syncFromServer();if(!loaded&&!Object.keys(cached).length)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محفوظة لهذا المحل. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}
+      if(restored&&navigator.onLine===false){setManagerActivationPrompt(false);const hasSavedBootstrap=!!readManagerApiCache(savedShop,`/api/shop/${encodeURIComponent(savedShop)}/bootstrap`)||!!localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`);if(hasSavedBootstrap){hideLockScreen(0);const loaded=await syncFromServer();if(loaded)return;}window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}
       try {
         const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;try{res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',signal:verifyController.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});}finally{clearTimeout(verifyTimer);} 
         const data=await res.json().catch(()=>({}));
@@ -1096,12 +1093,11 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         }
         document.getElementById('mgrShopIdInput').value=data.shopId;
         await saveManagerActivationNative(data);
-        updateManagerSubscriptionCache(data.subscription,data.shopId);
         persistConnectionPrefs(srv,data.shopId);
         setManagerActivationPrompt(false);
         hideLockScreen(data.subscription?.remainingDays||0);
         await syncFromServer();
-      } catch(err){if(managerNativeActivationRestored)setManagerActivationPrompt(false);if(managerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError)){let cached={};try{cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`)||'{}')}catch{}let sub=null;try{sub=JSON.parse(localStorage.getItem(`mustajer_manager_subscription_cache:${savedShop}`)||'null')}catch{}sub=sub||cached.subscription||null;if(sub)updateManagerSubscriptionCache(sub,savedShop);const hasSavedBootstrap=!!localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`);hideLockScreen(sub?.remainingDays||0);const loaded=await syncFromServer();if(!loaded&&!hasSavedBootstrap)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}showLockScreen(err.message||'تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.');}
+      } catch(err){if(managerNativeActivationRestored)setManagerActivationPrompt(false);if(managerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError)){const hasSavedBootstrap=!!localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`);hideLockScreen(0);const loaded=await syncFromServer();if(!loaded&&!hasSavedBootstrap)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}showLockScreen(err.message||'تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.');}
     }
     window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyManagerActivation();window.__mustajerBootDone?.();};
 
@@ -1121,26 +1117,26 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     }
     function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
 
+    function managerApiCacheKey(shopId,endpoint){return `mustajer_manager_api_cache_v1:${shopId}:${encodeURIComponent(String(endpoint||''))}`;}
+    function readManagerApiCache(shopId,endpoint){try{const raw=localStorage.getItem(managerApiCacheKey(shopId,endpoint));return raw?JSON.parse(raw):null;}catch(_){return null;}}
+    function queueManagerOfflineRequest(requestUrl,method,options,headers,shopId){let body=String(options.body||'{}'),parsed={};try{parsed=JSON.parse(body||'{}');}catch{}const operationId=String(parsed.operationId||headers['Idempotency-Key']||`mgr_${Date.now()}_${Math.random().toString(16).slice(2)}`);parsed.operationId=operationId;body=JSON.stringify(parsed);const finalHeaders={...headers,'Idempotency-Key':operationId,'x-device-id':headers['x-device-id']||getOrCreateDeviceId(),'Content-Type':'application/json'};const key=`mustajer:offline-queue:${shopId}`;let q=[];try{q=JSON.parse(localStorage.getItem(key)||'[]');}catch{}if(!q.some(x=>x.kind==='http'&&x.operationId===operationId))q.push({kind:'http',operationId,url:requestUrl,method,headers:finalHeaders,body,status:'pending',attempts:0,label:String(parsed.action||requestUrl.split('/').pop()||'عملية مدير'),createdAt:new Date().toISOString()});localStorage.setItem(key,JSON.stringify(q));return {ok:true,queuedOffline:true,operationId,message:'حُفظت العملية محلياً بانتظار المزامنة عند عودة الإنترنت.'};}
+    function managerOfflineBootstrap(shopId){try{const c=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'null');return c?{ok:true,shopId,subscription:c.subscription||null,branding:c.branding||{},rules:c.rules||{},inventory:c.inventory||[],rentals:c.rentals||[],maintenanceReports:c.maintenanceReports||[],withdrawals:c.withdrawals||[],__offlineCache:true}:null;}catch(_){return null;}}
     async function shopApiRequest(endpoint, options = {}) {
       const baseUrl = getServerUrl();
       const shopId = getShopId();
       const deviceId = getOrCreateDeviceId();
-
-      if (!baseUrl) {
-        showLockScreen('رابط السيرفر غير محدد.');
-        throw new Error('رابط السيرفر غير محدد.');
-      }
-      if (!shopId) {
-        showLockScreen('بيانات الربط غير مكتملة. أعد تفعيل الجهاز.');
-        throw new Error('بيانات ربط المحل مطلوبة.');
-      }
-
+      const method=String(options.method||'GET').toUpperCase(),isRead=method==='GET';
+      if (!baseUrl) { showLockScreen('رابط السيرفر غير محدد.'); throw new Error('رابط السيرفر غير محدد.'); }
+      if (!shopId) { showLockScreen('يرجى إدخال معرّف المحل (shopId) لربطه بالاشتراك.'); throw new Error('معرّف المحل مطلوب.'); }
+      if(isRead&&navigator.onLine===false){let cached=readManagerApiCache(shopId,endpoint);if(!cached&&/\/bootstrap(?:\?|$)/.test(endpoint))cached=managerOfflineBootstrap(shopId);if(cached)return {...cached,__offlineCache:true};throw new Error('لا توجد بيانات محفوظة لهذا القسم على هذا الجهاز بعد.');}
       const requestUrl=`${baseUrl}${endpoint}`;
-      const idem=await mustajerIdempotencyHeaders(requestUrl,options);const requestController=new AbortController();const requestTimer=setTimeout(()=>requestController.abort(),10000);let res;try{res=await fetch(requestUrl,{...options,signal:options.signal||requestController.signal,headers:{'Content-Type':'application/json','x-device-id':deviceId,...(options.headers||{}),...idem.headers}});}finally{clearTimeout(requestTimer);}
+      const idem=mustajerIdempotencyHeaders(requestUrl,options),requestHeaders={'Content-Type':'application/json','x-device-id':deviceId,...(options.headers||{}),...idem.headers};const requestController=new AbortController();const requestTimer=setTimeout(()=>requestController.abort(),10000);let res;try{res=await fetch(requestUrl,{...options,signal:options.signal||requestController.signal,headers:requestHeaders});}catch(fetchError){if(isRead){let cached=readManagerApiCache(shopId,endpoint);if(!cached&&/\/bootstrap(?:\?|$)/.test(endpoint))cached=managerOfflineBootstrap(shopId);if(cached)return {...cached,__offlineCache:true};}if(!isRead)return queueManagerOfflineRequest(requestUrl,method,options,requestHeaders,shopId);throw fetchError;}finally{clearTimeout(requestTimer);}
+      if(!isRead&&(res.status===408||res.status===429||res.status>=500))return queueManagerOfflineRequest(requestUrl,method,options,requestHeaders,shopId);
+      if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
       const data = await res.json().catch(() => ({}));
-      if(idem.storageKey && res.status < 500 && !data.queuedOffline) clearShopIdempotency(idem);
       if (res.status === 403) { const reason=data.message||data.error||'رفض السيرفر الطلب.'; showLockScreen(reason); throw new Error(reason); }
       if (!res.ok || data.ok === false) throw new Error(data.message || data.error || `فشل الطلب (${res.status})`);
+      if(isRead){try{localStorage.setItem(managerApiCacheKey(shopId,endpoint),JSON.stringify(data));}catch(_){}}
       return data;
     }
 
@@ -1166,7 +1162,6 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     }
 
     function toggleRule(key) {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       currentRules[key] = !currentRules[key];
       syncRuleButtonsUI();
@@ -1178,7 +1173,6 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       return Array.from(new Uint8Array(bits)).map(x=>x.toString(16).padStart(2,'0')).join('');
     }
     async function saveManagerRulesToServer() {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const shopId = getShopId();
       const maxDisc = Math.max(0, parseMoneyInput(document.getElementById('maxDiscountInput').value) || 0);
@@ -1196,13 +1190,14 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       }
 
       try {
-        const rulesSave=await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/settings`, {
+        const saveResult=await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/settings`, {
           method: 'PUT',
           body: JSON.stringify({ rules: currentRules })
         });
+        persistManagerBootstrapCache(shopId);
         if(recoveryCode) recoveryInput.value='';
         renderPricingTable(); renderReportsAndActivity();
-        showFeedback('rulesFeedbackBox', rulesSave.queuedOffline?'تم حفظ إعدادات العرض والصلاحيات محلياً وستُزامن عند عودة الاتصال.':(recoveryCode?'تم حفظ الصلاحيات وسر الاستعادة المشفر. احتفظ بالرمز لدى المدير فقط.':'تم حفظ إعدادات العرض والصلاحيات في السيرفر وتطبيقها على المحل.'));
+        showFeedback('rulesFeedbackBox', saveResult?.queuedOffline?'حُفظت الإعدادات محلياً وهي بانتظار المزامنة عند عودة الإنترنت.':(recoveryCode?'تم حفظ الصلاحيات وسر الاستعادة المشفر. احتفظ بالرمز لدى المدير فقط.':'تم حفظ إعدادات العرض والصلاحيات في السيرفر وتطبيقها على المحل.'));
       } catch (err) {
         showFeedback('rulesFeedbackBox', err.message, false);
       }
@@ -1254,14 +1249,13 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     }
 
     async function saveEquipmentHalfDaySetting(itemId, choice) {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       currentRules.inventoryHalfDayByItem = currentRules.inventoryHalfDayByItem || {};
       if (choice === 'legacy') delete currentRules.inventoryHalfDayByItem[String(itemId)];
       else currentRules.inventoryHalfDayByItem[String(itemId)] = choice === true || choice === 'true';
       try {
-        const ruleSave=await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
-        showFeedback('pricingFeedbackBox', ruleSave.queuedOffline ? 'تم حفظ سياسة نصف اليوم محلياً وستُزامن عند عودة الاتصال.' : (choice === 'legacy' ? 'تمت إعادة المعدة إلى وضعها السابق دون فرض سياسة جديدة.' : (choice === true || choice === 'true') ? 'تم السماح بنصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.' : 'تم منع نصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.'));
+        const saveResult=await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});persistManagerBootstrapCache(getShopId());
+        showFeedback('pricingFeedbackBox', saveResult?.queuedOffline?'حُفظ إعداد نصف اليوم محلياً وسيُزامن عند عودة الإنترنت.':(choice === 'legacy' ? 'تمت إعادة المعدة إلى وضعها السابق دون فرض سياسة جديدة.' : (choice === true || choice === 'true') ? 'تم السماح بنصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.' : 'تم منع نصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.'));
       } catch(err) {
         showFeedback('pricingFeedbackBox', `تعذر حفظ إعداد نصف اليوم: ${err.message}`, false);
         renderPricingTable();
@@ -1269,8 +1263,8 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     }
 
     async function addEquipmentToInventory() {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      if(managerSettlementOnly)return showFeedback('pricingFeedbackBox','انتهى الاشتراك؛ لا يمكن إضافة معدات حتى التجديد.',false);
       const name = document.getElementById('newEquipmentName').value.trim();
       const qty = Math.max(1, Number.parseInt(document.getElementById('newEquipmentQty').value, 10) || 1);
       const price = Math.max(0, parseMoneyInput(document.getElementById('newEquipmentPrice').value) || 0);
@@ -1287,17 +1281,17 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
         const saved = await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/inventory`, { method: 'PUT', body: JSON.stringify({ items: updatedList }) });
         const savedItems = Array.isArray(saved.items) ? saved.items : (Array.isArray(saved.inventory) ? saved.inventory : updatedList);
-        currentInventory = savedItems.map(x => ({...x, qty:Number(x.qty ?? x.quantity ?? x.total ?? 0)||0, price:Number(x.price ?? x.dailyPrice ?? 0)||0, available:Number(x.available ?? x.qty ?? x.quantity ?? 0)||0}));
+        currentInventory = savedItems.map(x => ({...x, qty:Number(x.qty ?? x.quantity ?? x.total ?? 0)||0, price:Number(x.price ?? x.dailyPrice ?? 0)||0, available:Number(x.available ?? x.qty ?? x.quantity ?? 0)||0}));persistManagerBootstrapCache(getShopId());
         renderPricingTable();
         document.getElementById('newEquipmentName').value = '';
         document.getElementById('newEquipmentHalfDay').value = 'false';
-        showFeedback('pricingFeedbackBox', saved.queuedOffline ? 'تم حفظ المعدة محلياً وستُزامن تلقائياً عند عودة الاتصال.' : 'تم إرسال المعدة الجديدة إلى السيرفر وحفظها.');
+        showFeedback('pricingFeedbackBox', saved.queuedOffline?'تم حفظ المعدة محلياً وهي بانتظار المزامنة.':'تم إرسال المعدة الجديدة إلى السيرفر وحفظها.');
       } catch (err) { showFeedback('pricingFeedbackBox', `لم يقبل السيرفر إضافة المعدة أو تعذر الحفظ: ${err.message}`, false); }
     }
 
     async function updateItemPriceInServer(itemId) {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
+      if(managerSettlementOnly)return showFeedback('pricingFeedbackBox','انتهى الاشتراك؛ لا يمكن تعديل المخزون حتى التجديد.',false);
       const input = document.getElementById(`priceField_${itemId}`);
       if (!input) return;
       const newPrice = parseMoneyInput(input.value);
@@ -1321,9 +1315,9 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
           qty: Number(item.qty ?? item.quantity ?? item.total ?? 0) || 0,
           available: Number(item.available ?? item.qty ?? item.quantity ?? 0) || 0,
           price: Number(item.price ?? item.dailyPrice ?? 0) || 0
-        }));
+        }));persistManagerBootstrapCache(shopId);
         renderPricingTable();
-        showFeedback('pricingFeedbackBox', saved.queuedOffline ? 'تم حفظ السعر محلياً وستُزامن القيمة عند عودة الاتصال.' : 'تم تحديث السعر في السيرفر بنجاح.');
+        showFeedback('pricingFeedbackBox', saved.queuedOffline?'تم حفظ السعر محلياً وهو بانتظار المزامنة.':'تم تحديث السعر في السيرفر بنجاح.');
       } catch (err) {
         showFeedback('pricingFeedbackBox', err.message, false);
       }
@@ -1481,23 +1475,18 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     async function loadManagerApprovals(){
       const shopId=getShopId();
       try{
-        const data=await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`,{method:'GET'});if(data&&data.shopId&&String(data.shopId)!==String(shopId))throw new Error('بيانات الربط التي أعادها السيرفر لا تطابق هذا الجهاز.');
+        let data=await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`,{method:'GET'});if(data&&data.shopId&&String(data.shopId)!==String(shopId))throw new Error('معرف المحل الذي أعاده السيرفر لا يطابق معرف محل المدير.');if(data)data=applyManagerPendingQueue(data,shopId);
         const maint=data.maintenanceReports||[];
         const withdrawals=data.withdrawals||[];
-        const cacheKey=`mustajer_manager_bootstrap_cache:${shopId}`;let cached={};try{cached=JSON.parse(localStorage.getItem(cacheKey)||'{}')}catch{}cached.maintenanceReports=maint;cached.withdrawals=withdrawals;localStorage.setItem(cacheKey,JSON.stringify(cached));
-        applyManagerPendingQueue(shopId);try{cached=JSON.parse(localStorage.getItem(cacheKey)||'{}')}catch{}renderApprovalQueues(cached.maintenanceReports||maint,cached.withdrawals||withdrawals,false);
-      }catch(e){applyManagerPendingQueue(shopId);let cached={};try{cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'{}')}catch{};renderApprovalQueues(cached.maintenanceReports||[],cached.withdrawals||[],true);}
+        document.getElementById('managerMaintenanceQueue').innerHTML=maint.length?maint.map(x=>`<div class="card"><b>${escapeHtml(x.itemName)}</b> — كمية ${x.quantity}<p>${escapeHtml(x.reason||'بدون وصف')}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerMaintenanceDecision('${x.id}','approve_replacement')">اعتماد القطعة البديلة</button> <button onclick="managerMaintenanceDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد تقارير صيانة.';
+        document.getElementById('managerWithdrawalsQueue').innerHTML=withdrawals.length?withdrawals.map(x=>`<div class="card"><b>${formatMoney(x.amount)} ${x.currency}</b><p>${escapeHtml(x.reason)} — المستلم: ${escapeHtml(x.recipient)} — العامل: ${escapeHtml(x.workerName)}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerWithdrawalDecision('${x.id}','approve')">اعتماد</button> <button onclick="managerWithdrawalDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join(''):'لا توجد سحبيات.';
+      }catch(e){document.getElementById('managerMaintenanceQueue').textContent=e.message;}
     }
-    function renderApprovalQueues(maint,withdrawals,offline){
-      const suffix=offline?'<small style="display:block;color:var(--muted)">عرض آخر بيانات محفوظة دون اتصال؛ القرارات ستُرسل عند عودة الإنترنت.</small>':'';
-      document.getElementById('managerMaintenanceQueue').innerHTML=(maint||[]).length?(maint||[]).map(x=>`<div class="card"><b>${escapeHtml(x.itemName)}</b> — كمية ${x.quantity}<p>${escapeHtml(x.reason||'بدون وصف')}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerMaintenanceDecision('${x.id}','approve_replacement')">اعتماد القطعة البديلة</button> <button onclick="managerMaintenanceDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join('')+suffix:'لا توجد تقارير صيانة.'+suffix;
-      document.getElementById('managerWithdrawalsQueue').innerHTML=(withdrawals||[]).length?(withdrawals||[]).map(x=>`<div class="card"><b>${formatMoney(x.amount)} ${x.currency}</b><p>${escapeHtml(x.reason)} — المستلم: ${escapeHtml(x.recipient)} — العامل: ${escapeHtml(x.workerName)}</p><p>الحالة: ${escapeHtml(x.status)}</p>${x.status==='pending'?`<button onclick="managerWithdrawalDecision('${x.id}','approve')">اعتماد</button> <button onclick="managerWithdrawalDecision('${x.id}','reject')">رفض</button>`:''}</div>`).join('')+suffix:'لا توجد سحبيات.'+suffix;
-    }
-    async function managerMaintenanceDecision(id,decision){if(managerIsSettlementOnly())return alert('اشتراك المحل منتهٍ أو متوقف؛ قرارات الصيانة تتطلب اشتراكاً نشطاً.');try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/maintenance/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await syncFromServer();await loadManagerApprovals();}catch(e){alert(e.message);}}
-    async function managerWithdrawalDecision(id,decision){if(managerIsSettlementOnly())return alert('اشتراك المحل منتهٍ أو متوقف؛ قرارات السحبيات تتطلب اشتراكاً نشطاً.');try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/withdrawals/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await loadManagerApprovals();}catch(e){alert(e.message);}}
+    async function managerMaintenanceDecision(id,decision){if(managerSettlementOnly)return alert('انتهى الاشتراك؛ اعتمادات الصيانة تتطلب تجديد الاشتراك.');try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/maintenance/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await syncFromServer();await loadManagerApprovals();}catch(e){alert(e.message);}}
+    async function managerWithdrawalDecision(id,decision){if(managerSettlementOnly)return alert('انتهى الاشتراك؛ اعتماد السحبيات يتطلب تجديد الاشتراك.');try{await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/withdrawals/${encodeURIComponent(id)}/decision`,{method:'POST',body:JSON.stringify({decision})});await loadManagerApprovals();}catch(e){alert(e.message);}}
     document.getElementById('managerMenuApprovals').addEventListener('click',async()=>{document.getElementById('managerMenuDrawer').classList.remove('open');document.getElementById('managerMenuBackdrop').classList.remove('open');document.getElementById('managerApprovalsModal').style.display='block';await loadManagerApprovals();});
     document.getElementById('closeManagerApprovals').addEventListener('click',()=>document.getElementById('managerApprovalsModal').style.display='none');
-    window.managerMaintenanceDecision=managerMaintenanceDecision;window.managerWithdrawalDecision=managerWithdrawalDecision;window.mustajerManagerSettlementOnly=()=>managerIsSettlementOnly();
+    window.managerMaintenanceDecision=managerMaintenanceDecision;window.managerWithdrawalDecision=managerWithdrawalDecision;
 
     let managerRentalAuditCache = [];
     function auditValue(value){if(value===null||value===undefined||value==='')return '—';if(typeof value==='object')return JSON.stringify(value);return String(value);}
@@ -1509,61 +1498,51 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
     }
     async function loadManagerRentalAudit(rentalId=''){
       const host=document.getElementById('rentalAuditContainer');if(host)host.innerHTML='<div class="empty-box">جارٍ تحميل سجل التدقيق…</div>';
-      try{const data=await shopApiRequest('/api/notifications');managerRentalAuditCache=(data.notifications||[]).filter(n=>String(n.kind||'').includes('rental')||n.payload?.rentalId);localStorage.setItem(`mustajer_manager_audit_cache:${getShopId()}`,JSON.stringify(managerRentalAuditCache));renderManagerRentalAudit(managerRentalAuditCache,rentalId);const f=document.getElementById('rentalAuditFilter');if(f)f.textContent=rentalId?`سجل التدقيق للإيجار ${rentalId}`:'سجل التدقيق الكامل للمحل';}
-      catch(err){try{managerRentalAuditCache=JSON.parse(localStorage.getItem(`mustajer_manager_audit_cache:${getShopId()}`)||'[]')}catch{managerRentalAuditCache=[];}if(managerRentalAuditCache.length)renderManagerRentalAudit(managerRentalAuditCache,rentalId);else if(host)host.innerHTML='<div class="empty-box">لا يوجد سجل تدقيق محفوظ على هذا الجهاز بعد.</div>';const f=document.getElementById('rentalAuditFilter');if(f)f.textContent='عرض آخر سجل تدقيق محفوظ دون اتصال.';}
+      try{const data=await shopApiRequest('/api/notifications');managerRentalAuditCache=(data.notifications||[]).filter(n=>String(n.kind||'').includes('rental')||n.payload?.rentalId);renderManagerRentalAudit(managerRentalAuditCache,rentalId);const f=document.getElementById('rentalAuditFilter');if(f)f.textContent=rentalId?`سجل التدقيق للإيجار ${rentalId}`:'سجل التدقيق الكامل للمحل';}
+      catch(err){if(host)host.innerHTML=`<div class="empty-box">تعذر تحميل سجل التدقيق: ${escapeHtml(err.message||'خطأ غير معروف')}</div>`;}
     }
     function openManagerDateTimeEdit(encodedId){
       const id=decodeURIComponent(String(encodedId||''));const r=currentRentals.find(x=>String(x.id||x.rentalId||x._id)===id);if(!r)return showFeedback('pricingFeedbackBox','الإيجار غير موجود في البيانات الحالية.',false);
-      let modal=document.getElementById('managerDateTimeEditModal');if(!modal){modal=document.createElement('div');modal.id='managerDateTimeEditModal';modal.className='invoice-backdrop';modal.style.zIndex='10030';modal.innerHTML='<div class="invoice-box" style="max-width:420px"><h3 style="margin-bottom:12px">تعديل تاريخ ووقت الإيجار</h3><label>الاستلام - التاريخ</label><input id="mgrEditStartDate" type="date"><label>الاستلام - الوقت</label><input id="mgrEditStartTime" type="time"><label>التسليم - التاريخ</label><input id="mgrEditEndDate" type="date"><label>التسليم - الوقت</label><input id="mgrEditEndTime" type="time"><div id="mgrEditDateFeedback" style="min-height:22px;margin-top:8px"></div><div class="invoice-actions"><button type="button" class="btn btn-primary" id="mgrEditDateSave">حفظ</button><button type="button" class="btn btn-ghost" id="mgrEditDateCancel">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#mgrEditDateCancel').onclick=()=>modal.classList.remove('show');modal.querySelector('#mgrEditDateSave').onclick=async()=>{const b=modal.querySelector('#mgrEditDateSave'),f=modal.querySelector('#mgrEditDateFeedback');const payload={action:'update',id:r.id||r.rentalId,itemId:r.itemId,startDate:modal.querySelector('#mgrEditStartDate').value,startTime:modal.querySelector('#mgrEditStartTime').value,endDate:modal.querySelector('#mgrEditEndDate').value,endTime:modal.querySelector('#mgrEditEndTime').value,managerDateTimeEdit:true,managerName:localStorage.getItem('mustajer_manager_name')||'مدير المحل'};if(!payload.startDate||!payload.startTime||!payload.endDate||!payload.endTime){f.textContent='أكمل حقول التاريخ والوقت الأربعة.';return;}const startInstant=new Date(`${payload.startDate}T${payload.startTime}:00+03:00`).getTime(),endInstant=new Date(`${payload.endDate}T${payload.endTime}:00+03:00`).getTime();if(!Number.isFinite(startInstant)||!Number.isFinite(endInstant)||endInstant<=startInstant){f.textContent='يجب أن يكون التسليم بعد الاستلام، والمدة لا يمكن أن تكون صفراً.';return;}b.disabled=true;f.textContent='جارٍ الحفظ...';try{const out=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',body:JSON.stringify(payload)});const saved=out.rental||out;const i=currentRentals.findIndex(x=>String(x.id||x.rentalId)===id);if(i>=0)currentRentals[i]={...currentRentals[i],...(out.queuedOffline?payload:saved)};renderReportsAndActivity();modal.classList.remove('show');showFeedback('pricingFeedbackBox',out.queuedOffline?'تم حفظ التعديل محلياً وسيُسجل في سجل التدقيق عند عودة الاتصال.':'تم حفظ التعديل وتسجيله في سجل التدقيق.',true);}catch(e){f.textContent=e.message||'تعذر الحفظ';}finally{b.disabled=false;}};}
+      let modal=document.getElementById('managerDateTimeEditModal');if(!modal){modal=document.createElement('div');modal.id='managerDateTimeEditModal';modal.className='invoice-backdrop';modal.style.zIndex='10030';modal.innerHTML='<div class="invoice-box" style="max-width:420px"><h3 style="margin-bottom:12px">تعديل تاريخ ووقت الإيجار</h3><label>الاستلام - التاريخ</label><input id="mgrEditStartDate" type="date"><label>الاستلام - الوقت</label><input id="mgrEditStartTime" type="time"><label>التسليم - التاريخ</label><input id="mgrEditEndDate" type="date"><label>التسليم - الوقت</label><input id="mgrEditEndTime" type="time"><div id="mgrEditDateFeedback" style="min-height:22px;margin-top:8px"></div><div class="invoice-actions"><button type="button" class="btn btn-primary" id="mgrEditDateSave">حفظ</button><button type="button" class="btn btn-ghost" id="mgrEditDateCancel">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#mgrEditDateCancel').onclick=()=>modal.classList.remove('show');modal.querySelector('#mgrEditDateSave').onclick=async()=>{const b=modal.querySelector('#mgrEditDateSave'),f=modal.querySelector('#mgrEditDateFeedback');const payload={action:'update',id:r.id||r.rentalId,itemId:r.itemId,startDate:modal.querySelector('#mgrEditStartDate').value,startTime:modal.querySelector('#mgrEditStartTime').value,endDate:modal.querySelector('#mgrEditEndDate').value,endTime:modal.querySelector('#mgrEditEndTime').value,managerDateTimeEdit:true,managerName:localStorage.getItem('mustajer_manager_name')||'مدير المحل'};if(!payload.startDate||!payload.startTime||!payload.endDate||!payload.endTime){f.textContent='أكمل حقول التاريخ والوقت الأربعة.';return;}b.disabled=true;f.textContent='جارٍ الحفظ...';try{const out=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',body:JSON.stringify(payload)});const saved=out.rental||out;const i=currentRentals.findIndex(x=>String(x.id||x.rentalId)===id);if(i>=0)currentRentals[i]={...currentRentals[i],...(out.queuedOffline?payload:saved),...(out.queuedOffline?{syncStatus:'pending',pendingSync:true}:{})};persistManagerBootstrapCache(getShopId());renderManagerRentalTab();renderReportsAndActivity();modal.classList.remove('show');showFeedback('pricingFeedbackBox',out.queuedOffline?'تم حفظ تعديل التاريخ والوقت محلياً وبانتظار المزامنة.':'تم حفظ التعديل وتسجيله في سجل التدقيق.',true);}catch(e){f.textContent=e.message||'تعذر الحفظ';}finally{b.disabled=false;}};}
       modal.querySelector('#mgrEditStartDate').value=r.startDate||'';modal.querySelector('#mgrEditStartTime').value=r.startTime||'07:00';modal.querySelector('#mgrEditEndDate').value=r.endDate||'';modal.querySelector('#mgrEditEndTime').value=r.endTime||'07:00';modal.classList.add('show');
     }
     function showRentalAudit(encodedId){const id=decodeURIComponent(String(encodedId||''));loadManagerRentalAudit(id);document.getElementById('rentalAuditCard')?.scrollIntoView({behavior:'smooth',block:'start'});}
 
     window.openManagerDateTimeEdit=openManagerDateTimeEdit;
-    function applyManagerPendingQueue(shopId){
-      let queue=[];try{queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]')}catch{}
-      for(const op of queue){
-        if(op.kind!=='http'||!op.operationId||op.status==='confirmed'||op.status==='rejected')continue;
-        let url,body;try{url=new URL(op.url,location.href);body=JSON.parse(op.body||'{}')}catch{continue;}
-        const path=url.pathname,method=String(op.method||'').toUpperCase();
-        if(path.endsWith('/settings')&&method==='PUT'){
-          if(body.rules&&typeof body.rules==='object')currentRules={...currentRules,...body.rules,inventoryHalfDayByItem:{...(currentRules.inventoryHalfDayByItem||{}),...(body.rules.inventoryHalfDayByItem||{})}};
-          if(body.branding&&typeof body.branding==='object'){currentBranding={...currentBranding,...body.branding};const n=document.getElementById('mgrShopNameInput'),ph=document.getElementById('mgrShopPhoneInput'),ad=document.getElementById('mgrShopAddrInput');if(n)n.value=currentBranding.shopName||'';if(ph)ph.value=currentBranding.shopPhone||'';if(ad)ad.value=currentBranding.shopAddr||'';renderManagerHeader();}
-        }
-        if(path.endsWith('/inventory')&&method==='PUT'&&Array.isArray(body.items))currentInventory=body.items.map(x=>({...x,qty:Number(x.qty??x.quantity??x.total??0)||0,price:Number(x.price??x.dailyPrice??0)||0,available:Number(x.available??x.qty??x.quantity??0)||0}));
+    function applyManagerPendingQueue(bootstrap,shopId){
+      const data={...bootstrap,branding:{...(bootstrap.branding||{})},rules:{...(bootstrap.rules||{})},inventory:Array.isArray(bootstrap.inventory)?bootstrap.inventory.map(x=>({...x})):[],rentals:Array.isArray(bootstrap.rentals)?bootstrap.rentals.map(x=>({...x})):[],maintenanceReports:Array.isArray(bootstrap.maintenanceReports)?bootstrap.maintenanceReports.map(x=>({...x})):[],withdrawals:Array.isArray(bootstrap.withdrawals)?bootstrap.withdrawals.map(x=>({...x})):[]};
+      let queue=[];try{queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');}catch{}
+      for(const op of queue){if(op.kind!=='http'||op.status==='confirmed'||op.status==='rejected')continue;let url,body;try{url=new URL(op.url,location.href);body=JSON.parse(op.body||'{}');}catch{continue;}const path=url.pathname,method=String(op.method||'').toUpperCase();
+        if(path.endsWith('/settings')&&method==='PUT'){if(body.branding)data.branding={...data.branding,...body.branding};if(body.rules)data.rules={...data.rules,...body.rules};continue;}
+        if(path.endsWith('/inventory')&&method==='PUT'&&Array.isArray(body.items)){data.inventory=body.items.map(x=>({...x}));continue;}
         if(path.endsWith('/rentals')&&method==='POST'){
-          const r=body.rental||body,id=String(r.id||r.rentalId||'');if(!id)continue;
-          const idx=currentRentals.findIndex(x=>String(x.id||x.rentalId||x._id)===id),prior=idx>=0?currentRentals[idx]:null,action=String(r.action||body.action||'create').toLowerCase();
-          if(action==='create'){
-            if(prior)currentRentals[idx]={...prior,...r};else{currentRentals.push({...r,id});const item=currentInventory.find(x=>String(x.id)===String(r.itemId));if(item)item.available=Math.max(0,Number(item.available??item.qty??item.quantity??0)-Number(r.quantity||r.qty||1));}
-          }else if(action==='close'){
-            if(prior&&!['closed','completed'].includes(String(prior.status||'').toLowerCase())){const returnedAt=r.returnedAt||new Date().toISOString(),dueDate=String(prior.endDate||prior.end_date||r.endDate||'').slice(0,10),grace=dueDate?new Date(`${dueDate}T08:00:00+03:00`):null,returned=new Date(returnedAt),lateDays=grace&&Number.isFinite(grace.getTime())&&returned>grace?Math.ceil((returned.getTime()-grace.getTime())/86400000):0,unitPrice=Math.max(0,Number(prior.unitPrice??prior.unit_price)||0),quantity=Math.max(1,Number(prior.quantity||prior.qty||r.quantity||1)),extra=lateDays*unitPrice*quantity,oldAmount=Number(prior.amount||prior.grossAmount||prior.grossTotal||0)||0;currentRentals[idx]={...prior,...r,status:'closed',equipmentReturned:true,returnInventoryApplied:true,returnedAt,closedAt:returnedAt,duration:Number(prior.duration||prior.days||0)+lateDays,amount:oldAmount+extra,grossAmount:Number(prior.grossAmount||prior.grossTotal||oldAmount)+extra,grossTotal:Number(prior.grossTotal||prior.grossAmount||oldAmount)+extra};const item=currentInventory.find(x=>String(x.id)===String(r.itemId||prior.itemId));if(item)item.available=Math.min(Number(item.qty||item.quantity||0),Number(item.available||0)+quantity);}
-          }else if(action==='update'&&prior){const startDate=String(r.startDate||''),endDate=String(r.endDate||''),startTime=String(r.startTime||''),endTime=String(r.endTime||''),utcDay=v=>{const [y,m,d]=v.split('-').map(Number);return Date.UTC(y,m-1,d);},gap=Math.floor((utcDay(endDate)-utcDay(startDate))/86400000),start=new Date(`${startDate}T${startTime}:00+03:00`),end=new Date(`${endDate}T${endTime}:00+03:00`),baseDuration=(prior.billingMode||prior.billing_mode)==='24h'?Math.max(1,Math.ceil((end-start)/86400000)):Math.max(1,gap+1+(endTime>'08:00'?1:0)),duration=Math.max(0.5,baseDuration+Number(prior.halfDayAdjustment??prior.half_day_adjustment??0)),unitPrice=Math.max(0,Number(prior.unitPrice??prior.unit_price)||0),quantity=Math.max(1,Number(prior.quantity||prior.qty||1)),gross=unitPrice*duration*quantity;currentRentals[idx]={...prior,...r,duration,grossAmount:gross,grossTotal:gross,amount:gross};
-          }else if(action==='account'&&prior){currentRentals[idx]={...prior,accountPendingSync:true};}
+          const action=String(body.action||'create').toLowerCase(),id=String(body.id||body.rentalId||'');if(!id)continue;let at=data.rentals.findIndex(x=>String(x.id||x.rentalId||x._id)===id),old=at>=0?data.rentals[at]:null;
+          if(action==='create'){if(!old){data.rentals.push({...body,id,syncStatus:'pending',pendingSync:true});const item=data.inventory.find(x=>String(x.id)===String(body.itemId));if(item)item.available=Math.max(0,Number(item.available??item.qty??item.quantity??0)-Number(body.quantity||body.qty||1));}}
+          else if(action==='update'){if(old){data.rentals[at]={...old,...body,syncStatus:'pending',pendingSync:true};}}
+          else if(action==='close'){if(old&&!['closed','completed'].includes(String(old.status||'').toLowerCase())){data.rentals[at]={...old,status:'closed',returned:true,equipmentReturned:true,returnedAt:body.returnedAt||new Date().toISOString(),managerClosedBy:body.managerActorName||body.managerName||'مدير المحل',syncStatus:'pending',pendingSync:true};const item=data.inventory.find(x=>String(x.id)===String(old.itemId));if(item)item.available=Math.min(Number(item.qty??item.quantity??item.total??0),Number(item.available??0)+Number(old.quantity||old.qty||1));}}
+          else if(action==='account'&&old){data.rentals[at]={...old,syncStatus:'pending',pendingSync:true,pendingManagerAction:'account'};}
+          continue;
         }
-        if(path.endsWith('/maintenance/jobs')&&method==='POST'){
-          const jobId=String(body.jobId||op.operationId);if(!currentInventory.some(x=>String(x._offlineRepairApplied||'')===jobId)){const item=currentInventory.find(x=>String(x.id)===String(body.itemId));if(item){item.available=Math.min(Number(item.qty||item.quantity||0),Number(item.available||0)+Number(body.quantity||1));item._offlineRepairApplied=jobId;}}
-        }
-        const maintenanceMatch=path.match(/\/maintenance\/([^/]+)\/decision$/);
-        if(maintenanceMatch){const id=decodeURIComponent(maintenanceMatch[1]);const cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'{}');if(Array.isArray(cached.maintenanceReports)){cached.maintenanceReports=cached.maintenanceReports.map(x=>String(x.id)===id?{...x,status:body.decision==='reject'?'rejected':'approved'}:x);localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify(cached));}}
-        const withdrawalMatch=path.match(/\/withdrawals\/([^/]+)\/decision$/);
-        if(withdrawalMatch){const id=decodeURIComponent(withdrawalMatch[1]);const cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'{}');if(Array.isArray(cached.withdrawals)){cached.withdrawals=cached.withdrawals.map(x=>String(x.id)===id?{...x,status:body.decision==='reject'?'rejected':'approved'}:x);localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify(cached));}}
+        const maintenanceMatch=path.match(/\/maintenance\/([^/]+)\/decision$/);if(maintenanceMatch&&method==='POST'){const item=data.maintenanceReports.find(x=>String(x.id)===decodeURIComponent(maintenanceMatch[1]));if(item&&item.status==='pending'){item.status=body.decision==='approve_replacement'?'replacement_approved':'rejected';item.pendingSync=true;if(body.decision==='approve_replacement'){const inv=data.inventory.find(x=>String(x.id)===String(item.itemId));if(inv){inv.qty=Number(inv.qty??inv.quantity??0)+Number(item.quantity||1);inv.quantity=inv.qty;inv.available=Number(inv.available||0)+Number(item.quantity||1);}}}continue;}
+        const withdrawalMatch=path.match(/\/withdrawals\/([^/]+)\/decision$/);if(withdrawalMatch&&method==='POST'){const item=data.withdrawals.find(x=>String(x.id)===decodeURIComponent(withdrawalMatch[1]));if(item&&item.status==='pending'){item.status=body.decision==='approve'?'approved':'rejected';item.pendingSync=true;}continue;}
+        if(path.endsWith('/maintenance/jobs')&&method==='POST'){const item=data.inventory.find(x=>String(x.id)===String(body.itemId));if(item){const qty=Math.max(1,Number(body.quantity)||1);item.available=Math.min(Number(item.qty??item.quantity??0),Number(item.available||0)+qty);}data.maintenanceJobs=Array.isArray(data.maintenanceJobs)?data.maintenanceJobs:[];const jobId=String(body.jobId||op.operationId);if(!data.maintenanceJobs.some(x=>String(x.jobId||x.id)===jobId))data.maintenanceJobs.push({...body,jobId,syncStatus:'pending'});}
       }
-      window.mustajerMoneyDisplayFormat=currentRules.moneyDisplayFormat||'integer';
-      const moneyFormatSelect=document.getElementById('moneyDisplayFormatSelect');if(moneyFormatSelect)moneyFormatSelect.value=window.mustajerMoneyDisplayFormat;
-      syncRuleButtonsUI();
+      return data;
     }
+    function persistManagerBootstrapCache(shopId){try{const k=`mustajer_manager_bootstrap_cache:${shopId}`;let old={};try{old=JSON.parse(localStorage.getItem(k)||'{}')||{};}catch{}const snapshot={subscription:old.subscription||null,branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,maintenanceReports:old.maintenanceReports||[],withdrawals:old.withdrawals||[],savedAt:new Date().toISOString()};localStorage.setItem(k,JSON.stringify(snapshot));const endpoint=`/api/shop/${encodeURIComponent(shopId)}/bootstrap`,apiOld=readManagerApiCache(shopId,endpoint)||{};localStorage.setItem(managerApiCacheKey(shopId,endpoint),JSON.stringify({...apiOld,ok:true,shopId,subscription:snapshot.subscription,branding:snapshot.branding,rules:snapshot.rules,inventory:snapshot.inventory,rentals:snapshot.rentals,maintenanceReports:snapshot.maintenanceReports,withdrawals:snapshot.withdrawals}));}catch(_){}}
+
     async function syncFromServer(fromLock = false) {
       const shopId = getShopId();
       if (!shopId) {
-        showLockScreen('بيانات ربط المحل غير مكتملة لبدء المزامنة مع السيرفر.');
+        showLockScreen('يرجى إدخال معرّف المحل (shopId) لبدء المزامنة مع السيرفر.');
         return;
       }
 
       try {
-        const data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET' });
-        if(data&&data.shopId&&String(data.shopId)!==String(shopId))throw new Error('بيانات الربط التي أعادها السيرفر لا تطابق هذا الجهاز.');
-        if(data.subscription)updateManagerSubscriptionCache(data.subscription,shopId);
+        let data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET' });
+        if(data&&data.shopId&&String(data.shopId)!==String(shopId))throw new Error('معرف المحل الذي أعاده السيرفر لا يطابق معرف محل المدير.');
+        if(data)data=applyManagerPendingQueue(data,shopId);
+        managerSettlementOnly=Boolean(data.subscription?(data.subscription.settlementOnly||data.subscription.active===false):(data.__offlineCache||navigator.onLine===false));window.mustajerManagerSettlementOnly=managerSettlementOnly;
         hideLockScreen(data.subscription ? data.subscription.remainingDays : 0);
 
         if (data.branding) {
@@ -1600,10 +1579,9 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
 
         currentInventory = Array.isArray(data.inventory) ? data.inventory.map(item => ({...item, qty:Number(item.qty ?? item.quantity ?? item.total ?? 0)||0, price:Number(item.price ?? item.dailyPrice ?? 0)||0, available:Number(item.available ?? item.qty ?? item.quantity ?? 0)||0})) : [];
         currentRentals = Array.isArray(data.rentals) ? data.rentals : [];
-        applyManagerPendingQueue(shopId);
         const mwShop=document.getElementById('mwShopName');if(mwShop)mwShop.textContent=currentBranding.shopName||'المحل';const mwShift=document.getElementById('mwShiftActor');if(mwShift)mwShift.textContent='الوردية: '+managerActorName();
         renderManagerRentalTab();
-        try{const snapshot={branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,maintenanceReports:Array.isArray(data.maintenanceReports)?data.maintenanceReports:[],withdrawals:Array.isArray(data.withdrawals)?data.withdrawals:[],subscription:data.subscription||null,savedAt:new Date().toISOString()};localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify(snapshot));localStorage.setItem(`mustajer:history:${shopId}`,JSON.stringify(currentRentals));localStorage.setItem(`mustajer:last-bootstrap:${shopId}`,JSON.stringify({...data,...snapshot}));}catch{}
+        try{localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify({subscription:data.subscription||null,branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,maintenanceReports:data.maintenanceReports||[],withdrawals:data.withdrawals||[],savedAt:new Date().toISOString()}));localStorage.setItem(managerApiCacheKey(shopId,`/api/shop/${encodeURIComponent(shopId)}/bootstrap`),JSON.stringify({...data,__offlineCache:undefined,branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals}));}catch{}
 
         renderPricingTable();
         renderReportsAndActivity();
@@ -1616,25 +1594,15 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         if (fromLock) {
           showFeedback('lockFeedbackBox', err.message, false);
         } else {
-          try{
-            const cached=JSON.parse(localStorage.getItem(`mustajer_manager_bootstrap_cache:${shopId}`)||'null');
-            if(cached){
-              currentBranding=cached.branding||currentBranding;currentRules=cached.rules||currentRules;if(cached.subscription)updateManagerSubscriptionCache(cached.subscription,shopId);
-              currentInventory=Array.isArray(cached.inventory)?cached.inventory:currentInventory;
-              currentRentals=Array.isArray(cached.rentals)?cached.rentals:currentRentals;
-              applyManagerPendingQueue(shopId);
-              renderManagerHeader();renderManagerRentalTab();renderPricingTable();renderReportsAndActivity();
-              try{localStorage.setItem(`mustajer_manager_bootstrap_cache:${shopId}`,JSON.stringify({...cached,branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,savedAt:new Date().toISOString()}));localStorage.setItem(`mustajer:history:${shopId}`,JSON.stringify(currentRentals));}catch{}
-              const mwShop=document.getElementById('mwShopName');if(mwShop)mwShop.textContent=currentBranding.shopName||'المحل';
-              const mwShift=document.getElementById('mwShiftActor');if(mwShift)mwShift.textContent='الوردية: '+managerActorName();
-            }
-          }catch(cacheError){console.warn('تعذر استعادة بيانات المدير المحفوظة:',cacheError);}
+          
+          
+          try{const cached=managerOfflineBootstrap(shopId);if(cached){const projected=applyManagerPendingQueue(cached,shopId);managerSettlementOnly=Boolean(projected.subscription?(projected.subscription.settlementOnly||projected.subscription.active===false):true);window.mustajerManagerSettlementOnly=managerSettlementOnly;currentBranding=projected.branding||currentBranding;currentRules=projected.rules||currentRules;currentInventory=Array.isArray(projected.inventory)?projected.inventory:currentInventory;currentRentals=Array.isArray(projected.rentals)?projected.rentals:currentRentals;renderManagerHeader();renderManagerRentalTab();renderPricingTable();renderReportsAndActivity();}}catch{}
         }
         return false;
       }
     }
     document.getElementById('managerRefreshTop').addEventListener('click',async()=>{const b=document.getElementById('managerRefreshTop');b.disabled=true;b.textContent='جاري التحديث';try{await syncFromServer();}finally{b.disabled=false;b.textContent='تحديث البيانات';}});
-    window.addEventListener('mustajer:queue-updated',()=>{syncFromServer().catch(()=>{});});window.addEventListener('mustajer:queue-flushed',()=>{if(navigator.onLine)syncFromServer().catch(()=>{});});
+    window.addEventListener('mustajer:offline-sync-complete',()=>{if(getShopId())syncFromServer().catch(()=>{});});
 
     function captureManagerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id).map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
     function restoreManagerDraft(draft){for(const item of draft){const el=document.getElementById(item.id);if(!el)continue;if(item.checked!==undefined)el.checked=item.checked;else if(el.value!==item.value&&Array.from(el.options||[]).some(o=>o.value===item.value))el.value=item.value;else if(!el.options)el.value=item.value;}}
@@ -1650,23 +1618,22 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
       const rows=Array.isArray(currentRentals)?currentRentals:[],open=rows.filter(r=>!['closed','completed'].includes(String(r.status||'').toLowerCase())),closed=rows.length-open.length,today=new Date().toISOString().slice(0,10),late=open.filter(r=>String(r.endDate||'').slice(0,10)<today);
       const put=(id,n)=>{const e=document.getElementById(id);if(e)e.textContent=String(n);};put('mwCountAll',rows.length);put('mwCountOpen',open.length);put('mwCountPending',open.filter(r=>String(r.accountStatus||'').includes('غير')||r.accountStatus==='pending'||r.accountStatus==='unaccounted').length);put('mwCountClosed',closed);put('mgrRentalActiveCount',open.length);put('mgrRentalClosedCount',closed);put('mgrRentalPendingCount',open.filter(r=>String(r.accountStatus||'').includes('غير')||r.accountStatus==='pending').length);put('mgrRentalLateCount',late.length);
       const host=document.getElementById('managerRentalCards');if(!host)return;if(!rows.length){host.innerHTML='<div class="empty-box">لا توجد إيجارات مسجلة.</div>';return;}
-      host.innerHTML=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(r=>{const id=String(r.id||r.rentalId||''),isClosed=['closed','completed'].includes(String(r.status||'').toLowerCase()),isLate=!isClosed&&String(r.endDate||'').slice(0,10)<today;const status=isClosed?'مكتمل':r.accountPendingSync?'اعتماد الحساب بانتظار المزامنة':isLate?'متأخر':(r.accountStatus||'مؤجر');const chip=isClosed?'':isLate?'late':'pending';return `<div class="rental-mini" data-rental-state="${isClosed?'closed':'open'}" data-account-state="${escapeHtml(r.accountStatus||'')}"><div class="rental-mini-main"><div class="rental-mini-top"><span class="rental-mini-name">${escapeHtml(r.itemName||r.equipmentName||'معدة')} · ${escapeHtml(r.customer||r.clientName||'')}</span><span class="rental-chip ${chip}">${escapeHtml(status)}</span></div><div class="rental-mini-meta">${escapeHtml(r.customerPhone||r.phone||'')} · ${escapeHtml(r.startDate||'')} ← ${escapeHtml(r.endDate||'')}<br>الكمية: <span class="num-en">${Number(r.quantity||r.qty||1)}</span> · الفاتورة: ${escapeHtml(r.invoiceNumber||'')}</div><div class="rental-mini-foot"><b class="num-en">${Number(r.grossTotal||r.grossAmount||r.amount||0).toLocaleString('en-US')} ${escapeHtml(r.currency||'')}</b>${isClosed?'<span>مقفل</span>':`<span style="display:flex;gap:4px">${r.accountPendingSync?'<small>بانتظار المزامنة</small>':`<button class="btn btn-ghost btn-sm" onclick="managerAccountOneRental('${encodeURIComponent(id)}')">إقفال الحساب</button>`}<button class="btn btn-secondary btn-sm" onclick="managerCloseOneRental('${encodeURIComponent(id)}')">إرجاع المعدة</button></span>`}</div></div><div class="rental-mini-img">▧</div></div>`;}).join('');
+      host.innerHTML=rows.slice().sort((a,b)=>String(b.createdAt||'').localeCompare(String(a.createdAt||''))).map(r=>{const id=String(r.id||r.rentalId||''),isClosed=['closed','completed'].includes(String(r.status||'').toLowerCase()),isLate=!isClosed&&String(r.endDate||'').slice(0,10)<today;const status=isClosed?'مكتمل':isLate?'متأخر':(r.accountStatus||'مؤجر');const chip=isClosed?'':isLate?'late':'pending';return `<div class="rental-mini" data-rental-state="${isClosed?'closed':'open'}" data-account-state="${escapeHtml(r.accountStatus||'')}"><div class="rental-mini-main"><div class="rental-mini-top"><span class="rental-mini-name">${escapeHtml(r.itemName||r.equipmentName||'معدة')} · ${escapeHtml(r.customer||r.clientName||'')}</span><span class="rental-chip ${chip}">${escapeHtml(status)}</span></div><div class="rental-mini-meta">${escapeHtml(r.customerPhone||r.phone||'')} · ${escapeHtml(r.startDate||'')} ← ${escapeHtml(r.endDate||'')}<br>الكمية: <span class="num-en">${Number(r.quantity||r.qty||1)}</span> · الفاتورة: ${escapeHtml(r.invoiceNumber||'')}</div><div class="rental-mini-foot"><b class="num-en">${Number(r.grossTotal||r.grossAmount||r.amount||0).toLocaleString('en-US')} ${escapeHtml(r.currency||'')}</b>${isClosed?'<span>مقفل</span>':`<span style="display:flex;gap:4px"><button class="btn btn-ghost btn-sm" onclick="managerAccountOneRental('${encodeURIComponent(id)}')">إقفال الحساب</button><button class="btn btn-secondary btn-sm" onclick="managerCloseOneRental('${encodeURIComponent(id)}')">إرجاع المعدة</button></span>`}</div></div><div class="rental-mini-img">▧</div></div>`;}).join('');
       const sel=document.getElementById('mwItem');if(sel&&document.getElementById('managerRentalCreatePanel')&&!document.getElementById('managerRentalCreatePanel').hidden){const chosen=sel.value;sel.innerHTML='<option value="">اختر المعدة من المخزن</option>'+currentInventory.map(i=>`<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} · متاح ${Number(i.available??i.qty??i.quantity??0)}</option>`).join('');if(chosen)sel.value=chosen;}
     }
     function managerNewRental(){const panel=document.getElementById('managerRentalCreatePanel');if(!panel)return;panel.hidden=false;const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||'';document.getElementById('mwActor').value=actor;document.getElementById('mwShiftActor').textContent='الوردية: '+(actor||'المدير');document.getElementById('mwShopName').textContent=currentBranding.shopName||document.getElementById('mgrShopNameInput')?.value||'المحل';document.getElementById('mwDeviceLine').textContent='الجهاز: '+getOrCreateDeviceId();const now=new Date(),today=getLocalDateStr(now),tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);if(!document.getElementById('mwStartDate').value)document.getElementById('mwStartDate').value=today;if(!document.getElementById('mwEndDate').value)document.getElementById('mwEndDate').value=getLocalDateStr(tomorrow);if(!document.getElementById('mwStartTime').value)document.getElementById('mwStartTime').value='07:00';if(!document.getElementById('mwEndTime').value)document.getElementById('mwEndTime').value='07:00';const sel=document.getElementById('mwItem');sel.innerHTML='<option value="">اختر المعدة من المخزن</option>'+currentInventory.map(i=>`<option value="${escapeHtml(i.id)}">${escapeHtml(i.name)} · متاح ${Number(i.available??i.qty??i.quantity??0)}</option>`).join('');document.getElementById('mwShiftPeriod').textContent='الفترة الحالية: '+(now.getHours()<12?'الصباحية (12:00 ص – 12:00 م)':'المسائية (12:00 م – 12:00 ص)');mwUpdateCalculation();renderManagerRentalTab();panel.scrollIntoView({behavior:'smooth',block:'start'});}
     function mwDateDays(){const a=document.getElementById('mwStartDate').value,b=document.getElementById('mwEndDate').value;if(!a||!b)return 1;const start=new Date(a+'T12:00:00'),end=new Date(b+'T12:00:00');if(end<start)return 1;const mode=document.querySelector('#mwMode button.active')?.dataset.mode||'morning';if(mode==='24h'){const st=new Date(a+'T'+(document.getElementById('mwStartTime').value||'07:00')+':00'),et=new Date(b+'T'+(document.getElementById('mwEndTime').value||'07:00')+':00');return Math.max(1,Math.ceil((et-st)/86400000));}const gap=Math.floor((end-start)/86400000);return Math.max(1,gap+1+((document.getElementById('mwEndTime').value||'07:00')>'08:00'?1:0));}
     function mwUpdateCalculation(){const days=mwDateDays(),qty=Math.max(1,Number(document.getElementById('mwQty').value)||1),price=Math.max(0,Number(document.getElementById('mwPrice').value)||0),item=currentInventory.find(x=>String(x.id)===String(document.getElementById('mwItem').value));document.getElementById('mwDays').textContent=days+' '+(days===1?'يوم':'أيام');document.getElementById('mwTotal').textContent=(days*qty*price).toLocaleString('en-US');document.getElementById('mwCurrency').textContent='YER';document.getElementById('mwStartDay').textContent=mwWeekday(document.getElementById('mwStartDate').value);document.getElementById('mwEndDay').textContent=mwWeekday(document.getElementById('mwEndDate').value);const mode=document.querySelector('#mwMode button.active')?.dataset.mode||'morning';document.getElementById('mwDayHint').textContent=mode==='24h'?'يوم 24 ساعة من وقت الاستلام إلى الوقت نفسه':'اليوم الصباحي ينتهي الساعة 7:00 صباحاً';if(item){document.getElementById('mwItemAvailability').textContent='المتاح في المخزن: '+Number(item.available??item.qty??item.quantity??0);if(!document.getElementById('mwPrice').dataset.userEdited)document.getElementById('mwPrice').value=Number(item.price)||0;} }
     function mwWeekday(v){if(!v)return'—';const d=new Date(v+'T12:00:00');return ['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'][d.getDay()]+' · '+v.split('-').reverse().join('/');}
-    async function managerSaveRental(event){event?.preventDefault?.();const feedback=document.getElementById('mwFeedback');if(managerIsSettlementOnly()){feedback.textContent='اشتراك المحل منتهٍ أو متوقف؛ لا يمكن فتح إيجار جديد في وضع التسوية فقط.';return;}const actor=managerActorName()||document.getElementById('mwActor').value.trim(),itemId=document.getElementById('mwItem').value,item=currentInventory.find(x=>String(x.id)===String(itemId)),qty=Math.max(1,Number(document.getElementById('mwQty').value)||1),price=Math.max(0,Number(document.getElementById('mwPrice').value)||0),start=document.getElementById('mwStartDate').value,end=document.getElementById('mwEndDate').value,customer=document.getElementById('mwCustomer').value.trim(),days=mwDateDays(),mode=document.querySelector('#mwMode button.active')?.dataset.mode||'morning';if(!customer){feedback.textContent='اسم المستأجر إلزامي ولا يمكن حفظ الإيجار بدونه.';document.getElementById('mwCustomer').focus();return;}if(!document.getElementById('mwPhone').value.trim()){feedback.textContent='رقم الجوال مطلوب.';document.getElementById('mwPhone').focus();return;}if(!actor||!item||!start||!end||end<start){feedback.textContent='أدخل بيانات المدير والمعدة والتواريخ بشكل صحيح.';return;}if(Number(item.available??item.qty??item.quantity??0)<qty){feedback.textContent='الكمية المتاحة غير كافية.';return;}if(!document.getElementById('mwGuarantee').value){feedback.textContent='اختر نوع الضمانة.';return;}const id='rental_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2)),operationId='rental-create-'+(crypto.randomUUID?crypto.randomUUID():id),amount=price*qty*days,payload={action:'create',id,rentalId:id,operationId,source:'manager',managerActorName:actor,executorName:actor,itemId,itemName:item.name,quantity:qty,qty,billingMode:mode,duration:days,unitPrice:price,amount,grossAmount:amount,customer,customerPhone:document.getElementById('mwPhone').value.trim(),guarantee:document.getElementById('mwGuarantee').value,startDate:start,endDate:end,startTime:document.getElementById('mwStartTime').value||'07:00',endTime:document.getElementById('mwEndTime').value||'07:00',currency:'YER',accountStatus:'unaccounted',status:'open',notes:document.getElementById('mwNotes').value.trim(),createdAt:new Date().toISOString()};try{document.getElementById('mwSave').disabled=true;feedback.textContent='جارٍ حفظ الإيجار…';localStorage.setItem('mustajer_manager_name',actor);const rentalSaveResult=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify(payload)});await syncFromServer();feedback.textContent=rentalSaveResult.queuedOffline?'تم حفظ الإيجار محلياً؛ سيُزامن تلقائياً عند عودة الاتصال.':'تم تسجيل الإيجار بنجاح.';document.getElementById('mwCreateRentalForm').reset();document.getElementById('mwStartTime').value='07:00';document.getElementById('mwEndTime').value='07:00';document.querySelectorAll('#mwMode button').forEach(b=>b.classList.toggle('active',b.dataset.mode==='morning'));mwUpdateCalculation();}catch(e){feedback.textContent=e.message||'تعذر حفظ الإيجار.';}finally{document.getElementById('mwSave').disabled=false;}}
+    async function managerSaveRental(event){event?.preventDefault?.();const feedback=document.getElementById('mwFeedback');if(managerSettlementOnly){feedback.textContent='انتهى الاشتراك؛ يمكنك إقفال الإيجارات القديمة فقط بعد التحقق من بياناتها.';return;}const actor=managerActorName()||document.getElementById('mwActor').value.trim(),itemId=document.getElementById('mwItem').value,item=currentInventory.find(x=>String(x.id)===String(itemId)),qty=Math.max(1,Number(document.getElementById('mwQty').value)||1),price=Math.max(0,Number(document.getElementById('mwPrice').value)||0),start=document.getElementById('mwStartDate').value,end=document.getElementById('mwEndDate').value,customer=document.getElementById('mwCustomer').value.trim(),days=mwDateDays(),mode=document.querySelector('#mwMode button.active')?.dataset.mode||'morning';if(!customer){feedback.textContent='اسم المستأجر إلزامي ولا يمكن حفظ الإيجار بدونه.';document.getElementById('mwCustomer').focus();return;}if(!document.getElementById('mwPhone').value.trim()){feedback.textContent='رقم الجوال مطلوب.';document.getElementById('mwPhone').focus();return;}if(!actor||!item||!start||!end||end<start){feedback.textContent='أدخل بيانات المدير والمعدة والتواريخ بشكل صحيح.';return;}if(Number(item.available??item.qty??item.quantity??0)<qty){feedback.textContent='الكمية المتاحة غير كافية.';return;}if(!document.getElementById('mwGuarantee').value){feedback.textContent='اختر نوع الضمانة.';return;}const id='rental_'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2)),operationId='rental-create-'+(crypto.randomUUID?crypto.randomUUID():id),amount=price*qty*days,payload={action:'create',id,rentalId:id,operationId,source:'manager',managerActorName:actor,executorName:actor,itemId,itemName:item.name,quantity:qty,qty,billingMode:mode,duration:days,unitPrice:price,amount,grossAmount:amount,customer,customerPhone:document.getElementById('mwPhone').value.trim(),guarantee:document.getElementById('mwGuarantee').value,startDate:start,endDate:end,startTime:document.getElementById('mwStartTime').value||'07:00',endTime:document.getElementById('mwEndTime').value||'07:00',currency:'YER',accountStatus:'unaccounted',status:'open',notes:document.getElementById('mwNotes').value.trim(),createdAt:new Date().toISOString()};try{document.getElementById('mwSave').disabled=true;feedback.textContent='جارٍ حفظ الإيجار…';localStorage.setItem('mustajer_manager_name',actor);const saveResult=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify(payload)});await syncFromServer();feedback.textContent=saveResult?.queuedOffline?'تم حفظ الإيجار محلياً وبانتظار المزامنة عند عودة الإنترنت.':'تم تسجيل الإيجار بنجاح.';document.getElementById('mwCreateRentalForm').reset();document.getElementById('mwStartTime').value='07:00';document.getElementById('mwEndTime').value='07:00';document.querySelectorAll('#mwMode button').forEach(b=>b.classList.toggle('active',b.dataset.mode==='morning'));mwUpdateCalculation();}catch(e){feedback.textContent=e.message||'تعذر حفظ الإيجار.';}finally{document.getElementById('mwSave').disabled=false;}}
     window.managerNewRental=managerNewRental;window.managerSaveRental=managerSaveRental;
     async function managerCloseOneRental(encodedId){const id=decodeURIComponent(encodedId),r=currentRentals.find(x=>String(x.id||x.rentalId)===id);if(!r)return alert('الإيجار غير موجود.');const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||prompt('أدخل اسم المدير المنفذ:');if(!actor)return alert('اسم المدير مطلوب لتوثيق الإقفال.');if(!confirm('تأكيد إرجاع المعدة وإقفال الإيجار؟'))return;const operationId='rental-close-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2));try{localStorage.setItem('mustajer_manager_name',actor);await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify({action:'close',id,rentalId:id,operationId,source:'manager',managerActorName:actor,returnedAt:new Date().toISOString()})});await syncFromServer();}catch(e){alert(e.message||'تعذر إقفال الإيجار.');}}
-    async function managerAccountOneRental(encodedId){if(managerIsSettlementOnly())return alert('اشتراك المحل منتهٍ أو متوقف؛ لا يمكن اعتماد الحساب في وضع التسوية فقط.');const id=decodeURIComponent(encodedId),queued=(()=>{try{return JSON.parse(localStorage.getItem(`mustajer:offline-queue:${getShopId()}`)||'[]').some(op=>op.kind==='http'&&op.status!=='confirmed'&&op.status!=='rejected'&&/\/rentals$/.test(String(op.url||''))&&(()=>{try{const b=JSON.parse(op.body||'{}');return String((b.rental||b).id||(b.rental||b).rentalId)===id&&String((b.rental||b).action||b.action).toLowerCase()==='account'}catch{return false;}})())}catch{return false;}})();if(queued)return alert('اعتماد الحساب محفوظ محلياً وبانتظار المزامنة.');const r=currentRentals.find(x=>String(x.id||x.rentalId)===id);if(!r)return alert('الإيجار غير موجود.');const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||prompt('أدخل اسم المدير المنفذ:');if(!actor)return alert('اسم المدير مطلوب.');if(!confirm('اعتماد الحساب كمحاسب؟ يجب أن يكون كامل المبلغ مسجلاً كمستلم مسبقاً.'))return;const operationId='rental-account-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2));try{localStorage.setItem('mustajer_manager_name',actor);const result=await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify({action:'account',id,rentalId:id,operationId,managerActorName:actor,source:'manager'})});await syncFromServer();if(result.queuedOffline)showFeedback('pricingFeedbackBox','تم حفظ طلب اعتماد الحساب محلياً، وسيتم التحقق من التحصيل واعتماده عند عودة الاتصال.',true);}catch(e){alert(e.message||'تعذر إقفال الحساب.');}}
+    async function managerAccountOneRental(encodedId){if(managerSettlementOnly)return alert('انتهى الاشتراك؛ لا يمكن اعتماد الحسابات حتى التجديد.');const id=decodeURIComponent(encodedId),r=currentRentals.find(x=>String(x.id||x.rentalId)===id);if(!r)return alert('الإيجار غير موجود.');const actor=managerActorName()||localStorage.getItem('mustajer_manager_name')||prompt('أدخل اسم المدير المنفذ:');if(!actor)return alert('اسم المدير مطلوب.');if(!confirm('اعتماد الحساب كمحاسب؟ يجب أن يكون كامل المبلغ مسجلاً كمستلم مسبقاً.'))return;const operationId='rental-account-'+(crypto.randomUUID?crypto.randomUUID():Date.now()+'_'+Math.random().toString(16).slice(2));try{localStorage.setItem('mustajer_manager_name',actor);await shopApiRequest('/api/shop/'+encodeURIComponent(getShopId())+'/rentals',{method:'POST',headers:{'Idempotency-Key':operationId},body:JSON.stringify({action:'account',id,rentalId:id,operationId,managerActorName:actor,source:'manager'})});await syncFromServer();}catch(e){alert(e.message||'تعذر إقفال الحساب.');}}
     window.managerAccountOneRental=managerAccountOneRental;
     function managerCloseAccounts(){const host=document.getElementById('managerRentalCards');if(host){host.scrollIntoView({behavior:'smooth',block:'start'});host.querySelectorAll('.rental-mini').forEach(card=>card.style.outline='1px solid var(--primary)');}alert('اختر «إقفال الحساب» أمام الإيجار المطلوب. لا يتم إرجاع المعدات أو تسجيل تحصيل مالي تلقائياً.');}
     window.managerNewRental=managerNewRental;window.managerSaveRental=managerSaveRental;window.managerCloseOneRental=managerCloseOneRental;window.managerCloseAccounts=managerCloseAccounts;
 
     function switchMgrSection(secId, btnEl) {
-      if(managerIsSettlementOnly())return showFeedback('pricingFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ المتاح حالياً تسوية الإيجارات القديمة فقط.',false);
       if (!isSubscriptionValid) return openLockScreenWithCurrent();
       const current=document.querySelector('.section.active')?.id;
       if(!managerBackNavigation){
@@ -1729,7 +1696,6 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         const sid = document.getElementById('mgrShopIdInput').value.trim();
         persistConnectionPrefs(srv, sid);
 
-        if(managerIsSettlementOnly()){showFeedback('shopFeedbackBox','اشتراك المحل منتهٍ أو متوقف؛ تعديل بيانات المحل يتطلب اشتراكاً نشطاً.',false);return;}
         if (!isSubscriptionValid) {
           await syncFromServer();
           if (!isSubscriptionValid) return;
@@ -1740,13 +1706,13 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
         const shopAddr = document.getElementById('mgrShopAddrInput').value.trim();
 
         try {
-          const brandingSave=await shopApiRequest(`/api/shop/${encodeURIComponent(sid)}/settings`, {
+          const saveResult=await shopApiRequest(`/api/shop/${encodeURIComponent(sid)}/settings`, {
             method: 'PUT',
             body: JSON.stringify({ branding: { shopName, shopPhone, shopAddr } })
           });
-          currentBranding = { ...currentBranding, shopName, shopPhone, shopAddr };
+          currentBranding = { ...currentBranding, shopName, shopPhone, shopAddr };persistManagerBootstrapCache(sid);
           renderManagerHeader();
-          showFeedback('shopFeedbackBox', brandingSave.queuedOffline ? 'تم حفظ بيانات المحل محلياً وستُزامن عند عودة الاتصال.' : 'تم حفظ بيانات المحل في السيرفر وستظهر في الهيدر والفاتورة.');
+          showFeedback('shopFeedbackBox', saveResult?.queuedOffline?'حُفظت بيانات المحل محلياً وستُزامن عند عودة الإنترنت.':'تم حفظ بيانات المحل في السيرفر وستظهر في الهيدر والفاتورة.');
         } catch (err) {
           showFeedback('shopFeedbackBox', err.message, false);
         }
@@ -1893,11 +1859,11 @@ body.light-mode input,body.light-mode select,body.light-mode textarea{background
   const fixElement = el => {
     if (!el || !el.getAttribute) return;
     if (el.matches("input,textarea")) {
-      el.lang = "en-GB";
+      el.lang = "en";
       if (el.value) el.value = latinize(el.value);
       if (el.placeholder) el.placeholder = latinize(el.placeholder);
     }
-    if (el.matches("input[type=date],input[type=time],input[type=datetime-local]")) el.lang = "en-GB";
+    if (el.matches("input[type=date],input[type=time],input[type=datetime-local]")) { el.lang = "en-GB"; el.setAttribute("lang","en-GB"); el.dir = "ltr"; }
     if (el.title) el.title = latinize(el.title);
   };
   const fixNode = node => {

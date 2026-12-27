@@ -841,29 +841,21 @@ body.light-worker-mode .rental-modal-card button:not(.btn-primary):not(.btn-succ
 .rental-info-tile.date-tile{padding:7px!important;gap:5px!important;min-height:0!important}.rental-info-tile.date-tile .tile-icon{font-size:15px!important}.rental-info-tile.date-tile .tile-content{gap:3px!important}.rental-info-tile.date-tile label{font-size:.72rem!important;margin:0!important}.rental-info-tile.date-tile input{min-height:32px!important;padding:4px 6px!important;font-size:.82rem!important}.rental-info-tile.date-tile .weekday{font-size:.7rem!important;min-height:15px!important}
 </style>
 <style id="worker-layout-number-fixes">
-/* ضبط شريط العامل: التحديث بجانب القائمة يساراً، والدردشة بجوار بطاقة الإيجار */
+/* ضبط شريط العامل: التحديث بجانب القائمة يساراً */
 .worker-header-actions{position:static;display:contents}
 .worker-header-actions #workerMenuToggle{position:fixed;left:8px;top:12px;width:42px;height:42px;min-width:42px;border:0;border-radius:12px;background:transparent;color:#f8fafc;font-size:1.7rem;line-height:1;display:grid;place-items:center;z-index:10021}
 .worker-header-actions #workerRefreshTop{position:fixed;top:14px;left:54px;z-index:10020;min-height:34px;padding:5px 9px;background:var(--card-2);color:var(--text);border:1px solid var(--border);border-radius:9px;font-weight:800;font-size:.78rem}
-.worker-header-actions #workerChatTop{position:fixed;top:14px;left:190px;z-index:10020;min-height:34px;padding:5px 7px;background:transparent;color:var(--text);border:0;border-radius:0;font-weight:800;font-size:.78rem;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
-.worker-header-actions #workerChatTop span{font-size:15px;line-height:1}
 .worker-header-title{margin-inline-start:auto;text-align:right;width:100%;padding-inline-start:0}
 .worker-header-title h1,.worker-header-title #shopSubtitle{text-align:right}
 
 .new-rental-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .new-rental-heading-actions{display:flex;align-items:center;gap:7px;direction:ltr}
-.worker-chat-card{width:34px;height:30px;min-width:34px;padding:3px 7px;border-radius:8px;background:#1d3543;border:1px solid #3b6573;color:#b7e8ed;font-size:15px;line-height:1}
 @media(max-width:520px){.header{padding-top:48px!important}.worker-header-title{flex:1 1 100%;width:100%}.equipment-picker{max-height:82dvh}.equipment-picker-list{max-height:342px}}
 /* حقول التاريخ والوقت والأرقام تعرض بالأرقام اللاتينية */
 input[type="date"],input[type="time"],input[type="number"],.ltr-input{font-variant-numeric:lining-nums tabular-nums}
 input[type="date"],input[type="time"]{direction:ltr;text-align:left}
 </style>
-<style id="worker-chat-top-final-position">
-/* زر الدردشة شفاف في الشريط العلوي بجانب تحديث البيانات */
-#workerChatTop{position:fixed!important;top:14px!important;left:190px!important;right:auto!important;z-index:10030!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-height:34px!important;width:auto!important;padding:5px 7px!important;background:transparent!important;background-color:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;color:var(--text)!important;font-size:.78rem!important;font-weight:800!important;white-space:nowrap!important}
-#workerChatTop span{display:inline-block!important;font-size:15px!important;line-height:1!important}
-@media(max-width:520px){#workerChatTop{top:14px!important;left:190px!important}}
-</style>
+
 
 <style id="worker-compact-icons-and-rental-cards">
 /* توحيد الأيقونات في واجهة العامل: مقاس صغير وثابت في جميع الشاشات. */
@@ -952,7 +944,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 <div id="mustajerStartupScreen" role="status" aria-live="polite">
   <div id="mustajerStartupCard"><div id="mustajerStartupSpinner" aria-hidden="true"></div><h2 id="mustajerStartupTitle">جاري التهيئة</h2><p id="mustajerStartupMessage">قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...</p><button id="mustajerStartupRetry" type="button">إعادة المحاولة</button></div>
 </div>
-<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null,failed=false;window.__mustajerBootDone=()=>{if(!failed)root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;failed=true;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{if(!root)return;failed=false;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
+<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null;window.__mustajerBootDone=()=>{root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{if(!root)return;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
 
   <div class="container">
     <!-- الشريط العلوي -->
@@ -960,7 +952,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       <div class="worker-header-actions">
         <button type="button" id="workerMenuToggle" class="worker-menu-toggle" aria-label="فتح القائمة الجانبية" aria-expanded="false">☰</button>
         <button type="button" id="workerRefreshTop" class="worker-refresh-top">تحديث البيانات</button>
-        <button type="button" id="workerChatTop" class="worker-chat-top" aria-label="فتح دردشة المدير"><span aria-hidden="true">💬</span> دردشة</button>
+        
       </div>
       <div class="worker-header-title">
         <h1 id="shopHeading">واجهة العامل - تشغيل التأجير</h1>
@@ -1190,7 +1182,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     <button type="button" id="openWalletFromDrawer"><span class="drawer-icon">▣</span><span>المحفظة</span></button>
     <button type="button" id="openMaintenanceFromDrawer"><span class="drawer-icon">🛠</span><span>تقارير الخربات والصيانة</span></button>
     <button type="button" id="openWithdrawalFromDrawer"><span class="drawer-icon">💸</span><span>السحبيات</span></button>
-    <button type="button" id="workerChatJump"><span class="drawer-icon">💬</span><span>دردشة المدير</span></button>
+    
     <button type="button" id="workerLocalLockBtn"><span class="drawer-icon">🔒</span><span>قفل الشاشة</span></button>
     <button type="button" id="workerThemeToggle"><span class="drawer-icon">☾</span><span id="workerThemeLabel">تغيير الوضع الداكن</span></button>
     <div class="drawer-spacer"></div>
@@ -2485,7 +2477,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     document.getElementById("workerLocalLockBtn").addEventListener("click",()=>{closeWorkerDrawer();window.MustajerDeviceLock?.lockNow?.();});
     window.mustajerWorkerRecoverLock=async()=>{
       let modal=document.getElementById('workerRecoveryCodeModal');
-      if(!modal){modal=document.createElement('div');modal.id='workerRecoveryCodeModal';modal.className='modal-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:10040;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML='<div style="width:100%;max-width:360px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:10px"><b>استعادة قفل العامل</b><label for="workerRecoveryCodeInput">أدخل رمز الاستعادة الذي حدده المدير</label><input id="workerRecoveryCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code"><div id="workerRecoveryCodeFeedback" style="min-height:20px;font-size:.82rem"></div><div style="display:flex;gap:8px"><button type="button" id="workerRecoveryCodeSave" class="btn-primary" style="flex:1">تحقق</button><button type="button" id="workerRecoveryCodeCancel" class="btn-ghost" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#workerRecoveryCodeCancel').onclick=()=>modal.remove();modal.querySelector('#workerRecoveryCodeSave').onclick=async()=>{const input=modal.querySelector('#workerRecoveryCodeInput'),feedback=modal.querySelector('#workerRecoveryCodeFeedback'),btn=modal.querySelector('#workerRecoveryCodeSave'),recoveryCode=input.value.trim();if(!recoveryCode){feedback.textContent='أدخل رمز الاستعادة أولاً.';input.focus();return;}btn.disabled=true;feedback.textContent='جارٍ التحقق...';try{const shopId=String(document.getElementById('shopIdInput')?.value||'').trim();if(!shopId)throw new Error('بيانات ربط المحل غير متوفرة.');const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:'POST',body:JSON.stringify({recoveryCode})});if(!result.ok)throw new Error(result.message||'رمز الاستعادة غير صحيح.');modal.remove();window.MustajerDeviceLock?.openSettings?.();const f=document.getElementById('msError');if(f)f.textContent='تم التحقق. عيّن الآن رقماً أو نمطاً جديداً.';}catch(error){feedback.textContent=error.message||'تعذرت استعادة القفل.';btn.disabled=false;}};}
+      if(!modal){modal=document.createElement('div');modal.id='workerRecoveryCodeModal';modal.className='modal-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:10040;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML='<div style="width:100%;max-width:360px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:10px"><b>استعادة قفل العامل</b><label for="workerRecoveryCodeInput">أدخل رمز الاستعادة الذي حدده المدير</label><input id="workerRecoveryCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code"><div id="workerRecoveryCodeFeedback" style="min-height:20px;font-size:.82rem"></div><div style="display:flex;gap:8px"><button type="button" id="workerRecoveryCodeSave" class="btn-primary" style="flex:1">تحقق</button><button type="button" id="workerRecoveryCodeCancel" class="btn-ghost" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#workerRecoveryCodeCancel').onclick=()=>modal.remove();modal.querySelector('#workerRecoveryCodeSave').onclick=async()=>{const input=modal.querySelector('#workerRecoveryCodeInput'),feedback=modal.querySelector('#workerRecoveryCodeFeedback'),btn=modal.querySelector('#workerRecoveryCodeSave'),recoveryCode=input.value.trim();if(!recoveryCode){feedback.textContent='أدخل رمز الاستعادة أولاً.';input.focus();return;}btn.disabled=true;feedback.textContent='جارٍ التحقق...';try{const shopId=String(document.getElementById('shopIdInput')?.value||'').trim();if(!shopId)throw new Error('معرّف المحل غير متوفر.');const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:'POST',body:JSON.stringify({recoveryCode})});if(!result.ok)throw new Error(result.message||'رمز الاستعادة غير صحيح.');modal.remove();window.MustajerDeviceLock?.openSettings?.();const f=document.getElementById('msError');if(f)f.textContent='تم التحقق. عيّن الآن رقماً أو نمطاً جديداً.';}catch(error){feedback.textContent=error.message||'تعذرت استعادة القفل.';btn.disabled=false;}};}
       modal.querySelector('#workerRecoveryCodeInput').focus();
     };
     if(localStorage.getItem("mustajer_worker_light")==="1") document.body.classList.add("light-worker-mode");
@@ -2863,7 +2855,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           method: "GET"
         });
         if (data && data.shopId && String(data.shopId) !== String(shopId)) {
-          throw new Error("بيانات الربط التي أعادها السيرفر لا تطابق هذا الجهاز؛ أعد التحقق من التفعيل.");
+          throw new Error("معرف المحل الذي أعاده السيرفر لا يطابق المحل المرتبط بهذا الجهاز؛ أعد التحقق من التفعيل.");
         }
 
         if (data && data.locked === true) {
@@ -3523,7 +3515,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',build);else build();
 })();
 </script>
-<script id="mustajer-worker-chat-shortcut">(()=>{const b=document.getElementById('workerChatTop');if(b)b.addEventListener('click',()=>{const x=document.getElementById('mfChat');(x||document.getElementById('mustajerFeatureCenter'))?.scrollIntoView({behavior:'smooth',block:'center'});});})();</script>
+
 <script id="mustajer-shared-invoice-engine">
 (function(){
   const $ = (id) => document.getElementById(id);
