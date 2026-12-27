@@ -1480,19 +1480,21 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     let workerNativeActivationRestored=false;
     function setWorkerActivationPrompt(visible){const field=document.getElementById('workerActivationCodeInput')?.closest('.field');const button=document.getElementById('activateWorkerBtn');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
     async function saveWorkerActivationNative(data){
-      const plugin=nativeActivationStore(); if(!plugin?.saveActivation) return false;
-      try{await plugin.saveActivation({deviceId:deviceIdInput.value.trim(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,''),role:'worker'});workerNativeActivationRestored=true;setWorkerActivationPrompt(false);return true;}catch(e){console.warn('Native activation persistence failed',e);return false;}
+      const saved={found:true,activated:true,deviceId:deviceIdInput.value.trim(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,''),role:'worker',savedAt:new Date().toISOString()};
+      try{localStorage.setItem('mustajer:activation:worker',JSON.stringify(saved));}catch(e){console.warn('Local activation persistence failed',e);}
+      const plugin=nativeActivationStore();if(plugin?.saveActivation){try{await plugin.saveActivation(saved);}catch(e){console.warn('Native activation persistence failed',e);}}
+      workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);setWorkerActivationPrompt(false);return workerNativeActivationRestored;
     }
     async function restoreWorkerActivationNative(){
-      const plugin=nativeActivationStore(); if(!plugin?.loadActivation) return false;
-      try{const saved=await plugin.loadActivation();if(!saved?.found||!saved.activated||saved.role!=='worker')return false;
-        if(saved.deviceId){deviceIdInput.value=saved.deviceId;localStorage.setItem(STORAGE.deviceId,saved.deviceId);}
-        if(saved.shopId){shopIdInput.value=saved.shopId;localStorage.setItem(STORAGE.shopId,saved.shopId);}
-        if(saved.apiUrl){apiUrlInput.value=saved.apiUrl;localStorage.setItem(STORAGE.apiUrl,saved.apiUrl);}
-        workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return workerNativeActivationRestored;
-      }catch(e){console.warn('Native activation restore failed',e);return false;}
+      let saved=null;try{saved=JSON.parse(localStorage.getItem('mustajer:activation:worker')||'null');}catch{}
+      const plugin=nativeActivationStore();if(plugin?.loadActivation){try{const nativeSaved=await plugin.loadActivation();if(nativeSaved?.found&&nativeSaved.activated&&nativeSaved.role==='worker')saved=nativeSaved;}catch(e){console.warn('Native activation restore failed',e);}}
+      if(!saved?.found||!saved.activated||saved.role!=='worker')return false;
+      if(saved.deviceId){deviceIdInput.value=saved.deviceId;localStorage.setItem(STORAGE.deviceId,saved.deviceId);}
+      if(saved.shopId){shopIdInput.value=saved.shopId;localStorage.setItem(STORAGE.shopId,saved.shopId);}
+      if(saved.apiUrl){apiUrlInput.value=saved.apiUrl;localStorage.setItem(STORAGE.apiUrl,saved.apiUrl);}
+      workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return workerNativeActivationRestored;
     }
-    async function clearWorkerNativeActivation(){try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem(STORAGE.shopId);}
+    async function clearWorkerNativeActivation(){try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:worker');localStorage.removeItem(STORAGE.shopId);}
 
     async function activateWorker(){
       setWorkerActivationPrompt(true);
@@ -1520,8 +1522,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       const shopId=localStorage.getItem(STORAGE.shopId)||'';
       apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
       if(!shopId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
-      try{
-        const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;try{res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",signal:verifyController.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});}finally{clearTimeout(verifyTimer);}
+      let verifyHttpStatus=0;try{
+        const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;try{res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",signal:verifyController.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});}finally{clearTimeout(verifyTimer);}verifyHttpStatus=res.status;
         const data=await res.json().catch(()=>({}));
         if(!res.ok||data.ok!==true||data.role!=="worker"){
           if(data.code==='DEVICE_REVOKED') {await clearWorkerNativeActivation();setWorkerActivationPrompt(true);}
@@ -1529,7 +1531,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           throw new Error(data.message||"تعذر التحقق من تفعيل العامل.");
         }
         shopIdInput.value=data.shopId;localStorage.setItem(STORAGE.shopId,data.shopId);await saveWorkerActivationNative(data);setWorkerActivationPrompt(false);clearLockScreen();await startAuthorizedWorker();
-      }catch(err){if(workerNativeActivationRestored)setWorkerActivationPrompt(false);if(workerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||String(err?.message||'').includes('تعذر تنفيذ طلب الاتصال'))){const hasSavedWorkerData=[STORAGE.inventory,STORAGE.rentals,STORAGE.rules].some(key=>localStorage.getItem(key)!==null);clearLockScreen();await startAuthorizedWorker();if(!hasSavedWorkerData)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}triggerLockScreen(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.");}
+      }catch(err){if(workerNativeActivationRestored)setWorkerActivationPrompt(false);if(workerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||verifyHttpStatus===408||verifyHttpStatus===429||verifyHttpStatus>=500||String(err?.message||'').includes('تعذر تنفيذ طلب الاتصال'))){const hasSavedWorkerData=[STORAGE.inventory,STORAGE.rentals,STORAGE.rules].some(key=>localStorage.getItem(key)!==null);clearLockScreen();await startAuthorizedWorker();if(!hasSavedWorkerData)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}triggerLockScreen(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.");}
     }
 
 
@@ -1572,10 +1574,25 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     }
     function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
 
+    function queueWorkerOfflineRequest(requestUrl,method,options,headers,shopId){
+      const body=String(options.body||'{}');const operationId=String(headers['Idempotency-Key']||'');const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
+      if(!operationId)throw new Error('تعذر إنشاء مفتاح ثابت للعملية غير المتصلة.');
+      if(!queue.some(x=>x.kind==='http'&&x.operationId===operationId))queue.push({kind:'http',operationId,url:requestUrl,method,headers:{...headers},body,status:'pending',attempts:0,label:String(requestUrl.split('/').pop()||'عملية عامل'),createdAt:new Date().toISOString()});
+      localStorage.setItem(key,JSON.stringify(queue));setConnStatus('غير متصل — توجد عمليات بانتظار المزامنة','err');return {ok:true,queuedOffline:true,pending:true,syncStatus:'pending',operationId,message:'حُفظت العملية محلياً بانتظار المزامنة عند عودة الإنترنت.'};
+    }
+    async function flushWorkerOfflineQueue(){
+      const shopId=String(shopIdInput.value||localStorage.getItem(STORAGE.shopId)||'').trim();if(!shopId||!navigator.onLine)return;
+      const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{return;}
+      for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));}catch(_){break;}}
+      const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length;if(rejected)setConnStatus(`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة`,'err');else if(pending)setConnStatus(`المزامنة: ${pending} عملية معلقة`,'err');else if(queue.some(x=>x.kind==='http'&&x.status==='confirmed'))setConnStatus('متصل — تمت مزامنة العمليات المحفوظة','ok');
+    }
+    window.addEventListener('online',()=>setTimeout(flushWorkerOfflineQueue,500));
+
     async function shopFetch(endpoint, options = {}) {
       const { apiUrl, deviceId } = getConfig();
       const url = `${apiUrl}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
 
+      const method=String(options.method||'GET').toUpperCase(),isMutation=['POST','PUT','PATCH','DELETE'].includes(method);
       const headers = {
         "x-device-id": deviceId,
         ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -1589,6 +1606,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         res = await fetch(url, { ...options, signal:options.signal||requestController.signal, headers });
         if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
       } catch (networkErr) {
+        if(isMutation)return queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
         const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة");
         throw new Error(`تعذر تنفيذ طلب الاتصال: ${detail}. تحقق من رابط السيرفر واتصال الإنترنت وشهادة HTTPS.`);
       } finally { clearTimeout(requestTimer); }
@@ -1617,6 +1635,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         throw new Error(lockMsg);
       }
 
+      if(!res.ok&&isMutation&&(res.status===408||res.status===429||res.status>=500))return queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
       if (!res.ok) {
         const errMsg =
           (data && typeof data === "object" && (data.message || data.error)) ||
@@ -2912,7 +2931,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           // Reapply durable queued writes once after restart so offline-created rentals remain visible.
           try {
             const shop=getConfig().shopId, queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shop}`)||'[]'), appliedKey=`mustajer:offline-applied:${shop}`, applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
-            for(const op of queue){if(op.kind!=='http'||!op.operationId||applied.has(op.operationId))continue;const url=new URL(op.url,location.href), body=JSON.parse(op.body||'{}');
+            for(const op of queue){if(op.kind!=='http'||!op.operationId||op.status==='confirmed'||op.status==='rejected'||applied.has(op.operationId))continue;const url=new URL(op.url,location.href), body=JSON.parse(op.body||'{}');
               if(/\/rentals$/.test(url.pathname)&&op.method==='POST'){const r=body.rental||body,id=String(r.id||r.rentalId||'');if(id){const i=state.rentals.findIndex(x=>String(x.id)===id);if(i>=0)state.rentals[i]={...state.rentals[i],...r};else state.rentals.push(normalizeRentalItem(r));const item=state.inventory.find(x=>String(x.id)===String(r.itemId));if(item&&String(r.action||body.action||'create')==='create')item.available=Math.max(0,Number(item.available||0)-Number(r.quantity||r.qty||1));if(item&&String(r.action||body.action||'')==='close')item.available=Math.min(Number(item.quantity||item.qty||0),Number(item.available||0)+Number(r.quantity||r.qty||1));}}
               if(/\/maintenance$/.test(url.pathname)&&op.method==='POST'){const item=state.inventory.find(x=>String(x.id)===String(body.itemId));if(item)item.available=Math.max(0,Number(item.available||0)-Number(body.quantity||1));}
               if(/\/inventory$/.test(url.pathname)&&op.method==='PUT'&&Array.isArray(body.items))state.inventory=body.items.map(normalizeInventoryItem);
@@ -3413,7 +3432,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       setInterval(()=>{if(!document.hidden)refreshWorkerDateTimePermissions();},8000);
       // Pull manager-side shop/inventory changes without re-authentication or ending the active shift.
       setInterval(()=>{if(!document.hidden&&navigator.onLine)loadBootstrap({preserveDraft:true,quiet:true});},30000);
-      window.addEventListener("online",()=>{refreshWorkerDateTimePermissions();loadBootstrap({preserveDraft:true,quiet:true});});
+      window.addEventListener("online",()=>{flushWorkerOfflineQueue();refreshWorkerDateTimePermissions();loadBootstrap({preserveDraft:true,quiet:true});});
       renderInventorySyncPending();
       modalWorkerNameInput.value = "";
       modalOpeningCashInput.value = "0";

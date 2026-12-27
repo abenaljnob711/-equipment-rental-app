@@ -441,6 +441,35 @@ app.get('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{con
 app.put('/api/shop/:shopId/settings',...shopAuth,asyncRoute(async(req,res)=>{const result=await idempotent(req,req.shop.shopId,'settings-update',async repo=>{const old=await repo.getSettings(req.shop.shopId)||{branding:{},rules:{}},oldCredentials=await repo.getSecurityCredentials(req.shop.shopId);const body=req.body||{},branding=body.branding&&typeof body.branding==='object'?{...old.branding,...body.branding}:old.branding,incomingRules=body.rules&&typeof body.rules==='object'?{...body.rules}:null;let rules=old.rules||{};if(incomingRules&&['inventoryHalfDayByItem','allowWorkerEditStartDateTime','allowWorkerEditEndDateTime'].some(k=>Object.prototype.hasOwnProperty.call(incomingRules,k))&&req.shopLicense.role!=='manager')return{status:403,body:{ok:false,message:'تعديل صلاحيات العامل متاح لمدير المحل فقط'}};if(incomingRules){const credentialKeys=['pinRecoveryHash','pinRecoverySalt','pinRecoveryExpiresAt','pinRecoveryFailedAttempts','pinRecoveryMaxAttempts','pinRecoveryLockedUntil'];const credentialPatch={};for(const k of credentialKeys)if(Object.prototype.hasOwnProperty.call(incomingRules,k)){credentialPatch[k]=incomingRules[k];delete incomingRules[k];}rules={...rules,...incomingRules};if(Object.keys(credentialPatch).length){await repo.putSecurityCredentials(req.shop.shopId,{workerPinRecoveryHash:credentialPatch.pinRecoveryHash??oldCredentials?.worker_pin_recovery_hash??null,workerPinRecoverySalt:credentialPatch.pinRecoverySalt??oldCredentials?.worker_pin_recovery_salt??null,recoveryExpiresAt:credentialPatch.pinRecoveryExpiresAt??oldCredentials?.recovery_expires_at??null,failedAttempts:credentialPatch.pinRecoveryFailedAttempts??oldCredentials?.failed_attempts??0,maxAttempts:credentialPatch.pinRecoveryMaxAttempts??oldCredentials?.max_attempts??5,lockedUntil:credentialPatch.pinRecoveryLockedUntil??oldCredentials?.locked_until??null,updatedAt:now()});}}const cleanBranding={...branding};if(typeof cleanBranding.shopName==='string'&&cleanBranding.shopName.trim()){await repo.updateShop(req.shop.shopId,{shopName:cleanBranding.shopName.trim(),updatedAt:now()});cleanBranding.shopName=cleanBranding.shopName.trim();}const saved=await repo.putSettings(req.shop.shopId,{branding:cleanBranding,rules});const credentials=await repo.getSecurityCredentials(req.shop.shopId);if(req.shopLicense.role==='manager'&&incomingRules&&['amountFormat','receiptTimeMode','closeTimeMode','inventoryHalfDayByItem','allowWorkerEditStartDateTime','allowWorkerEditEndDateTime'].some(k=>Object.prototype.hasOwnProperty.call(incomingRules,k)))await notifyShop(repo,req.shop.shopId,['worker'],`settings:${sha256(JSON.stringify({amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode,inventoryHalfDayByItem:rules.inventoryHalfDayByItem||{},allowWorkerEditStartDateTime:rules.allowWorkerEditStartDateTime===true,allowWorkerEditEndDateTime:rules.allowWorkerEditEndDateTime===true}))}`,'settings_changed','تم تحديث إعدادات المحل','غيّر المدير إعدادات المحل، ومنها السماح بنصف اليوم لبعض المعدات.','settings',{amountFormat:rules.amountFormat,receiptTimeMode:rules.receiptTimeMode,closeTimeMode:rules.closeTimeMode});return{status:200,body:{ok:true,branding:{shopName:cleanBranding.shopName||req.shop.shopName,logoBase64:req.shop.logoData||null,...(saved.branding||{})},rules:publicRules(saved.rules,credentials)}};});sendResult(res,result);}));
 
 
+
+// Idempotency storage is a required server schema. Refuse startup rather than
+// silently dropping historical keys or creating a non-unique replay store.
+async function ensureIdempotencyRecordsTable(){
+  const p=Store.getPool();
+  await p.query(`CREATE TABLE IF NOT EXISTS public.idempotency_records (
+    shop_id TEXT NOT NULL,
+    operation TEXT NOT NULL,
+    idempotency_key TEXT NOT NULL,
+    request_hash TEXT NOT NULL,
+    status TEXT NOT NULL CHECK(status IN ('in_progress','completed')),
+    response_status INTEGER,
+    response_body JSONB,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    completed_at TIMESTAMPTZ,
+    CONSTRAINT idempotency_records_shop_operation_key_unique UNIQUE(shop_id,operation,idempotency_key)
+  )`);
+  const duplicates=await p.query(`SELECT shop_id,operation,idempotency_key,COUNT(*)::int AS copies
+    FROM public.idempotency_records GROUP BY shop_id,operation,idempotency_key HAVING COUNT(*)>1 LIMIT 10`);
+  if(duplicates.rows.length){
+    const sample=duplicates.rows.map(r=>`${r.shop_id}/${r.operation}/${r.idempotency_key} (${r.copies})`).join(', ');
+    throw new Error(`idempotency_records contains duplicate keys; no rows were deleted. Resolve duplicates before startup: ${sample}`);
+  }
+  await p.query('CREATE UNIQUE INDEX IF NOT EXISTS idempotency_records_shop_operation_key_uidx ON public.idempotency_records(shop_id,operation,idempotency_key)');
+  const check=await p.query(`SELECT EXISTS (SELECT 1 FROM pg_indexes WHERE schemaname='public' AND tablename='idempotency_records' AND indexdef ILIKE '%UNIQUE%shop_id%operation%idempotency_key%') AS ready`);
+  if(!check.rows[0]?.ready)throw new Error('Required UNIQUE constraint/index for idempotency_records(shop_id,operation,idempotency_key) is missing');
+  console.info('idempotency_records ready; UNIQUE(shop_id,operation,idempotency_key) verified');
+}
+
 async function ensureManagerRentalActorAuditTable(){
   const p=Store.getPool();
   await p.query(`CREATE TABLE IF NOT EXISTS public.rental_manager_actor_audit (
@@ -950,7 +979,7 @@ app.use((err,req,res,next)=>{if(res.headersSent)return next(err);const status=Nu
 
 if(require.main===module) {
   if(!ADMIN_SECRET){console.error('Startup aborted: ADMIN_SECRET environment variable is required.');process.exitCode=1;}
-  else Promise.all([ensureRecoveryRequestsTable(),ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable(),ensureAppChatMessagesTable(),ensureAdminAnnouncementsTables()]).then(()=>{
+  else Promise.all([ensureIdempotencyRecordsTable(),ensureRecoveryRequestsTable(),ensureAppNotificationsTable(),ensureActivationRequestsTable(),ensureManagerRentalActorAuditTable(),ensureAppChatMessagesTable(),ensureAdminAnnouncementsTables()]).then(()=>{
     const expiryTimer=setInterval(()=>Store.withTransaction(repo=>expirePendingActivationRequests(repo)).catch(e=>console.error('Activation expiry sweep failed:',e.message)),15000);
     expiryTimer.unref?.();app.listen(PORT,()=>console.log(`Server running on port ${PORT}`));
   }).catch(e=>{console.error('Startup aborted: required messaging/announcement/notification/activation schema is not ready:',e.message);process.exitCode=1;});
