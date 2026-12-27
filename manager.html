@@ -587,6 +587,18 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
 @media(max-width:520px){.manager-worker-rental .mw-two{gap:9px;margin-bottom:10px}.manager-worker-rental .mw-tile{padding:8px}.manager-worker-rental .mw-date-tile{padding:6px!important}}
 </style>
 <style>.mustajer-font-control{margin:12px 10px;padding:12px;border:1px solid var(--border,#475569);border-radius:12px;color:var(--text,#f8fafc);display:grid;gap:9px}.mustajer-font-control>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.mustajer-font-control button{min-height:38px;padding:6px 10px;border:1px solid var(--border,#64748b);border-radius:9px;background:var(--card-2,#263449);color:inherit;font:inherit;font-weight:800}.mustajer-font-control output{font-weight:900;min-width:48px;text-align:center}#managerMenuDrawer{overflow-y:auto;overscroll-behavior:contain}#managerMenuDrawer button{white-space:normal;overflow-wrap:anywhere}#managerMenuDrawer *{min-width:0}</style>
+
+<style id="mustajer-green-badge-contrast">
+/* Green status badges only; no geometry, spacing or non-green status colors changed. */
+body.light-mode .badge-ok,
+body.light-mode .sub-badge.badge-ok,
+body.light-mode .pill-ok,
+body.light-mode .status-badge.ok { color:#064e3b!important; font-weight:800!important; }
+body:not(.light-mode) .badge-ok,
+body:not(.light-mode) .sub-badge.badge-ok,
+body:not(.light-mode) .pill-ok,
+body:not(.light-mode) .status-badge.ok { color:#d1fae5!important; font-weight:800!important; background-color:#064e3b!important; border-color:#10b981!important; }
+</style>
 </head>
 <body data-app-role="manager">
 <div id="mustajerStartupScreen" role="status" aria-live="polite">

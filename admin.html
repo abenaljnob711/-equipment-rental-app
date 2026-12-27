@@ -168,6 +168,16 @@ body.light-mode .shop-card .row-actions .btn-danger{background:#dc2626;color:#ff
 @keyframes mustajerStartupSpin{to{transform:rotate(360deg)}}
 </style>
 
+
+<style id="mustajer-green-badge-contrast">
+/* Green status badges only: preserve their existing pale backgrounds in light mode. */
+body.light-mode .status-badge.ok,
+body.light-mode .pill-active,
+body.light-mode .role-status.pill-active { color:#064e3b!important; font-weight:800!important; }
+body:not(.light-mode) .status-badge.ok,
+body:not(.light-mode) .pill-active,
+body:not(.light-mode) .role-status.pill-active { color:#d1fae5!important; font-weight:800!important; background:#064e3b!important; border-color:#10b981!important; }
+</style>
 </head>
 <body data-app-role="admin">
 <div id="mustajerStartupScreen" role="status" aria-live="polite">
