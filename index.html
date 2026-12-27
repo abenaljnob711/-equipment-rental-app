@@ -1035,7 +1035,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         </div>
         <div class="rental-meta-grid">
           <div class="rental-info-tile" style="display:block"><div style="display:flex;align-items:center;gap:9px"><div class="tile-icon">🛠️</div><div class="tile-content"><label for="rentalItemSearch">نوع المعدة</label><input id="rentalItemSearch" type="search" class="equipment-search" placeholder="ابحث عن معدة من المخزن..." autocomplete="off"/><div id="equipmentSearchResults" class="search-results" aria-hidden="true"></div></div></div><select id="rentalItemSelect" required aria-label="اختر المعدة" style="margin-top:8px"></select></div>
-          <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><select id="guaranteeInput" aria-label="اختر نوع الضمانة"><option value="">اختر نوع الضمانة</option><option value="بطاقة شخصية">بطاقة شخصية</option><option value="جواز سفر">جواز سفر</option><option value="رخصة قيادة">رخصة قيادة</option><option value="مبلغ نقدي">مبلغ نقدي</option><option value="ضمانة أخرى">ضمانة أخرى</option></select></div></div>
+          <div class="rental-info-tile"><div class="tile-icon">🛡️</div><div class="tile-content"><label for="guaranteeInput">نوع الضمانة</label><select id="guaranteeInput" aria-label="اختر نوع الضمانة"><option value="">اختر نوع الضمانة</option><option value="بطاقة شخصية">بطاقة شخصية</option><option value="جواز سفر">جواز سفر</option><option value="رخصة قيادة">رخصة قيادة</option><option value="مبلغ نقدي">مبلغ نقدي</option><option value="ضمانة أخرى">ضمانة أخرى</option></select><input id="guaranteeOtherInput" type="text" maxlength="160" placeholder="اكتب نوع الضمانة" aria-label="اكتب نوع الضمانة" hidden style="margin-top:8px" /></div></div>
         </div>
         <div>
           <div class="rental-section-title"><span>📅 فترة التأجير</span><span class="form-note">التواريخ وأيام الأسبوع تلقائياً</span></div>
@@ -1061,7 +1061,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           <div class="rental-section-title"><span>💰 تفاصيل السعر</span><span class="form-note">العملة حسب الاختيار</span></div>
           <div class="rental-meta-grid">
             <div class="rental-info-tile"><div class="tile-icon">💵</div><div class="tile-content"><label for="currencySelect">العملة</label><select id="currencySelect"><option value="YER">ريال يمني</option><option value="SAR">ريال سعودي</option></select></div></div>
-            <div class="rental-info-tile"><div class="tile-icon">🧾</div><div class="tile-content"><label for="visibleUnitPrice">السعر اليومي</label><input id="visibleUnitPrice" type="text" inputmode="decimal" data-money-input min="0" value="0"/></div></div>
+            <div class="rental-info-tile"><div class="tile-icon">🧾</div><div class="tile-content"><label for="visibleUnitPrice">السعر اليومي</label><input id="visibleUnitPrice" type="text" inputmode="decimal" data-money-input min="0" value="0"/><small id="minimumPriceHint" class="form-note">لا يوجد حد أدنى محدد</small></div></div>
           </div>
           <div class="price-panel" style="margin-top:9px">
             <div class="price-line"><span class="price-label">السعر اليومي × عدد الأيام</span><strong id="grossPriceView">0</strong></div>
@@ -1174,7 +1174,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       <span class="nav-symbol">◷</span><span>الحسابات غير المكتملة</span><small id="navCountIncomplete">0</small>
     </button>
     <button type="button" data-tab="closed">
-      <span class="nav-symbol">▣</span><span>الحسابات المقفولة</span><small id="navCountClosed">0</small>
+      <span class="nav-symbol">▣</span><span>الحسابات المكتملة</span><small id="navCountClosed">0</small>
     </button>
   </nav>
   <div id="workerDrawerBackdrop" class="worker-drawer-backdrop"></div>
@@ -1916,11 +1916,11 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         const endDateTime = new Date(document.getElementById("rentalEndDate").value + "T" + endTime + ":00");
         return Math.max(1,Math.ceil((endDateTime-startDateTime)/86400000));
       }
-      // الصباحية: تُحسب أيام التقويم شاملة يوم البداية؛ التسليم حتى 07:00
-      // يبقى ضمن اليوم الأخير حتى 08:00؛ بعد 08:00 بدقيقة أو أكثر يضاف يوم كامل.
+      // الصباحية: يحسب فرق التواريخ، ويُضاف يوم إذا تجاوز التسليم 07:00
+      // يبقى ضمن اليوم الأخير حتى 07:00؛ بعد 07:00 بدقيقة أو أكثر يضاف يوم كامل.
       const calendarGap = Math.floor((end-start)/86400000);
-      const endAfterCutoff = endTime > "08:00";
-      return Math.max(1, calendarGap + 1 + (endAfterCutoff ? 1 : 0));
+      const endAfterCutoff = endTime > "07:00";
+      return Math.max(1, calendarGap + (endAfterCutoff ? 1 : 0));
     }
 
 
@@ -2279,7 +2279,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         name,
         available: Number.isFinite(available) ? available : 0,
         total: Number.isFinite(total) ? total : Math.max(0, available),
-        dailyPrice: Number.isFinite(dailyPrice) ? dailyPrice : 0
+        dailyPrice: Number.isFinite(dailyPrice) ? dailyPrice : 0,
+        minimumPrice: Math.max(0,Number(item.minimumPrice ?? item.minimum_price)||0)
       };
     }
 
@@ -2349,8 +2350,10 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     }
     function applyWorkerDateTimePermissions({revertLocked=false}={}){
       const rules=state.rules||{};
-      const startAllowed=rules.allowWorkerEditStartDateTime===true;
-      const endAllowed=rules.allowWorkerEditEndDateTime===true;
+      const adenNow=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Aden"}));
+      const beforeEight=adenNow.getHours()<8;
+      const startAllowed=rules.allowWorkerEditStartDateTime===true&&beforeEight;
+      const endAllowed=rules.allowWorkerEditEndDateTime===true&&beforeEight;
       const startDate=document.getElementById("rentalStartDate"),startTime=document.getElementById("rentalStartTime");
       const endDate=document.getElementById("rentalEndDate"),endTime=document.getElementById("rentalEndTime");
       if(!startDate||!startTime||!endDate||!endTime)return;
@@ -2485,6 +2488,9 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         (x) => String(x.id) === String(rentalItemSelect.value)
       );
       if (selectedItem) {
+        const minimumPrice=Math.max(0,Number(selectedItem.minimumPrice??selectedItem.minimum_price)||0);
+        const minimumHint=document.getElementById("minimumPriceHint");
+        if(minimumHint)minimumHint.textContent=minimumPrice>0?`الحد الأدنى المسموح: ${formatMoney(minimumPrice,document.getElementById("currencySelect").value)}`:"لا يوجد حد أدنى محدد";
         document.getElementById("rentalItemSearch").value=selectedItem.name||'';
         const price=Number(selectedItem.dailyPrice??selectedItem.price??0)||0;
         if(price>=0){unitPriceInput.value=formatMoneyNumber(price);document.getElementById("visibleUnitPrice").value=formatMoneyNumber(price);amountManuallyEdited=false;}
@@ -2592,7 +2598,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     function rentalBelongsToScreen(r,screen){
       const returned=rentalWasReturned(r), accounted=rentalIsAccounted(r);
       if(screen==="withCustomer") return !returned;
-      if(screen==="incomplete") return !accounted;
+      if(screen==="incomplete") return returned && !accounted;
       return returned && accounted;
     }
     function renderWalletScreen(){
@@ -2663,13 +2669,13 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         renderWalletScreen();
         return;
       }
-      const all=state.rentals.filter(r=>rentalBelongsToScreen(r,currentRentalTab));
+      const all=state.rentals.filter(r=>rentalBelongsToScreen(r,currentRentalTab)).sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
       const search=(document.getElementById("rentalSearchInput")?.value||"").trim().toLowerCase();
-      const rows=all.filter(r=>String(r.customer||"").toLowerCase().includes(search));
+      const rows=all.filter(r=>[r.customer,r.customerPhone,r.itemName,r.invoiceNumber,r.serverInvoiceNumber].some(v=>String(v||"").toLowerCase().includes(search)));
       const screenInfo={
         withCustomer:{title:"المعدات المؤجرة",description:"كل معدة لا تزال عند المستأجر، مهما كانت حالة الحساب."},
-        incomplete:{title:"غير مكتملة الحساب",description:"كل عملية حالتها غير محاسب أو قدم من الحساب أو سداد مقدم، ولم تسجل محاسب نهائياً."},
-        closed:{title:"الحسابات المقفولة",description:"المعدة رجعت للمخزن والحساب مسجل محاسب نهائياً."}
+        incomplete:{title:"غير مكتملة الحساب",description:"كل معدة أُعيدت ولم يُعتمد حسابها محاسباً نهائياً."},
+        closed:{title:"الحسابات المكتملة",description:"المعدة رجعت للمخزن والحساب مسجل محاسب نهائياً."}
       }[currentRentalTab];
       rentalsCountBadge.textContent=`${all.length} عملية`;
       document.getElementById("rentalScreenHeading").textContent=screenInfo.title;
@@ -2707,12 +2713,12 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         const equipmentLabel=returned?"راجعة للمخزن":"عند المستأجر";
         const accountLabel=accounted?"محاسب":f.deposit>0?"قدم من الحساب":"غير محاسب";
         let action="";
-        if(currentRentalTab==="withCustomer"&&!returned) action=`<button type="button" class="rental-action return-action" onclick="returnRentalEquipment('${encodeURIComponent(String(r.id))}')">إرجاع المعدة</button>`;
-        else if(currentRentalTab==="incomplete"&&!accounted) action=`<div class="rental-action-stack">${!returned?`<button type="button" class="rental-action return-action" onclick="returnRentalEquipment('${encodeURIComponent(String(r.id))}')">إرجاع المعدة</button>`:""}<button type="button" class="rental-action account-action" onclick="approveRentalAccount('${encodeURIComponent(String(r.id))}')">اعتماد محاسب</button></div>`;
+        if((currentRentalTab==="withCustomer"&&!returned)||(currentRentalTab==="incomplete"&&(!returned||!accounted))) action=`<button type="button" class="rental-action return-action" onclick="openUnifiedRentalClose('${encodeURIComponent(String(r.id))}')">تقفيل الإيجار والحساب</button>`;
         else if(currentRentalTab==="closed"&&returned&&accounted) action=`<button type="button" class="rental-action invoice-action" onclick="openInvoiceModal('${encodeURIComponent(String(r.id))}')">عرض الفاتورة</button>`;
         return `<article class="rental-record-card">
-          <div class="rental-record-top"><div><small>العملية ${i+1}</small><h3>${escapeHtml(r.customer||"مستأجر غير مسجل")}</h3>${r.syncStatus==='pending'||r.pendingSync||r.pendingClose?`<small style="display:inline-block;margin-top:5px;padding:4px 8px;border:1px solid #d97706;border-radius:8px;color:#92400e;background:#fef3c7;font-weight:700">pending — بانتظار تأكيد السيرفر</small>`:''}${r.syncStatus==='rejected'?`<small style="display:inline-block;margin-top:5px;padding:4px 8px;border:1px solid #dc2626;border-radius:8px;color:#991b1b;background:#fee2e2;font-weight:700">rejected — ${escapeHtml(r.syncRejectionReason||'رفض السيرفر')}</small>`:''}</div><strong class="record-total">${formatMoney(f.remaining,r.currency)}</strong></div>
-          <div class="rental-record-item"><span>المعدة</span><strong>${escapeHtml(r.itemName)}</strong><small>الكمية ${Number(r.qty)||1} · ${r.billingMode==="24h"?"24 ساعة":"صباحية"} · ${Number(r.duration)||1} يوم</small></div>
+          <div class="rental-record-top"><div class="rental-record-identity"><span class="rental-record-avatar">${escapeHtml(String(r.customer||"؟").trim().slice(0,2))}</span><div><small>العملية ${i+1}</small><h3>${escapeHtml(r.customer||"مستأجر غير مسجل")}</h3>${r.syncStatus==='pending'||r.pendingSync||r.pendingClose?`<small style="display:inline-block;margin-top:5px;padding:4px 8px;border:1px solid #d97706;border-radius:8px;color:#92400e;background:#fef3c7;font-weight:700">pending — بانتظار تأكيد السيرفر</small>`:''}${r.syncStatus==='rejected'?`<small style="display:inline-block;margin-top:5px;padding:4px 8px;border:1px solid #dc2626;border-radius:8px;color:#991b1b;background:#fee2e2;font-weight:700">rejected — ${escapeHtml(r.syncRejectionReason||'رفض السيرفر')}</small>`:''}</div></div><strong class="record-total">${formatMoney(f.remaining,r.currency)}</strong></div>
+          <div class="rental-record-item"><span>المعدة</span><strong>${escapeHtml(r.itemName)}</strong><small>الكمية ${Number(r.qty)||1} · ${r.billingMode==="24h"?"24 ساعة":"صباحية"} · ${Number(r.duration)||1} يوم</small><small>الضمانة: ${escapeHtml(r.guarantee||"غير مسجلة")}</small></div>
+          <div class="rental-record-item"><span>الاستلام والتسليم</span><small>الاستلام: ${escapeHtml(r.startDate||"—")} ${escapeHtml(r.startTime||"")}</small><small>التسليم: ${escapeHtml(r.endDate||"—")} ${escapeHtml(r.endTime||"")}</small><small>جوال المستأجر: ${escapeHtml(r.customerPhone||"—")}</small></div>
           <div class="rental-record-status">
             <div><small>حالة المعدة</small><strong class="${returned?"status-returned":"status-with-customer"}">${equipmentLabel}</strong></div>
             <div><small>حالة الحساب</small><strong class="${accounted?"status-accounted":"status-pending"}">${accountLabel}</strong></div>
@@ -2772,31 +2778,36 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     }
     window.retryInventorySync=retryInventorySync;
 
-    async function returnRentalEquipment(encodedId){
-      if(!assertCurrentShift("إرجاع المعدة")) return;
+    async function openUnifiedRentalClose(encodedId){
+      if(!assertCurrentShift("تقفيل الإيجار والحساب"))return;
       if(isLocked){triggerLockScreen();return;}
-      if(state.rules.allowCloseRental===false){showToast("المدير لا يسمح للعامل بإقفال الإيجار.",true);return;}
       const id=decodeURIComponent(encodedId),r=state.rentals.find(x=>String(x.id)===String(id));
-      if(!r||rentalWasReturned(r))return;
-      if(!state.shift||state.shift.status!=="open"){showToast("يرجى فتح الوردية أولاً لإرجاع المعدة.",true);return;}
-      if(!confirm(`تأكيد استلام المعدة (${r.itemName}) وإعادتها للمخزن؟`))return;
-      try{
-        const item=state.inventory.find(x=>String(x.id)===String(r.itemId)||x.name===r.itemName);
-        if(!item){showToast("لم يتم العثور على المعدة في المخزن.",true);return;}
-        const updated={...r,status:"closed",equipmentReturned:true,returnedAt:new Date().toISOString(),returnedBy:state.shift.workerName,shiftId:state.shift.shiftId};
-        await persistRentalUpdate(updated,"return");
-        item.available=item.total>0?Math.min(item.total,item.available+r.qty):item.available+r.qty;
-        renderRentals();renderInventory();
-        try {
-          await saveInventoryToServer();
-          clearInventorySyncPending();
-          showToast("تم إرجاع المعدة ومزامنة المخزن بنجاح. الحساب غير المسدد يبقى في شاشة غير مكتملة الحساب.");
-        } catch(syncErr) {
-          setInventorySyncPending(`تم حفظ إرجاع المعدة، لكن فشلت مزامنة المخزن: ${syncErr.message || "خطأ اتصال"}. اضغط «إعادة مزامنة المخزن»؛ لا تكرر عملية الإرجاع.`);
-          showToast("تم حفظ الإرجاع، والمخزن ينتظر إعادة المزامنة. لا تكرر الإرجاع.",true);
+      if(!r)return;
+      const returned=rentalWasReturned(r),f=rentalFinancials(r);
+      if(!returned){
+        if(!confirm(`تأكيد إرجاع المعدة (${r.itemName}) وإقفال مرحلة الإيجار؟\\nسيُحدّث المخزن مرة واحدة، وتبقى حالة الحساب منفصلة حسب المبلغ المسدد.`))return;
+        await handleCloseRental(encodedId);
+      }
+      const fresh=state.rentals.find(x=>String(x.id)===String(id))||r;
+      if(fresh.pendingClose||fresh.syncStatus==="pending"){showToast("طلب الإرجاع محفوظ بانتظار مزامنة السيرفر؛ لا تكرر العملية.",false);return;}
+      if(!rentalWasReturned(fresh)){showToast("لم يؤكد السيرفر إرجاع المعدة؛ لم يتم اعتماد الحساب.",true);return;}
+      const finance=rentalFinancials(fresh);
+      if(finance.remaining>0&&rentalWasReturned(fresh)){
+        approveRentalAccount(encodedId);
+        return;
+      }
+      if(finance.remaining<=0&&!rentalIsAccounted(fresh)){
+        if(confirm("المتبقي صفر. هل تعتمد الحساب محاسباً الآن؟")){
+          const updated={...fresh,accountStatus:"accounted",accountedAt:new Date().toISOString(),accountedBy:state.shift?.workerName||"العامل",action:"account"};
+          try{await persistRentalUpdate(updated,"account");renderRentals();showToast("تم إرجاع المعدة واعتماد الحساب في تدفق التقفيل الموحد.");}
+          catch(e){showToast(e.message||"تم الإرجاع لكن تعذر اعتماد الحساب.",true);}
         }
-      }catch(e){showToast(e.message||"تعذر إرجاع المعدة",true);}
+      }else{
+        renderRentals();
+        showToast(finance.remaining>0?"تم إرجاع المعدة؛ الحساب بقي غير مكتمل ويظهر في تبويب الحسابات غير المكتملة.":"تم إرجاع المعدة؛ راجع حالة الحساب.");
+      }
     }
+    window.openUnifiedRentalClose=openUnifiedRentalClose;
     let pendingAccountRentalId = null;
     function approveRentalAccount(encodedId){
       if(!assertCurrentShift("اعتماد المحاسب")) return;
@@ -3006,6 +3017,17 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     }
 
     // 2. مسار تسجيل التأجير: POST /api/shop/:shopId/rentals مع { rental: { id, itemId, qty, ... } }
+    const guaranteeInput = document.getElementById("guaranteeInput");
+    const guaranteeOtherInput = document.getElementById("guaranteeOtherInput");
+    function syncWorkerOtherGuarantee(){
+      const isOther=guaranteeInput.value==="ضمانة أخرى";
+      guaranteeOtherInput.hidden=!isOther;
+      guaranteeOtherInput.required=isOther;
+      if(!isOther)guaranteeOtherInput.value="";
+    }
+    guaranteeInput.addEventListener("change",syncWorkerOtherGuarantee);
+    syncWorkerOtherGuarantee();
+
     createRentalForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       const requiredCustomerName=(rentalCustomerInput.value||"").trim();
@@ -3029,6 +3051,11 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       const customer = (rentalCustomerInput.value || "").trim();
       const unitPrice = Math.max(0, parseMoneyInput(unitPriceInput.value) || 0);
       const amount = Math.max(0, parseMoneyInput(rentalAmountInput.value) || 0);
+      const selectedGuarantee=guaranteeInput.value.trim();
+      const customGuarantee=guaranteeOtherInput.value.trim();
+      if(!selectedGuarantee){showToast("اختر نوع الضمانة",true);guaranteeInput.focus();return;}
+      if(selectedGuarantee==="ضمانة أخرى"&&!customGuarantee){showToast("اكتب نوع الضمانة الأخرى",true);guaranteeOtherInput.focus();return;}
+      const savedGuarantee=selectedGuarantee==="ضمانة أخرى"?customGuarantee:selectedGuarantee;
       const dailyDiscountAmount = Math.max(0, parseMoneyInput(document.getElementById("dailyDiscountAmountInput").value)||0);
       const fixedDiscountAmount = Math.max(0, parseMoneyInput(document.getElementById("fixedDiscountAmountInput").value)||0);
       const discountType = dailyDiscountAmount>0 && fixedDiscountAmount>0 ? "both" : dailyDiscountAmount>0 ? "daily" : fixedDiscountAmount>0 ? "fixed" : "none";
@@ -3054,6 +3081,12 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       }
       if (!Number.isFinite(qty) || qty < 1) {
         showToast("يرجى إدخال كمية صحيحة (1 فأكثر).", true);
+        return;
+      }
+      const minimumPrice=Math.max(0,Number(item.minimumPrice??item.minimum_price)||0);
+      if(unitPrice<minimumPrice){
+        showToast("غير مسموح لك بالإدخال، ولا ينحفظ الإيجار. السعر أقل من الحد الأدنى المحدد للمعدة.",true);
+        unitPriceInput.focus();
         return;
       }
       if (qty > item.available) {
@@ -3093,7 +3126,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           discountTotal,
           customer,
           customerPhone: document.getElementById("rentalPhoneDisplay").value.trim(),
-          guarantee: document.getElementById("guaranteeInput").value.trim(),
+          guarantee: savedGuarantee,
           startDate: document.getElementById("rentalStartDate").value,
           endDate: document.getElementById("rentalEndDate").value,
           startTime: document.getElementById("rentalStartTime").value,
@@ -3165,7 +3198,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         rentalAmountInput.value = "0";
         ["dailyDiscountAmountInput","fixedDiscountAmountInput"].forEach(id=>document.getElementById(id).value="0");
         document.getElementById("halfDaySelect").value="0";
-        ["rentalPhoneDisplay","guaranteeInput","rentalNotesInput","depositInput"].forEach(id=>document.getElementById(id).value="");
+        ["rentalPhoneDisplay","guaranteeInput","guaranteeOtherInput","rentalNotesInput","depositInput"].forEach(id=>document.getElementById(id).value="");
+        syncWorkerOtherGuarantee();
         if (cashBoxInput) { cashBoxInput.value = (state.shift && state.shift.workerName) || ""; cashBoxInput.readOnly = true; }
         if (rentalWorkerNameInput) rentalWorkerNameInput.value = (state.shift && state.shift.workerName) || "";
         document.getElementById("accountStatusInput").value="unaccounted";
@@ -3235,20 +3269,15 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 
         rental.status = "closed";
 
-        const targetItem = state.inventory.find(
-          (x) => String(x.id) === String(rental.itemId) || x.name === rental.itemName
-        );
-        if (targetItem) {
-          const nextAvail = targetItem.available + rental.qty;
-          targetItem.available =
-            targetItem.total > 0 ? Math.min(targetItem.total, nextAvail) : nextAvail;
+        if(Array.isArray(closeResult?.inventory)){
+          state.inventory=closeResult.inventory.map(normalizeInventoryItem);
+          localStorage.setItem(STORAGE.inventory,JSON.stringify(state.inventory));
+        }else{
+          await loadBootstrap();
         }
-
         renderRentals();
         renderInventory();
-        await saveInventoryToServer();
-
-        showToast("تم تقفيل العملية وإعادة الكمية للمخزن");
+        showToast("تم تقفيل العملية وإعادة الكمية للمخزن مرة واحدة");
       } catch (err) {
         showToast(err.message || "تعذر تقفيل العملية", true);
       }
@@ -3363,6 +3392,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         <div class="invoice-item"><span class="invoice-item-name">${escapeHtml(itemName)}</span><span class="invoice-qty"> الكمية: ${qty}</span></div>
         <div class="invoice-detail">من: <span class="invoice-date-ltr" dir="ltr">${escapeHtml(formatInvoiceDate(r.startDate))} - ${escapeHtml(formatInvoiceTime(r.startTime))}</span></div>
         <div class="invoice-detail">إلى: <span class="invoice-date-ltr" dir="ltr">${escapeHtml(formatInvoiceDate(r.endDate))} - ${escapeHtml(formatInvoiceTime(r.endTime))}</span></div>
+        <div class="invoice-detail">الضمانة: <strong>${escapeHtml(r.guarantee||"غير مسجلة")}</strong></div>
         <div class="invoice-detail">النظام: <strong>${r.billingMode === "24h" ? "24 ساعة" : "صباحية"}</strong></div>
         <div class="invoice-detail">المدة: ${money(duration)} يوم</div>
         <div class="invoice-detail">أيام الأسبوع: ${escapeHtml(weekdaySummary||"غير مسجل")}</div>
@@ -3679,4 +3709,4 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 .worker-drawer .drawer-icon{font-size:13px!important}
 #workerMenuToggle,.header .worker-header-actions button{font-size:15px!important}
 .nav-btn .nav-symbol,.bottom-rental-nav .nav-symbol{font-size:13px!important}
-</style>
+.rental-record-identity{display:flex;align-items:center;gap:10px;min-width:0}.rental-record-avatar{width:42px;height:42px;min-width:42px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:var(--primary-soft,rgba(59,130,246,.14));color:var(--primary)}#rentalSearchInput{border-radius:22px;padding-inline-start:42px}</style>

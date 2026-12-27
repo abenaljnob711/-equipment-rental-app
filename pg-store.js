@@ -21,7 +21,7 @@ const LICENSE_COLUMNS = `shop_id, id, verification_code_hash, role, device_id, a
 const RECOVERY_COLUMNS = `request_id, shop_id, device_id, role, otp_hash, status,
   created_at, issued_at, verified_at, expires_at, failed_attempts`;
 const SETTINGS_COLUMNS = `shop_id, branding, rules`;
-const INVENTORY_COLUMNS = `shop_id, id, name, quantity, available, price`;
+const INVENTORY_COLUMNS = `shop_id, id, name, quantity, available, price, minimum_price`;
 const SHIFT_COLUMNS = `shop_id, id, device_id, worker_name, period_key, opening_cash,
   opening_currency, status, opened_at, closed_at, closing_cash, expired_at`;
 const SEQUENCE_COLUMNS = `shop_id, next_invoice_number`;
@@ -274,8 +274,9 @@ class RepositorySession {
 
   async upsertInventoryItem(shopId, item) {
     required(shopId, 'shopId'); required(item.id, 'item.id');
-    const row = [shopId,item.id,item.name,item.quantity,item.available,item.price];
-    return (await this.query(insertSql('inventory_items', INVENTORY_COLUMNS, 'shop_id, id', ['name','quantity','available','price']), row)).rows[0];
+    const row = [shopId,item.id,item.name,item.quantity,item.available,item.price,item.minimumPrice ?? item.minimum_price ?? 0];
+    return (await this.query(insertSql('inventory_items', INVENTORY_COLUMNS, 'shop_id, id',
+      ['name','quantity','available','price','minimum_price']), row)).rows[0];
   }
 
   async deleteInventoryItem(shopId, itemId) {
