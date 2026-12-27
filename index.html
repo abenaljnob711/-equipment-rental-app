@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<script>(function(){try{var v=Math.max(85,Math.min(130,Number(localStorage.getItem('mustajer_worker_font_scale'))||100));document.documentElement.style.fontSize=(16*v/100)+'px';document.documentElement.dataset.workerFontScale=String(v);}catch(_){document.documentElement.style.fontSize='16px';}})();</script>
   <title>واجهة العامل - نظام تأجير المعدات</title>
   <style>
     :root {
@@ -937,6 +938,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
 #mustajerStartupScreen.failed #mustajerStartupSpinner{display:none}
 #mustajerStartupScreen.failed #mustajerStartupRetry{display:inline-block}
 @keyframes mustajerStartupSpin{to{transform:rotate(360deg)}}
+.mustajer-font-control{margin:12px 10px;padding:12px;border:1px solid var(--border,#475569);border-radius:12px;color:var(--text,#f8fafc);display:grid;gap:9px}.mustajer-font-control>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.mustajer-font-control button{min-height:38px;padding:6px 10px;border:1px solid var(--border,#64748b);border-radius:9px;background:var(--card-2,#263449);color:inherit;font:inherit;font-weight:800}.mustajer-font-control output{font-weight:900;min-width:48px;text-align:center}#workerDrawer{overflow-y:auto;overscroll-behavior:contain}.worker-drawer button{white-space:normal;overflow-wrap:anywhere}.worker-drawer *{min-width:0}
 </style>
 
 </head>
@@ -1185,6 +1187,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     
     <button type="button" id="workerLocalLockBtn"><span class="drawer-icon">🔒</span><span>قفل الشاشة</span></button>
     <button type="button" id="workerThemeToggle"><span class="drawer-icon">☾</span><span id="workerThemeLabel">تغيير الوضع الداكن</span></button>
+    <div class="mustajer-font-control" aria-label="حجم الخط"><strong>حجم الخط</strong><div><button type="button" id="workerFontDown" aria-label="تصغير الخط">A-</button><output id="workerFontValue">100%</output><button type="button" id="workerFontUp" aria-label="تكبير الخط">A+</button><button type="button" id="workerFontReset">إعادة 100%</button></div></div>
     <div class="drawer-spacer"></div>
     <div class="drawer-brand">🛠️<br>نظام تأجير المعدات<br>الإصدار 1.0.0</div>
   </aside>
@@ -1526,7 +1529,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
     }
 
     async function verifyWorkerActivation(){
-      const restored=await restoreWorkerActivationNative();
+      const restored=await Promise.race([restoreWorkerActivationNative(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("انتهت مهلة استعادة التفعيل المحلي.")),8000))]);
       setWorkerActivationPrompt(!restored);
       if(restored)triggerLockScreen("جاري استعادة تفعيل تطبيق العامل والتحقق منه...");
       else triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");
@@ -1613,7 +1616,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       const shopId=String(shopIdInput.value||localStorage.getItem(STORAGE.shopId)||'').trim();if(!shopId||!navigator.onLine)return;
       const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{return;}
       for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));}catch(_){break;}}
-      const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length;if(rejected)setConnStatus(`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة`,'err');else if(pending)setConnStatus(`المزامنة: ${pending} عملية معلقة`,'err');else if(queue.some(x=>x.kind==='http'&&x.status==='confirmed'))setConnStatus('متصل — تمت مزامنة العمليات المحفوظة','ok');
+      const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length,confirmed=queue.filter(x=>x.kind==='http'&&x.status==='confirmed').length;if(rejected)setConnStatus(`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة`,'err');else if(pending)setConnStatus(`المزامنة: ${pending} عملية معلقة`,'err');else if(confirmed)setConnStatus('متصل — تمت مزامنة العمليات المحفوظة','ok');return {pending,rejected,confirmed};
     }
     window.addEventListener('online',()=>setTimeout(flushWorkerOfflineQueue,500));
 
@@ -2519,6 +2522,7 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       document.getElementById("workerDrawer").setAttribute("aria-hidden","false");
       document.getElementById("workerMenuToggle").setAttribute("aria-expanded","true");
     }
+    (function initWorkerFontScale(){const key='mustajer_worker_font_scale',root=document.documentElement,read=()=>Math.max(85,Math.min(130,Number(localStorage.getItem(key))||100));let value=read();const apply=()=>{root.style.fontSize=(16*value/100)+'px';root.dataset.workerFontScale=String(value);const out=document.getElementById('workerFontValue');if(out)out.textContent=value+'%';};apply();document.getElementById('workerFontDown')?.addEventListener('click',()=>{value=Math.max(85,value-5);localStorage.setItem(key,String(value));apply();});document.getElementById('workerFontUp')?.addEventListener('click',()=>{value=Math.min(130,value+5);localStorage.setItem(key,String(value));apply();});document.getElementById('workerFontReset')?.addEventListener('click',()=>{value=100;localStorage.setItem(key,'100');apply();});})();
     document.getElementById("workerMenuToggle").addEventListener("click",openWorkerDrawer);
     document.getElementById("workerDrawerBackdrop").addEventListener("click",closeWorkerDrawer);
     document.getElementById("openWalletFromDrawer").addEventListener("click",()=>{
@@ -2901,7 +2905,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       }
       updateBillingCalculation();
     }
-    async function loadBootstrap({preserveDraft=false,quiet=false}={}) {
+    function workerOfflineQueueCounts(shopId){let q=[];try{q=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');}catch{}return {pending:q.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected:q.filter(x=>x.kind==='http'&&x.status==='rejected').length};}
+    async function loadBootstrap({preserveDraft=false,quiet=false,manual=false}={}) {
       const draft=preserveDraft?captureWorkerRefreshDraft():null;
       const shiftSnapshot=state.shift?{...state.shift}:null;
       try {
@@ -2909,10 +2914,14 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         if(!quiet)setConnStatus("جاري الجلب...", "neutral");
         const { shopId, deviceId } = getConfig();
 
+        let queueResult={pending:0,rejected:0,confirmed:0};
+        if(navigator.onLine)queueResult=(await flushWorkerOfflineQueue())||queueResult;
+        const actualQueueCounts=workerOfflineQueueCounts(shopId);queueResult={...queueResult,...actualQueueCounts};
         const query = `?deviceId=${encodeURIComponent(deviceId)}`;
         const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
-          method: "GET"
+          method: "GET", headers:{"Cache-Control":"no-cache"}, cache:"no-store"
         });
+        if(data?.__offlineCache)throw new Error("تعذر الوصول للسيرفر؛ المعروض بيانات محفوظة محلياً وليست تحديثاً مؤكداً.");
         if (data && data.shopId && String(data.shopId) !== String(shopId)) {
           throw new Error("معرف المحل الذي أعاده السيرفر لا يطابق المحل المرتبط بهذا الجهاز؛ أعد التحقق من التفعيل.");
         }
@@ -2956,7 +2965,8 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
         if(shiftSnapshot&&shiftSnapshot.status==="open"){state.shift=shiftSnapshot;saveShiftToStorage();renderShiftUI();}
         if(draft)restoreWorkerRefreshDraft(draft);
         setConnStatus("متصل", "ok");
-        if(!quiet)showToast("تم تحميل بيانات المحل بنجاح");
+        if(queueResult.pending||queueResult.rejected){const msg=`تم جلب بيانات السيرفر، لكن المزامنة غير مكتملة: ${queueResult.pending} معلقة و${queueResult.rejected} مرفوضة.`;setConnStatus(msg,"err");if(!quiet||manual)showToast(msg,true);return false;}
+        if(!quiet)showToast("تم تحميل بيانات المحل وتأكيد المزامنة من السيرفر");
         return true;
       } catch (err) {
         setConnStatus("غير متصل — بيانات محفوظة", "err");
@@ -2981,7 +2991,9 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
           } catch(_) {}
           applyWorkerRules(); renderInventory();
         } catch (_) {}
-        showToast(err.message || "تعذر جلب بيانات Bootstrap؛ تم الإبقاء على آخر إعدادات المعدات المحفوظة محلياً.", true);
+        const failedQueue=workerOfflineQueueCounts(String(getConfig().shopId||localStorage.getItem(STORAGE.shopId)||''));
+        if(manual&&(failedQueue.pending||failedQueue.rejected))showToast(`تعذر تأكيد التحديث: توجد ${failedQueue.pending} عملية معلقة و${failedQueue.rejected} عملية مرفوضة. لم يتم تأكيد جميع العمليات من السيرفر. ${err.message||''}`,true);
+        else showToast(err.message || "تعذر جلب بيانات Bootstrap؛ تم الإبقاء على آخر إعدادات المعدات المحفوظة محلياً.", true);
         return false;
       } finally {
         bootstrapBtn.disabled = false;
@@ -3451,12 +3463,12 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       showToast("تم توليد معرف جهاز جديد");
     });
 
-    window.mustajerWorkerRefreshData=async()=>await loadBootstrap({preserveDraft:true,quiet:true});
+    window.mustajerWorkerRefreshData=async()=>await loadBootstrap({preserveDraft:true,quiet:true,manual:true});
     document.getElementById("workerRefreshTop").addEventListener("click",async()=>{
       const btn=document.getElementById("workerRefreshTop");
       if(btn.disabled)return;
       btn.disabled=true;btn.textContent="جاري التحديث...";
-      try{const ok=await window.mustajerWorkerRefreshData();if(ok)showToast("تم تحديث بيانات المحل والمخزن.");}
+      try{const ok=await window.mustajerWorkerRefreshData();if(ok)showToast("تم تحديث البيانات بعد تأكيد المزامنة وجلب بيانات السيرفر.");}
       catch(error){showToast(error.message||"تعذر تحديث البيانات.",true);}
       finally{btn.disabled=false;btn.textContent="تحديث البيانات";}
     });
@@ -3499,7 +3511,13 @@ button svg,.icon-button svg,.worker-drawer svg {width:15px!important;height:15px
       renderInventory();
       renderRentals();
       updateBillingCalculation();
-      await verifyWorkerActivation();
+      let bootTimer;const bootTimedOut=new Promise((_,reject)=>{bootTimer=setTimeout(()=>reject(new Error("انتهت مهلة تهيئة العامل (25 ثانية). تحقق من الاتصال ثم اضغط إعادة المحاولة.")),25000);});
+      try{await Promise.race([verifyWorkerActivation(),bootTimedOut]);}catch(bootErr){
+        const cachedInventory=JSON.parse(localStorage.getItem(STORAGE.inventory)||"[]"),cachedRentals=JSON.parse(localStorage.getItem(STORAGE.rentals)||"[]"),cachedRules=JSON.parse(localStorage.getItem(STORAGE.rules)||"{}");
+        if(Array.isArray(cachedInventory)){state.inventory=cachedInventory.map(normalizeInventoryItem);state.rentals=Array.isArray(cachedRentals)?cachedRentals.map(normalizeRentalItem):[];state.rules=cachedRules||{};renderBrandingAndRules();renderInventory();renderRentals();setConnStatus("بيانات محفوظة محلياً — تعذر التحقق أو التحديث من السيرفر", "err");showToast("تعذر إكمال التهيئة: "+bootErr.message+" البيانات المعروضة محلية.",true);}
+        else triggerLockScreen(bootErr.message||"تعذرت التهيئة. اضغط إعادة المحاولة.");
+        window.__mustajerBootFail?.(bootErr.message||"تعذرت التهيئة.",window.__mustajerRetryInitialization);
+      }finally{clearTimeout(bootTimer);}
       window.__mustajerBootDone?.();
     }
     window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyWorkerActivation();window.__mustajerBootDone?.();};

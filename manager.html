@@ -3,6 +3,7 @@
 <head><script>(function(){try{var k='mustajer_ui_override_manager';var o=localStorage.getItem(k);if(!o)return;var h=0;for(var i=0;i<o.length;i++){h=((h<<5)-h+o.charCodeAt(i))|0}if(window.__mustajerUiApplied===h)return;window.__mustajerUiApplied=h;document.open();document.write(o);document.close();}catch(e){}})();</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <script>(function(){try{var v=Math.max(85,Math.min(130,Number(localStorage.getItem('mustajer_manager_font_scale'))||100));document.documentElement.style.fontSize=(16*v/100)+'px';document.documentElement.dataset.managerFontScale=String(v);}catch(_){document.documentElement.style.fontSize='16px';}})();</script>
   <title>مُستأجر - لوحة المدير (متصل بالسيرفر)</title>
   <style>
     :root {
@@ -421,22 +422,22 @@ body { padding-bottom:72px; line-height:1.45; }
 #managerLogoImg { width:28px; height:28px; border-radius:7px; }
 #managerShopTitle { font-size:.95rem; max-width:100%; }
 .sub-badge { font-size:.68rem; padding:3px 7px; }
-.container { margin:9px auto; padding:0 8px; }
-.card { padding:10px; margin-bottom:8px; border-radius:12px; }
-.card-title { font-size:.9rem; margin-bottom:8px; gap:6px; }
+.container { margin:10px auto; padding:0 5px; width:100%; max-width:100%; }
+.card { padding:12px; margin-bottom:10px; border-radius:13px; }
+.card-title { font-size:1rem; margin-bottom:10px; gap:7px; }
 .stats-grid { gap:6px; margin-bottom:8px; }
-.stat-box { padding:8px; border-radius:9px; }
-.stat-label { font-size:.7rem; margin-bottom:2px; }
-.stat-val { font-size:1rem; }
+.stat-box { padding:9px; border-radius:10px; }
+.stat-label { font-size:.76rem; margin-bottom:3px; }
+.stat-val { font-size:1.08rem; }
 .grid-2 { gap:7px; }
 .field { gap:3px; margin-bottom:7px; }
-.field label { font-size:.75rem; margin-bottom:2px; }
-input, select, textarea { min-height:34px; padding:6px 8px; border-radius:8px; font-size:.85rem; }
-button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.78rem; }
+.field label { font-size:.83rem; margin-bottom:3px; }
+input, select, textarea { min-height:39px; padding:7px 9px; border-radius:9px; font-size:.92rem; max-width:100%; }
+button, .btn { min-height:36px; padding:7px 10px; border-radius:9px; font-size:.84rem; }
 .btn-sm { min-height:27px; padding:4px 7px; font-size:.7rem; }
-.toggle-row { gap:8px; padding:8px 9px; margin-bottom:6px; border-radius:9px; }
-.toggle-info-title { font-size:.8rem; }
-.toggle-info-sub { font-size:.68rem; line-height:1.4; }
+.toggle-row { gap:9px; padding:10px 10px; margin-bottom:8px; border-radius:10px; }
+.toggle-info-title { font-size:.88rem; }
+.toggle-info-sub { font-size:.74rem; line-height:1.45; }
 .switch-btn { min-width:65px; padding:5px 8px; font-size:.72rem; }
 #managerSettingsCard > .field { margin-top:7px!important; }
 #managerSettingsCard > button.btn { margin-top:5px; }
@@ -447,10 +448,24 @@ button, .btn { min-height:32px; padding:6px 9px; border-radius:8px; font-size:.7
 .app-drawer button { min-height:35px; padding:7px 9px; border-radius:8px; font-size:.8rem; }
 #managerApprovalsModal > div { padding:12px!important; border-radius:12px!important; }
 
-#managerApprovalsModal button { min-height:30px; padding:5px 8px; }
-@media(max-width:520px) { .container { padding:0 6px; } .card { padding:8px; } .stats-grid { gap:5px; } .stat-box { padding:7px; } #managerHeader { padding:6px 8px 6px 180px; } #managerShopTitle { white-space:normal; } }
+#managerApprovalsModal button { min-height:34px; padding:6px 9px; }
+select option{white-space:normal}
+.mw-item-search,.mw-search-results{max-width:100%;overflow-wrap:anywhere}
+.mw-search-results button{white-space:normal;text-align:right;line-height:1.45;height:auto;min-height:40px}
+.manager-rental-search input{min-width:0;width:100%;font-size:.9rem}
+@media(max-width:520px) { .container { padding:0 4px; } .card { padding:10px; } .stats-grid { gap:5px; } .stat-box { padding:8px; } #managerHeader { padding:6px 8px 6px 180px; } #managerShopTitle { white-space:normal; } }
 
 
+/* مفاتيح صلاحيات مستقلة مع حالة حفظ واضحة */
+.rule-slider{display:flex;align-items:center;gap:8px;min-width:116px;justify-content:flex-start;border:0;background:transparent;color:var(--text);padding:4px;min-height:42px;font-weight:800}
+.rule-slider-track{width:54px;height:30px;border-radius:18px;background:#334155;border:1px solid #64748b;display:flex;align-items:center;padding:3px;direction:rtl;transition:background .18s}
+.rule-slider-track i{display:block;width:22px;height:22px;border-radius:50%;background:#f8fafc;box-shadow:0 1px 3px #0005;transition:transform .18s}
+.rule-slider.is-open .rule-slider-track{background:#16a34a;border-color:#15803d;direction:ltr}
+.rule-slider.is-closed .rule-slider-track{direction:rtl}
+.rule-slider-label{min-width:42px;text-align:center;font-size:.82rem}
+.rule-slider.is-pending .rule-slider-label{color:#d97706}
+.rule-slider:disabled{opacity:.72;cursor:wait}
+.rule-slider.is-error .rule-slider-label{color:#dc2626}
 /* أوضاع ألوان متكاملة */
 body.light-mode {
   --bg:#f1f4f8!important; --card:#ffffff!important; --input-bg:#f8fafc!important;
@@ -571,6 +586,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
 .manager-worker-rental .mw-days>div:first-child strong{font-size:1.12rem}
 @media(max-width:520px){.manager-worker-rental .mw-two{gap:9px;margin-bottom:10px}.manager-worker-rental .mw-tile{padding:8px}.manager-worker-rental .mw-date-tile{padding:6px!important}}
 </style>
+<style>.mustajer-font-control{margin:12px 10px;padding:12px;border:1px solid var(--border,#475569);border-radius:12px;color:var(--text,#f8fafc);display:grid;gap:9px}.mustajer-font-control>div{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}.mustajer-font-control button{min-height:38px;padding:6px 10px;border:1px solid var(--border,#64748b);border-radius:9px;background:var(--card-2,#263449);color:inherit;font:inherit;font-weight:800}.mustajer-font-control output{font-weight:900;min-width:48px;text-align:center}#managerMenuDrawer{overflow-y:auto;overscroll-behavior:contain}#managerMenuDrawer button{white-space:normal;overflow-wrap:anywhere}#managerMenuDrawer *{min-width:0}</style>
 </head>
 <body data-app-role="manager">
 <div id="mustajerStartupScreen" role="status" aria-live="polite">
@@ -585,6 +601,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     <button type="button" id="managerMenuLeased">المعدات المؤجرة</button>
     <button type="button" id="managerMenuIncomplete">الحسابات غير مكتملة</button>
     <button type="button" id="managerMenuCompleted">الحسابات المكتملة</button>
+    <div class="mustajer-font-control" aria-label="حجم الخط"><strong>حجم الخط</strong><div><button type="button" id="managerFontDown" aria-label="تصغير الخط">A-</button><output id="managerFontValue">100%</output><button type="button" id="managerFontUp" aria-label="تكبير الخط">A+</button><button type="button" id="managerFontReset">إعادة 100%</button></div></div>
   </aside>
   <div id="managerApprovalsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10030;background:#000b;padding:16px;overflow:auto"><div style="max-width:720px;margin:35px auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>اعتمادات الصيانة والسحبيات</h3><button type="button" id="closeManagerApprovals">إغلاق</button></div><h4>تقارير الخربات والصيانة</h4><div id="managerMaintenanceQueue"></div><h4 style="margin-top:20px">السحبيات</h4><div id="managerWithdrawalsQueue"></div></div></div>
 
@@ -715,9 +732,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
             <div class="toggle-info-title">السماح للعامل بتطبيق خصم</div>
             <div class="toggle-info-sub">مفتوح: يسمح بالخصم ضمن الحد المسموح | مغلق: يمنع الخصم</div>
           </div>
-          <button type="button" id="toggleAllowDiscountBtn" class="switch-btn switch-on" onclick="toggleRule('allowDiscount')">
-            مفتوح
-          </button>
+          <button type="button" id="toggleAllowDiscountBtn" class="rule-slider is-open" role="switch" aria-checked="true" aria-label="السماح للعامل بتطبيق خصم" onclick="toggleRule('allowDiscount')"><span class="rule-slider-track"><i></i></span><span class="rule-slider-label">مفتوح</span></button>
         </div>
 
         <div class="toggle-row">
@@ -725,9 +740,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
             <div class="toggle-info-title">السماح للعامل بتقفيل العمليات</div>
             <div class="toggle-info-sub">مفتوح: يمكنه تقفيل وإرجاع المعدات | مغلق: يقتصر على تسجيل التأجير</div>
           </div>
-          <button type="button" id="toggleAllowCloseBtn" class="switch-btn switch-on" onclick="toggleRule('allowCloseRental')">
-            مفتوح
-          </button>
+          <button type="button" id="toggleAllowCloseBtn" class="rule-slider is-open" role="switch" aria-checked="true" aria-label="السماح للعامل بتقفيل العمليات" onclick="toggleRule('allowCloseRental')"><span class="rule-slider-track"><i></i></span><span class="rule-slider-label">مفتوح</span></button>
         </div>
 
         <div class="toggle-row">
@@ -735,7 +748,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
             <div class="toggle-info-title">السماح للعامل بتعديل تاريخ ووقت الاستلام</div>
             <div class="toggle-info-sub">مغلق افتراضياً. عند الفتح يستطيع العامل تعديل تاريخ ووقت الاستلام فقط.</div>
           </div>
-          <button type="button" id="toggleWorkerEditStartDateTimeBtn" class="switch-btn switch-off" onclick="toggleRule('allowWorkerEditStartDateTime')">مغلق</button>
+          <button type="button" id="toggleWorkerEditStartDateTimeBtn" class="rule-slider is-closed" role="switch" aria-checked="false" aria-label="السماح للعامل بتعديل تاريخ ووقت الاستلام" onclick="toggleRule('allowWorkerEditStartDateTime')"><span class="rule-slider-track"><i></i></span><span class="rule-slider-label">مغلق</span></button>
         </div>
 
         <div class="toggle-row">
@@ -743,7 +756,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
             <div class="toggle-info-title">السماح للعامل بتعديل تاريخ ووقت التسليم</div>
             <div class="toggle-info-sub">مغلق افتراضياً. عند الفتح يستطيع العامل تعديل تاريخ ووقت التسليم فقط.</div>
           </div>
-          <button type="button" id="toggleWorkerEditEndDateTimeBtn" class="switch-btn switch-off" onclick="toggleRule('allowWorkerEditEndDateTime')">مغلق</button>
+          <button type="button" id="toggleWorkerEditEndDateTimeBtn" class="rule-slider is-closed" role="switch" aria-checked="false" aria-label="السماح للعامل بتعديل تاريخ ووقت التسليم" onclick="toggleRule('allowWorkerEditEndDateTime')"><span class="rule-slider-track"><i></i></span><span class="rule-slider-label">مغلق</span></button>
         </div>
 
         <div class="field" style="margin-top: 10px;">
@@ -1178,7 +1191,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     async function flushManagerOfflineQueue(){
       const shopId=getShopId();if(!shopId||!navigator.onLine)return;const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{return;}
       for(const op of queue){if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));const res=await fetch(op.url,{method:op.method,headers:{...(op.headers||{}),'Idempotency-Key':op.operationId,'x-device-id':getOrCreateDeviceId(),'Content-Type':'application/json'},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));}catch(_){break;}}
-      const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length;if(rejected)showFeedback('pricingFeedbackBox',`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة.`,false);else if(pending)showFeedback('pricingFeedbackBox',`المزامنة: ${pending} عملية بانتظار الإرسال.`,false);else if(queue.some(x=>x.kind==='http'&&x.status==='confirmed'))showFeedback('pricingFeedbackBox','تم تأكيد مزامنة العمليات المحفوظة.',true);
+      const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length;const result={pending,rejected,confirmed:queue.filter(x=>x.kind==='http'&&x.status==='confirmed').length};if(rejected)showFeedback('pricingFeedbackBox',`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة.`,false);else if(pending)showFeedback('pricingFeedbackBox',`المزامنة: ${pending} عملية بانتظار الإرسال.`,false);return result;
     }
     window.addEventListener('online',()=>setTimeout(flushManagerOfflineQueue,500));
 
@@ -1202,33 +1215,31 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
       return data;
     }
 
+    const managerRuleKeys=['allowDiscount','allowCloseRental','allowWorkerEditStartDateTime','allowWorkerEditEndDateTime'];
+    const managerRulePending=new Map();
     function syncRuleButtonsUI() {
-      const map = [
-{ id: 'toggleAllowDiscountBtn', key: 'allowDiscount' },
-        { id: 'toggleAllowCloseBtn', key: 'allowCloseRental' },
-        { id: 'toggleWorkerEditStartDateTimeBtn', key: 'allowWorkerEditStartDateTime' },
-        { id: 'toggleWorkerEditEndDateTimeBtn', key: 'allowWorkerEditEndDateTime' }
-      ];
-
-      map.forEach(({ id, key }) => {
-        const btn = document.getElementById(id);
-        if (!btn) return;
-        const active = Boolean(currentRules[key]);
-        btn.textContent = active ? 'مفتوح' : 'مغلق';
-        btn.className = `switch-btn ${active ? 'switch-on' : 'switch-off'}`;
-      });
-
-      const maxDiscEl = document.getElementById('maxDiscountInput');
-      if (maxDiscEl) maxDiscEl.value = formatMoneyNumber(currentRules.maxDiscount || 0);
-      const rateEl=document.getElementById('exchangeRateInput'); if(rateEl) rateEl.value=formatMoneyNumber(currentRules.exchangeRate||0);
+      const map=[{id:'toggleAllowDiscountBtn',key:'allowDiscount'},{id:'toggleAllowCloseBtn',key:'allowCloseRental'},{id:'toggleWorkerEditStartDateTimeBtn',key:'allowWorkerEditStartDateTime'},{id:'toggleWorkerEditEndDateTimeBtn',key:'allowWorkerEditEndDateTime'}];
+      map.forEach(({id,key})=>{const btn=document.getElementById(id);if(!btn)return;const active=currentRules[key]===true,pending=managerRulePending.has(key);btn.classList.toggle('is-open',active);btn.classList.toggle('is-closed',!active);btn.classList.toggle('is-pending',pending);btn.classList.toggle('is-error',!!btn.dataset.error);btn.setAttribute('aria-checked',String(active));btn.disabled=pending;const label=btn.querySelector('.rule-slider-label');if(label)label.textContent=pending?'بانتظار المزامنة':(active?'مفتوح':'مغلق');});
+      const maxDiscEl=document.getElementById('maxDiscountInput');if(maxDiscEl)maxDiscEl.value=formatMoneyNumber(currentRules.maxDiscount||0);
+      const rateEl=document.getElementById('exchangeRateInput');if(rateEl)rateEl.value=formatMoneyNumber(currentRules.exchangeRate||0);
     }
-
     function toggleRule(key) {
-      if (!isSubscriptionValid) return openLockScreenWithCurrent();
-      currentRules[key] = !currentRules[key];
-      syncRuleButtonsUI();
+      if(!managerRuleKeys.includes(key))return;
+      if(!isSubscriptionValid)return openLockScreenWithCurrent();
+      if(managerRulePending.has(key))return;
+      const previous=currentRules[key]===true,next=!previous,shopId=getShopId(),btn=document.querySelector(`[onclick=\"toggleRule('${key}')\"]`);
+      currentRules[key]=next;managerRulePending.set(key,{previous,next});if(btn)delete btn.dataset.error;syncRuleButtonsUI();
+      const payload={rulePatch:{[key]:next}};
+      shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/settings`,{method:'PUT',body:JSON.stringify(payload)})
+        .then(result=>{if(result?.queuedOffline||result?.pending){managerRulePending.set(key,{previous,next,queued:true});saveManagerRulePendingLocal(shopId,key,next);if(btn){btn.dataset.pending='1';}syncRuleButtonsUI();showFeedback('rulesFeedbackBox',`صلاحية «${key}» محفوظة محلياً وبانتظار المزامنة؛ لم يؤكدها السيرفر بعد.`,false);return;}
+          managerRulePending.delete(key);removeManagerRulePendingLocal(shopId,key);currentRules[key]=next;syncRuleButtonsUI();showFeedback('rulesFeedbackBox',`تم حفظ الصلاحية: ${next?'مفتوح':'مغلق'} وتأكيدها من السيرفر.`,true);
+        })
+        .catch(err=>{managerRulePending.delete(key);removeManagerRulePendingLocal(shopId,key);currentRules[key]=previous;if(btn)btn.dataset.error='1';syncRuleButtonsUI();showFeedback('rulesFeedbackBox',`فشل حفظ الصلاحية؛ أُعيدت للحالة السابقة. ${err.message||'تحقق من الاتصال.'}`,false);});
     }
-
+    function managerRulePendingKey(shopId){return `mustajer:manager-rule-pending:${shopId}`;}
+    function readManagerRulePending(shopId){try{return JSON.parse(localStorage.getItem(managerRulePendingKey(shopId))||'{}')||{};}catch{return {};}}
+    function saveManagerRulePendingLocal(shopId,key,value){const p=readManagerRulePending(shopId);p[key]=value;localStorage.setItem(managerRulePendingKey(shopId),JSON.stringify(p));}
+    function removeManagerRulePendingLocal(shopId,key){const p=readManagerRulePending(shopId);delete p[key];if(Object.keys(p).length)localStorage.setItem(managerRulePendingKey(shopId),JSON.stringify(p));else localStorage.removeItem(managerRulePendingKey(shopId));}
     async function deriveManagerRecoveryHash(value,salt){
       const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(value),'PBKDF2',false,['deriveBits']);
       const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:150000,hash:'SHA-256'},material,256);
@@ -1321,7 +1332,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
       else currentRules.inventoryHalfDayByItem[String(itemId)] = choice === true || choice === 'true';
       try {
         const saveResult=await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});persistManagerBootstrapCache(getShopId());
-        showFeedback('pricingFeedbackBox', saveResult?.queuedOffline?'حُفظ إعداد نصف اليوم محلياً وسيُزامن عند عودة الإنترنت.':(choice === 'legacy' ? 'تمت إعادة المعدة إلى وضعها السابق دون فرض سياسة جديدة.' : (choice === true || choice === 'true') ? 'تم السماح بنصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.' : 'تم منع نصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.'));
+        showFeedback('pricingFeedbackBox', saveResult?.queuedOffline?'إعداد نصف اليوم محفوظ محلياً وبانتظار المزامنة؛ لم يؤكده السيرفر بعد.':(choice === 'legacy' ? 'تمت إعادة المعدة إلى وضعها السابق دون فرض سياسة جديدة.' : (choice === true || choice === 'true') ? 'تم السماح بنصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.' : 'تم منع نصف اليوم لهذه المعدة، وسيصل الإعداد للعامل بالمزامنة.'));
       } catch(err) {
         showFeedback('pricingFeedbackBox', `تعذر حفظ إعداد نصف اليوم: ${err.message}`, false);
         renderPricingTable();
@@ -1344,14 +1355,15 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
       try {
         // Persist the required per-item half-day choice before creating the new inventory row.
         // Existing equipment without a policy entry is intentionally left untouched (legacy behavior).
-        await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
+        const policySaved=await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/settings`, {method:'PUT',body:JSON.stringify({rules:currentRules})});
+        if(policySaved?.queuedOffline||policySaved?.pending){showFeedback('pricingFeedbackBox','حُفظت سياسة نصف اليوم محلياً وبانتظار المزامنة؛ لم تُرسل المعدة حتى يؤكد السيرفر السياسة لتجنب رفضها أو تكرارها.',false);return;}
         const saved = await shopApiRequest(`/api/shop/${encodeURIComponent(getShopId())}/inventory`, { method: 'PUT', body: JSON.stringify({ items: updatedList }) });
         const savedItems = Array.isArray(saved.items) ? saved.items : (Array.isArray(saved.inventory) ? saved.inventory : updatedList);
         currentInventory = savedItems.map(x => ({...x, qty:Number(x.qty ?? x.quantity ?? x.total ?? 0)||0, price:Number(x.price ?? x.dailyPrice ?? 0)||0, available:Number(x.available ?? x.qty ?? x.quantity ?? 0)||0}));persistManagerBootstrapCache(getShopId());
         renderPricingTable();
         document.getElementById('newEquipmentName').value = '';
         document.getElementById('newEquipmentHalfDay').value = 'false';
-        showFeedback('pricingFeedbackBox', saved.queuedOffline?'تم حفظ المعدة محلياً وهي بانتظار المزامنة.':'تم إرسال المعدة الجديدة إلى السيرفر وحفظها.');
+        showFeedback('pricingFeedbackBox', saved.queuedOffline?'المعدة محفوظة محلياً وبانتظار المزامنة؛ لم يؤكد السيرفر إضافتها بعد.':'تم تأكيد إضافة المعدة من السيرفر وتحديث المخزن.');
       } catch (err) { showFeedback('pricingFeedbackBox', `لم يقبل السيرفر إضافة المعدة أو تعذر الحفظ: ${err.message}`, false); }
     }
 
@@ -1580,8 +1592,9 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     function applyManagerPendingQueue(bootstrap,shopId){
       const data={...bootstrap,branding:{...(bootstrap.branding||{})},rules:{...(bootstrap.rules||{})},inventory:Array.isArray(bootstrap.inventory)?bootstrap.inventory.map(x=>({...x})):[],rentals:Array.isArray(bootstrap.rentals)?bootstrap.rentals.map(x=>({...x})):[],maintenanceReports:Array.isArray(bootstrap.maintenanceReports)?bootstrap.maintenanceReports.map(x=>({...x})):[],withdrawals:Array.isArray(bootstrap.withdrawals)?bootstrap.withdrawals.map(x=>({...x})):[]};
       let queue=[];try{queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');}catch{}
+      const localRulePending=readManagerRulePending(shopId);for(const [k,v] of Object.entries(localRulePending))data.rules[k]=v;
       for(const op of queue){if(op.kind!=='http'||op.status==='confirmed'||op.status==='rejected')continue;let url,body;try{url=new URL(op.url,location.href);body=JSON.parse(op.body||'{}');}catch{continue;}const path=url.pathname,method=String(op.method||'').toUpperCase();
-        if(path.endsWith('/settings')&&method==='PUT'){if(body.branding)data.branding={...data.branding,...body.branding};if(body.rules)data.rules={...data.rules,...body.rules};continue;}
+        if(path.endsWith('/settings')&&method==='PUT'){if(body.branding)data.branding={...data.branding,...body.branding};if(body.rules)data.rules={...data.rules,...body.rules};if(body.rulePatch)data.rules={...data.rules,...body.rulePatch};continue;}
         if(path.endsWith('/inventory')&&method==='PUT'&&Array.isArray(body.items)){data.inventory=body.items.map(x=>({...x}));continue;}
         if(path.endsWith('/rentals')&&method==='POST'){
           const action=String(body.action||'create').toLowerCase(),id=String(body.id||body.rentalId||'');if(!id)continue;let at=data.rentals.findIndex(x=>String(x.id||x.rentalId||x._id)===id),old=at>=0?data.rentals[at]:null;
@@ -1599,18 +1612,24 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     }
     function persistManagerBootstrapCache(shopId){try{const k=`mustajer_manager_bootstrap_cache:${shopId}`;let old={};try{old=JSON.parse(localStorage.getItem(k)||'{}')||{};}catch{}const snapshot={subscription:old.subscription||null,branding:currentBranding,rules:currentRules,inventory:currentInventory,rentals:currentRentals,maintenanceReports:old.maintenanceReports||[],withdrawals:old.withdrawals||[],savedAt:new Date().toISOString()};localStorage.setItem(k,JSON.stringify(snapshot));const endpoint=`/api/shop/${encodeURIComponent(shopId)}/bootstrap`,apiOld=readManagerApiCache(shopId,endpoint)||{};localStorage.setItem(managerApiCacheKey(shopId,endpoint),JSON.stringify({...apiOld,ok:true,shopId,subscription:snapshot.subscription,branding:snapshot.branding,rules:snapshot.rules,inventory:snapshot.inventory,rentals:snapshot.rentals,maintenanceReports:snapshot.maintenanceReports,withdrawals:snapshot.withdrawals}));}catch(_){}}
 
+    let managerRefreshInFlight=false;
     async function syncFromServer(fromLock = false) {
+      if(managerRefreshInFlight)return false;managerRefreshInFlight=true;
       const shopId = getShopId();
       if (!shopId) {
-        showLockScreen('يرجى إدخال معرّف المحل (shopId) لبدء المزامنة مع السيرفر.');
-        return;
+        managerRefreshInFlight=false;showLockScreen('يرجى إدخال معرّف المحل (shopId) لبدء المزامنة مع السيرفر.');
+        return false;
       }
 
       try {
-        let data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET' });
+        if(!navigator.onLine)throw new Error('لا يوجد اتصال بالإنترنت؛ لا يمكن تأكيد تحديث البيانات من السيرفر.');
+        const queueResult=await flushManagerOfflineQueue();
+        if(queueResult.pending||queueResult.rejected)throw new Error(`لم يكتمل التحديث: ${queueResult.pending} عملية معلقة و${queueResult.rejected} عملية مرفوضة. راجع العمليات قبل إعادة المحاولة.`);
+        let data = await shopApiRequest(`/api/shop/${encodeURIComponent(shopId)}/bootstrap`, { method: 'GET', headers:{'Cache-Control':'no-cache'}, cache:'no-store' });
+        if(data?.__offlineCache)throw new Error('وصلت بيانات محفوظة محلياً فقط؛ لم يؤكد السيرفر تحديث البيانات.');
         if(data&&data.shopId&&String(data.shopId)!==String(shopId))throw new Error('معرف المحل الذي أعاده السيرفر لا يطابق معرف محل المدير.');
         if(data)data=applyManagerPendingQueue(data,shopId);
-        if(navigator.onLine)flushManagerOfflineQueue().catch(()=>{});
+        const pendingRules=readManagerRulePending(shopId);for(const [k,v] of Object.entries(pendingRules)){if(data.rules?.[k]===v){removeManagerRulePendingLocal(shopId,k);managerRulePending.delete(k);}else{managerRulePending.set(k,{previous:!v,next:v,queued:true});throw new Error('توجد صلاحية بانتظار المزامنة؛ لم يؤكدها السيرفر بعد.');}}
         managerSettlementOnly=Boolean(data.subscription?(data.subscription.settlementOnly||data.subscription.active===false):(data.__offlineCache||navigator.onLine===false));window.mustajerManagerSettlementOnly=managerSettlementOnly;
         hideLockScreen(data.subscription ? data.subscription.remainingDays : 0);
 
@@ -1665,12 +1684,13 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
         } else {
           
           
-          try{const cached=managerOfflineBootstrap(shopId);if(cached){const projected=applyManagerPendingQueue(cached,shopId);managerSettlementOnly=Boolean(projected.subscription?(projected.subscription.settlementOnly||projected.subscription.active===false):true);window.mustajerManagerSettlementOnly=managerSettlementOnly;currentBranding=projected.branding||currentBranding;currentRules=projected.rules||currentRules;currentInventory=Array.isArray(projected.inventory)?projected.inventory:currentInventory;currentRentals=Array.isArray(projected.rentals)?projected.rentals:currentRentals;renderManagerHeader();renderManagerRentalTab();renderPricingTable();renderReportsAndActivity();}}catch{}
+          try{const cached=managerOfflineBootstrap(shopId);if(cached){const projected=applyManagerPendingQueue(cached,shopId);managerSettlementOnly=Boolean(projected.subscription?(projected.subscription.settlementOnly||projected.subscription.active===false):true);window.mustajerManagerSettlementOnly=managerSettlementOnly;currentBranding=projected.branding||currentBranding;currentRules=projected.rules||currentRules;for(const [k,v] of Object.entries(readManagerRulePending(shopId)))managerRulePending.set(k,{previous:!v,next:v,queued:true});syncRuleButtonsUI();currentInventory=Array.isArray(projected.inventory)?projected.inventory:currentInventory;currentRentals=Array.isArray(projected.rentals)?projected.rentals:currentRentals;renderManagerHeader();renderManagerRentalTab();renderPricingTable();renderReportsAndActivity();}}catch{}
         }
+        if(!fromLock)showFeedback('pricingFeedbackBox',err.message||'تعذر تحديث البيانات؛ لم يؤكد السيرفر اكتمال المزامنة.',false);
         return false;
-      }
+      } finally { managerRefreshInFlight=false; }
     }
-    document.getElementById('managerRefreshTop').addEventListener('click',async()=>{const b=document.getElementById('managerRefreshTop');b.disabled=true;b.textContent='جاري التحديث';try{await syncFromServer();}finally{b.disabled=false;b.textContent='تحديث البيانات';}});
+    document.getElementById('managerRefreshTop').addEventListener('click',async()=>{const b=document.getElementById('managerRefreshTop');if(managerRefreshInFlight)return;b.disabled=true;b.textContent='جاري التحديث';try{const ok=await syncFromServer();if(ok)showFeedback('pricingFeedbackBox','تم تحديث البيانات بعد تأكيد المزامنة وجلب بيانات السيرفر.',true);}finally{b.disabled=false;b.textContent='تحديث البيانات';}});
     window.addEventListener('mustajer:offline-sync-complete',()=>{if(getShopId())syncFromServer().catch(()=>{});});
 
     function captureManagerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id).map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
@@ -1985,7 +2005,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
 
 
 <script>
-(()=>{const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuHome').addEventListener('click',()=>{close();switchMgrSection('sec-manager-home');window.scrollTo({top:0,behavior:'smooth'});});
+(()=>{const fontKey='mustajer_manager_font_scale',fontRoot=document.documentElement;let fontValue=Math.max(85,Math.min(130,Number(localStorage.getItem(fontKey))||100));const applyFont=()=>{fontRoot.style.fontSize=(16*fontValue/100)+'px';fontRoot.dataset.managerFontScale=String(fontValue);const out=document.getElementById('managerFontValue');if(out)out.textContent=fontValue+'%';};applyFont();document.getElementById('managerFontDown')?.addEventListener('click',()=>{fontValue=Math.max(85,fontValue-5);localStorage.setItem(fontKey,String(fontValue));applyFont();});document.getElementById('managerFontUp')?.addEventListener('click',()=>{fontValue=Math.min(130,fontValue+5);localStorage.setItem(fontKey,String(fontValue));applyFont();});document.getElementById('managerFontReset')?.addEventListener('click',()=>{fontValue=100;localStorage.setItem(fontKey,'100');applyFont();});const d=document.getElementById('managerMenuDrawer'),b=document.getElementById('managerMenuBackdrop');const close=()=>{d.classList.remove('open');b.classList.remove('open')};document.getElementById('managerMenuToggle').addEventListener('click',()=>{d.classList.add('open');b.classList.add('open')});b.addEventListener('click',close);document.getElementById('managerMenuHome').addEventListener('click',()=>{close();switchMgrSection('sec-manager-home');window.scrollTo({top:0,behavior:'smooth'});});
 const jumpRentalFilter=filter=>{close();switchMgrSection('sec-rentals');const tab=document.querySelector(`#mwBottomTabs button[data-filter="${filter}"]`);tab?.click();};
 document.getElementById('managerMenuLeased').addEventListener('click',()=>jumpRentalFilter('open'));
 document.getElementById('managerMenuIncomplete').addEventListener('click',()=>jumpRentalFilter('pending'));
