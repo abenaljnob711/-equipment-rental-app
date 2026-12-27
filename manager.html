@@ -583,7 +583,7 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
   <div id="managerApprovalsModal" class="modal" style="display:none;position:fixed;inset:0;z-index:10030;background:#000b;padding:16px;overflow:auto"><div style="max-width:720px;margin:35px auto;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:16px;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center"><h3>اعتمادات الصيانة والسحبيات</h3><button type="button" id="closeManagerApprovals">إغلاق</button></div><h4>تقارير الخربات والصيانة</h4><div id="managerMaintenanceQueue"></div><h4 style="margin-top:20px">السحبيات</h4><div id="managerWithdrawalsQueue"></div></div></div>
 
   <!-- شاشة قفل الاشتراك الموحد المتصل بالسيرفر -->
-  <div id="sharedLockScreen" class="active">
+  <div id="sharedLockScreen">
     <div class="lock-card">
       <h2 id="lockTitleText" style="font-size: 1.18rem; font-weight: 800; color: #fca5a5; margin-bottom: 8px;">
         الاشتراك منتهٍ أو غير مفعل
@@ -1051,7 +1051,25 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     let managerNativeActivationRestored=false;
     function setManagerActivationPrompt(visible){const field=document.getElementById('managerActivationCodeInput')?.closest('.field');const button=document.querySelector('#sharedLockScreen button[onclick*="recheckSubscriptionFromLock"]');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
     async function saveManagerActivationNative(data){const saved={found:true,activated:true,deviceId:getOrCreateDeviceId(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:getServerUrl(),role:'manager',savedAt:new Date().toISOString()};try{localStorage.setItem('mustajer:activation:manager',JSON.stringify(saved));}catch(e){console.warn('Local activation persistence failed',e);}const plugin=nativeManagerActivationStore();if(plugin?.saveActivation){try{await plugin.saveActivation(saved);}catch(e){console.warn('Native activation persistence failed',e);}}managerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);setManagerActivationPrompt(false);return managerNativeActivationRestored;}
-    async function restoreManagerActivationNative(){let saved=null;try{saved=JSON.parse(localStorage.getItem('mustajer:activation:manager')||'null');}catch{}const plugin=nativeManagerActivationStore();if(plugin?.loadActivation){try{const nativeSaved=await plugin.loadActivation();if(nativeSaved?.found&&nativeSaved.activated&&nativeSaved.role==='manager')saved=nativeSaved;}catch(e){console.warn('Native activation restore failed',e);}}if(!saved?.found||!saved.activated||saved.role!=='manager')return false;if(saved.deviceId)localStorage.setItem(DEVICE_ID_STORAGE_KEY,saved.deviceId);if(saved.shopId)localStorage.setItem(SHOP_ID_KEY,saved.shopId);if(saved.apiUrl)localStorage.setItem(SERVER_URL_KEY,saved.apiUrl);const d=document.getElementById('mgrServerUrlInput'),sh=document.getElementById('mgrShopIdInput');if(d&&saved.apiUrl)d.value=saved.apiUrl;if(sh&&saved.shopId)sh.value=saved.shopId;managerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);return managerNativeActivationRestored;}
+    async function restoreManagerActivationNative(){
+      let localSaved=null,nativeSaved=null;
+      try{localSaved=JSON.parse(localStorage.getItem('mustajer:activation:manager')||'null');}catch{}
+      const plugin=nativeManagerActivationStore();
+      if(plugin?.loadActivation){try{nativeSaved=await plugin.loadActivation();}catch(e){console.warn('Native activation restore failed',e);}}
+      const valid=s=>Boolean(s&&s.found&&s.activated&&s.role==='manager'&&s.deviceId&&s.shopId&&s.apiUrl);
+      let saved=valid(nativeSaved)?nativeSaved:(valid(localSaved)?localSaved:null);
+      if(!saved){
+        const deviceId=localStorage.getItem(DEVICE_ID_STORAGE_KEY)||'';
+        const shopId=localStorage.getItem(SHOP_ID_KEY)||'';
+        const apiUrl=localStorage.getItem(SERVER_URL_KEY)||getServerUrl();
+        if(deviceId&&shopId&&apiUrl){saved={found:true,activated:true,deviceId,shopId,apiUrl,role:'manager',savedAt:new Date().toISOString()};try{localStorage.setItem('mustajer:activation:manager',JSON.stringify(saved));}catch{}}
+      }
+      if(!valid(saved))return false;
+      localStorage.setItem(DEVICE_ID_STORAGE_KEY,saved.deviceId);localStorage.setItem(SHOP_ID_KEY,saved.shopId);localStorage.setItem(SERVER_URL_KEY,saved.apiUrl);
+      const d=document.getElementById('mgrServerUrlInput'),sh=document.getElementById('mgrShopIdInput');
+      if(d)d.value=saved.apiUrl;if(sh)sh.value=saved.shopId;
+      managerNativeActivationRestored=true;return true;
+    }
     async function clearManagerNativeActivation(){try{await nativeManagerActivationStore()?.clearActivation?.();}catch(e){}managerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:manager');localStorage.removeItem(SHOP_ID_KEY);}
 
     async function recheckSubscriptionFromLock() {
@@ -1079,26 +1097,39 @@ input[type=date],input[type=time],input[type=datetime-local]{direction:ltr!impor
     async function verifyManagerActivation() {
       const restored=await restoreManagerActivationNative();
       setManagerActivationPrompt(!restored);
-      showLockScreen(restored?'جاري استعادة تفعيل تطبيق المدير والتحقق منه...':'أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
-      const srv=getServerUrl(), deviceId=getOrCreateDeviceId(), savedShop=getShopId();
-      if(!savedShop){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
-      if(restored&&navigator.onLine===false){setManagerActivationPrompt(false);const hasSavedBootstrap=!!readManagerApiCache(savedShop,`/api/shop/${encodeURIComponent(savedShop)}/bootstrap`)||!!localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`);if(hasSavedBootstrap){hideLockScreen(0);const loaded=await syncFromServer();if(loaded)return;}window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}
-      let verifyHttpStatus=0;try {
-        const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;try{res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',signal:verifyController.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});}finally{clearTimeout(verifyTimer);}verifyHttpStatus=res.status; 
-        const data=await res.json().catch(()=>({}));
+      if(restored)showLockScreen('جاري استعادة تفعيل تطبيق المدير والتحقق منه...');
+      else showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
+      const srv=getServerUrl(),deviceId=getOrCreateDeviceId(),savedShop=getShopId();
+      if(!savedShop||!deviceId){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return;}
+      let verifyHttpStatus=0;
+      try{
+        const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;
+        try{res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',signal:verifyController.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});}
+        finally{clearTimeout(verifyTimer);}
+        verifyHttpStatus=res.status;const data=await res.json().catch(()=>({}));
         if(!res.ok||data.ok!==true||data.role!=='manager'){
-          if(data.code==='DEVICE_REVOKED'){await clearManagerNativeActivation();setManagerActivationPrompt(true);}
-          else setManagerActivationPrompt(false);
-          throw new Error(data.message||'تعذر التحقق من تفعيل المدير.');
+          if(data.code==='DEVICE_REVOKED'){await clearManagerNativeActivation();setManagerActivationPrompt(true);showLockScreen(data.message||'تم إلغاء اعتماد هذا الجهاز من الإدارة.');return;}
+          const e=new Error(data.message||'تعذر التحقق من تفعيل المدير.');e.httpStatus=verifyHttpStatus;throw e;
         }
-        document.getElementById('mgrShopIdInput').value=data.shopId;
-        await saveManagerActivationNative(data);
-        persistConnectionPrefs(srv,data.shopId);
-        setManagerActivationPrompt(false);
-        hideLockScreen(data.subscription?.remainingDays||0);
+        const verifiedShopId=data.shopId||savedShop;
+        document.getElementById('mgrShopIdInput').value=verifiedShopId;
+        await saveManagerActivationNative({...data,shopId:verifiedShopId});
+        persistConnectionPrefs(srv,verifiedShopId);
+        setManagerActivationPrompt(false);hideLockScreen(data.subscription?.remainingDays||0);
         await syncFromServer();
-      } catch(err){if(managerNativeActivationRestored)setManagerActivationPrompt(false);if(managerNativeActivationRestored&&(!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||verifyHttpStatus===408||verifyHttpStatus===429||verifyHttpStatus>=500)){const hasSavedBootstrap=!!localStorage.getItem(`mustajer_manager_bootstrap_cache:${savedShop}`);hideLockScreen(0);const loaded=await syncFromServer();if(!loaded&&!hasSavedBootstrap)window.__mustajerBootFail?.('لا يوجد اتصال بالإنترنت ولا توجد بيانات محل محفوظة على هذا الجهاز. اتصل بالإنترنت ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}showLockScreen(err.message||'تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.');}
+      }catch(err){
+        const status=Number(err?.httpStatus||verifyHttpStatus||0);
+        const transient=!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||status===408||status===429||status>=500;
+        if(restored&&transient){
+          setManagerActivationPrompt(false);hideLockScreen(0);
+          await syncFromServer();
+          return;
+        }
+        if(restored)setManagerActivationPrompt(false);
+        showLockScreen(restored?(err.message||'تعذر التحقق حالياً؛ سيبقى التفعيل المحفوظ دون طلب كود.'):(err.message||'تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق.'));
+      }
     }
+
     window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyManagerActivation();window.__mustajerBootDone?.();};
 
 
