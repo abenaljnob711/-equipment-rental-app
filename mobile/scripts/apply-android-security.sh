@@ -1,46 +1,44 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/android/app"
 JAVA="$APP/src/main/java"
 MAIN="$(find "$JAVA" -name MainActivity.java -print -quit)"
+
 test -n "$MAIN" || { echo 'MainActivity.java not found' >&2; exit 1; }
+
+SOURCE="$ROOT/android-template/app/src/main/java/com/mustajer/security/MustajerStorage.java"
+test -s "$SOURCE" || { echo 'MustajerStorage.java source is missing' >&2; exit 1; }
+
 PKG_DIR="$JAVA/com/mustajer/security"
 mkdir -p "$PKG_DIR"
-cp "$ROOT/android-template/app/src/main/java/com/mustajer/security/MustajerDeviceLockPlugin.java" "$PKG_DIR/"
-cp "$ROOT/android-template/app/src/main/java/com/mustajer/security/MustajerStorage.java" "$PKG_DIR/"
-python3 - "$MAIN" "$APP/build.gradle" "$APP/src/main/AndroidManifest.xml" <<'PY'
+cp "$SOURCE" "$PKG_DIR/MustajerStorage.java"
+test -s "$PKG_DIR/MustajerStorage.java" || { echo 'MustajerStorage.java was not copied' >&2; exit 1; }
+
+python3 - "$MAIN" "$PKG_DIR/MustajerStorage.java" "$APP/src/main/AndroidManifest.xml" <<'PY'
 from pathlib import Path
 import re, sys
 import xml.etree.ElementTree as ET
 
-main, gradle, manifest = map(Path, sys.argv[1:])
-
-# Register both Capacitor plugins exactly once in MainActivity.
+main, storage, manifest = map(Path, sys.argv[1:])
 source = main.read_text(encoding="utf-8")
-imports = [
-    "import com.mustajer.security.MustajerDeviceLockPlugin;",
-    "import com.mustajer.security.MustajerStorage;",
-]
-for item in imports:
-    if item not in source:
-        bridge_import = "import com.getcapacitor.BridgeActivity;"
-        if bridge_import not in source:
-            raise SystemExit("BridgeActivity import not found in MainActivity.java")
-        source = source.replace(bridge_import, bridge_import + "\n" + item, 1)
+storage_import = "import com.mustajer.security.MustajerStorage;"
+bridge_import = "import com.getcapacitor.BridgeActivity;"
 
-registration_lines = [
-    "        registerPlugin(MustajerDeviceLockPlugin.class);",
-    "        registerPlugin(MustajerStorage.class);",
-]
-missing = [line for line in registration_lines if line.strip() not in source]
-if missing:
+if storage_import not in source:
+    if bridge_import not in source:
+        raise SystemExit("BridgeActivity import not found in MainActivity.java")
+    source = source.replace(bridge_import, bridge_import + "\n" + storage_import, 1)
+
+registration = "        registerPlugin(MustajerStorage.class);"
+if registration.strip() not in source:
     if "public void onCreate(android.os.Bundle savedInstanceState)" in source:
         raise SystemExit("MainActivity already has a custom onCreate; manual merge required")
     method = (
         "\n    @Override\n"
         "    public void onCreate(android.os.Bundle savedInstanceState) {\n"
-        + "\n".join(missing) + "\n"
+        + registration + "\n"
         "        super.onCreate(savedInstanceState);\n"
         "    }\n"
     )
@@ -50,23 +48,12 @@ if missing:
         raise SystemExit("MainActivity class declaration not found")
 main.write_text(source, encoding="utf-8")
 
-# Add the biometric dependency once.
-g = gradle.read_text(encoding="utf-8")
-dependency = 'implementation "androidx.biometric:biometric:1.1.0"'
-if "androidx.biometric:biometric" not in g:
-    match = re.search(r"dependencies\s*\{", g)
-    if not match:
-        raise SystemExit("dependencies block not found in app/build.gradle")
-    g = g[:match.end()] + "\n    " + dependency + g[match.end():]
-gradle.write_text(g, encoding="utf-8")
-
-# Parse first, then update the existing application attribute rather than
-# inserting a second android:allowBackup attribute into the opening tag.
+# Keep Android Auto Backup disabled without changing unrelated manifest attributes.
 xml_text = manifest.read_text(encoding="utf-8")
 try:
     ET.fromstring(xml_text)
 except ET.ParseError as exc:
-    raise SystemExit(f"AndroidManifest.xml is invalid before security update: {exc}")
+    raise SystemExit(f"AndroidManifest.xml is invalid before storage integration: {exc}")
 
 app_match = re.search(r"<application\b[^>]*>", xml_text, flags=re.DOTALL)
 if not app_match:
@@ -83,11 +70,20 @@ xml_text = xml_text[:app_match.start()] + updated_tag + xml_text[app_match.end()
 try:
     ET.fromstring(xml_text)
 except ET.ParseError as exc:
-    raise SystemExit(f"AndroidManifest.xml is invalid after security update: {exc}")
+    raise SystemExit(f"AndroidManifest.xml is invalid after storage integration: {exc}")
 if len(re.findall(r'\bandroid:allowBackup\s*=', updated_tag)) != 1:
     raise SystemExit("Expected exactly one android:allowBackup attribute")
 if not re.search(r'\bandroid:allowBackup\s*=\s*"false"', updated_tag):
     raise SystemExit("android:allowBackup was not set to false")
 manifest.write_text(xml_text, encoding="utf-8")
-print("Registered Keystore/Biometric and SAF storage plugins; AndroidManifest.xml is valid.")
+
+# Fail closed unless the Java source, import, and registration are all present.
+final_main = main.read_text(encoding="utf-8")
+if not storage.is_file() or storage.stat().st_size == 0:
+    raise SystemExit("MustajerStorage.java missing after integration")
+if storage_import not in final_main or "registerPlugin(MustajerStorage.class);" not in final_main:
+    raise SystemExit("MustajerStorage import/registration missing after integration")
+if "MustajerDeviceLockPlugin" in final_main:
+    raise SystemExit("Unexpected MustajerDeviceLockPlugin reference in MainActivity")
+print("MustajerStorage.java copied and registered; AndroidManifest.xml validated.")
 PY
