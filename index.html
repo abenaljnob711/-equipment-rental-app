@@ -956,7 +956,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 <div id="mustajerStartupScreen" role="status" aria-live="polite">
   <div id="mustajerStartupCard"><div id="mustajerStartupSpinner" aria-hidden="true"></div><h2 id="mustajerStartupTitle">جاري التهيئة</h2><p id="mustajerStartupMessage">قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...</p><button id="mustajerStartupRetry" type="button">إعادة المحاولة</button></div>
 </div>
-<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null;window.__mustajerBootDone=()=>{root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootStart=()=>{if(!root)return;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
+<script id="mustajer-startup-screen-controller">(()=>{const root=document.getElementById('mustajerStartupScreen'),msg=document.getElementById('mustajerStartupMessage'),title=document.getElementById('mustajerStartupTitle'),retry=document.getElementById('mustajerStartupRetry');let retryFn=null,failed=false;window.__mustajerBootDone=()=>{if(!failed)root?.setAttribute('hidden','');};window.__mustajerBootFail=(message,fn)=>{if(!root)return;failed=true;root.classList.add('failed');title.textContent='تعذرت تهيئة التطبيق';msg.textContent=message||'حدث خطأ أثناء تجهيز التطبيق.';retryFn=typeof fn==='function'?fn:null;retry.disabled=!retryFn;root.removeAttribute('hidden');};window.__mustajerBootProgress=(message)=>{if(msg&&message)msg.textContent=String(message);};window.__mustajerBootStart=()=>{failed=false;if(!root)return;root.classList.remove('failed');title.textContent='جاري التهيئة';msg.textContent='قراءة البيانات المحفوظة وفحص التفعيل وتجهيز التطبيق...';retry.disabled=true;root.removeAttribute('hidden');};retry?.addEventListener('click',async()=>{if(!retryFn)return;retry.disabled=true;window.__mustajerBootStart();try{await retryFn();}catch(e){window.__mustajerBootFail(e?.message||'فشلت إعادة التهيئة.',retryFn);}});})();</script>
 
   <div class="container">
     <!-- الشريط العلوي -->
@@ -1494,7 +1494,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     function setWorkerActivationPrompt(visible){const field=document.getElementById('workerActivationCodeInput')?.closest('.field');const button=document.getElementById('activateWorkerBtn');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
     async function saveWorkerActivationNative(data){
       const saved={found:true,activated:true,deviceId:deviceIdInput.value.trim(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,''),role:'worker',savedAt:new Date().toISOString()};
-      try{localStorage.setItem('mustajer:activation:worker',JSON.stringify(saved));}catch(e){console.warn('Local activation persistence failed',e);}
+      try{localStorage.setItem('mustajer:activation:worker',JSON.stringify(saved));await saveDurableActivation('worker',saved);}catch(e){console.warn('Durable activation persistence failed',e);}
       const plugin=nativeActivationStore();if(plugin?.saveActivation){try{await plugin.saveActivation(saved);}catch(e){console.warn('Native activation persistence failed',e);}}
       workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);setWorkerActivationPrompt(false);return workerNativeActivationRestored;
     }
@@ -1502,6 +1502,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       let localSaved=null,nativeSaved=null;
       try{localSaved=JSON.parse(localStorage.getItem('mustajer:activation:worker')||'null');}catch{}
       const plugin=nativeActivationStore();
+      if(!localSaved){try{localSaved=await readDurableActivation('worker');}catch(_){}}
       if(plugin?.loadActivation){try{nativeSaved=await plugin.loadActivation();}catch(e){console.warn('Native activation restore failed',e);}}
       const valid=s=>Boolean(s&&s.found&&s.activated&&s.role==='worker'&&s.deviceId&&s.shopId&&s.apiUrl);
       // Prefer a complete durable record; a partial native record must never shadow localStorage.
@@ -1519,7 +1520,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       apiUrlInput.value=saved.apiUrl;localStorage.setItem(STORAGE.apiUrl,saved.apiUrl);
       workerNativeActivationRestored=true;return true;
     }
-    async function clearWorkerNativeActivation(){try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:worker');localStorage.removeItem(STORAGE.shopId);}
+    async function clearWorkerNativeActivation(){try{await window.MustajerStorageBridge?.removeActivationData?.('worker');}catch(_){}try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:worker');localStorage.removeItem(STORAGE.shopId);}
 
     async function activateWorker(){
       setWorkerActivationPrompt(true);
@@ -1572,6 +1573,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         }
         if(restored)setWorkerActivationPrompt(false);
         triggerLockScreen(restored?(err.message||"تعذر التحقق حالياً؛ سيبقى التفعيل المحفوظ دون طلب كود."):(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق."));
+        if(restored)window.__mustajerBootFail?.(err.message||'تعذر استرجاع بيانات العامل من السيرفر.',window.__mustajerRetryInitialization);
       }
     }
 
@@ -1579,7 +1581,9 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 
     async function startAuthorizedWorker(){
       loadShiftFromStorage();
-      await loadBootstrap();
+      const restored=await loadBootstrap();
+      if(restored!==true)throw new Error('تعذر استرجاع بيانات المحل كاملة. اضغط إعادة المحاولة بعد التحقق من الاتصال.');
+      return true;
     }
 
     function getConfig() {
@@ -1600,6 +1604,12 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     }
 
 
+    const mustajerDurableStorage=()=>window.MustajerStorageBridge||null;
+    async function persistDurableQueue(shopId,queue){const bridge=mustajerDurableStorage();if(bridge?.savePendingQueue){await bridge.savePendingQueue(String(shopId),JSON.stringify(queue));}else{try{localStorage.setItem(`mustajer:offline-queue:${shopId}`,JSON.stringify(queue));}catch(e){throw new Error('تعذر حفظ العمليات المعلقة: '+e.message);}}}
+    async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.getPendingQueue){const r=await bridge.getPendingQueue(String(shopId));if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}}try{const q=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');return Array.isArray(q)?q:[];}catch{return [];}}
+    async function removeDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.removePendingQueue)await bridge.removePendingQueue(String(shopId));localStorage.removeItem(`mustajer:offline-queue:${shopId}`);}
+    async function saveDurableActivation(key,value){const bridge=mustajerDurableStorage();if(bridge?.saveActivationData)await bridge.saveActivationData(String(key),JSON.stringify(value));}
+    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const r=await bridge.getActivationData(String(key));return r?.found&&r.value?JSON.parse(r.value):null;}
     async function mustajerIdempotencyHeaders(url, options={}) {
       const method=String(options.method||'GET').toUpperCase();
       if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
@@ -1616,16 +1626,16 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     }
     function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
 
-    function queueWorkerOfflineRequest(requestUrl,method,options,headers,shopId){
-      const body=String(options.body||'{}');const operationId=String(headers['Idempotency-Key']||'');const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{}
+    async function queueWorkerOfflineRequest(requestUrl,method,options,headers,shopId){
+      const body=String(options.body||'{}');const operationId=String(headers['Idempotency-Key']||'');const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=await readDurableQueue(shopId);}catch{}
       if(!operationId)throw new Error('تعذر إنشاء مفتاح ثابت للعملية غير المتصلة.');
       if(!queue.some(x=>x.kind==='http'&&x.operationId===operationId))queue.push({kind:'http',operationId,url:requestUrl,method,headers:{...headers},body,status:'pending',attempts:0,label:String(requestUrl.split('/').pop()||'عملية عامل'),createdAt:new Date().toISOString()});
-      localStorage.setItem(key,JSON.stringify(queue));setConnStatus('غير متصل — توجد عمليات بانتظار المزامنة','err');return {ok:true,queuedOffline:true,pending:true,syncStatus:'pending',operationId,message:'حُفظت العملية محلياً بانتظار المزامنة عند عودة الإنترنت.'};
+      localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);setConnStatus('غير متصل — توجد عمليات بانتظار المزامنة','err');return {ok:true,queuedOffline:true,pending:true,syncStatus:'pending',operationId,message:'تم الحفظ على الجهاز، وسيتم التزامن تلقائياً عند عودة الاتصال'};
     }
     async function flushWorkerOfflineQueue(){
       const shopId=String(shopIdInput.value||localStorage.getItem(STORAGE.shopId)||'').trim();if(!shopId||!navigator.onLine)return;
-      const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=JSON.parse(localStorage.getItem(key)||'[]');}catch{return;}
-      for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));}catch(_){break;}}
+      const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=await readDurableQueue(shopId);}catch{return;}
+      for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);}catch(_){break;}}
       const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length,confirmed=queue.filter(x=>x.kind==='http'&&x.status==='confirmed').length;if(rejected)setConnStatus(`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة`,'err');else if(pending)setConnStatus(`المزامنة: ${pending} عملية معلقة`,'err');else if(confirmed)setConnStatus('متصل — تمت مزامنة العمليات المحفوظة','ok');return {pending,rejected,confirmed};
     }
     window.addEventListener('online',()=>setTimeout(flushWorkerOfflineQueue,500));
@@ -1648,7 +1658,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         res = await fetch(url, { ...options, signal:options.signal||requestController.signal, headers });
         if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
       } catch (networkErr) {
-        if(isMutation)return queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
+        if(isMutation)return await queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
         const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة");
         throw new Error(`تعذر تنفيذ طلب الاتصال: ${detail}. تحقق من رابط السيرفر واتصال الإنترنت وشهادة HTTPS.`);
       } finally { clearTimeout(requestTimer); }
@@ -1677,7 +1687,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         throw new Error(lockMsg);
       }
 
-      if(!res.ok&&isMutation&&(res.status===408||res.status===429||res.status>=500))return queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
+      if(!res.ok&&isMutation&&(res.status===408||res.status===429||res.status>=500))return await queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
       if (!res.ok) {
         const errMsg =
           (data && typeof data === "object" && (data.message || data.error)) ||
@@ -2915,18 +2925,18 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       }
       updateBillingCalculation();
     }
-    function workerOfflineQueueCounts(shopId){let q=[];try{q=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');}catch{}return {pending:q.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected:q.filter(x=>x.kind==='http'&&x.status==='rejected').length};}
+    async function workerOfflineQueueCounts(shopId){const q=await readDurableQueue(shopId);return {pending:q.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected:q.filter(x=>x.kind==='http'&&x.status==='rejected').length};}
     async function loadBootstrap({preserveDraft=false,quiet=false,manual=false}={}) {
       const draft=preserveDraft?captureWorkerRefreshDraft():null;
       const shiftSnapshot=state.shift?{...state.shift}:null;
       try {
         bootstrapBtn.disabled = true;
-        if(!quiet)setConnStatus("جاري الجلب...", "neutral");
+        if(!quiet){setConnStatus("جاري جلب المخزن والإيجارات والمحفظة والسحبيات والصيانة والإعدادات...", "neutral");window.__mustajerBootProgress?.("جاري جلب بيانات المحل...");}
         const { shopId, deviceId } = getConfig();
 
         let queueResult={pending:0,rejected:0,confirmed:0};
         if(navigator.onLine)queueResult=(await flushWorkerOfflineQueue())||queueResult;
-        const actualQueueCounts=workerOfflineQueueCounts(shopId);queueResult={...queueResult,...actualQueueCounts};
+        const actualQueueCounts=await workerOfflineQueueCounts(shopId);queueResult={...queueResult,...actualQueueCounts};
         const query = `?deviceId=${encodeURIComponent(deviceId)}`;
         const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
           method: "GET", headers:{"Cache-Control":"no-cache"}, cache:"no-store"
@@ -2943,6 +2953,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 
         clearLockScreen();
 
+        window.__mustajerBootProgress?.("تم جلب المخزن والإيجارات والمحفظة والسحبيات والصيانة؛ جارٍ تطبيق الإعدادات...");
         state.branding = (data && data.branding) || {};
         state.rules = (data && data.rules) || {};
         localStorage.setItem(STORAGE.rules, JSON.stringify(state.rules));
@@ -2976,7 +2987,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         if(draft)restoreWorkerRefreshDraft(draft);
         setConnStatus("متصل", "ok");
         if(queueResult.pending||queueResult.rejected){const msg=`تم جلب بيانات السيرفر، لكن المزامنة غير مكتملة: ${queueResult.pending} معلقة و${queueResult.rejected} مرفوضة.`;setConnStatus(msg,"err");if(!quiet||manual)showToast(msg,true);return false;}
-        if(!quiet)showToast("تم تحميل بيانات المحل وتأكيد المزامنة من السيرفر");
+        window.__mustajerBootProgress?.("اكتمل استرجاع بيانات المحل.");if(!quiet)showToast("تم تحميل بيانات المحل وتأكيد المزامنة من السيرفر");
         return true;
       } catch (err) {
         setConnStatus("غير متصل — بيانات محفوظة", "err");
@@ -2990,7 +3001,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
           if (Array.isArray(cachedRentals)) { state.rentals = cachedRentals.map(normalizeRentalItem); rebuildWalletMovementsFromRentals(); renderRentals(); }
           // Reapply durable queued writes once after restart so offline-created rentals remain visible.
           try {
-            const shop=getConfig().shopId, queue=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shop}`)||'[]'), appliedKey=`mustajer:offline-applied:${shop}`, applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
+            const shop=getConfig().shopId, queue=await readDurableQueue(shop), appliedKey=`mustajer:offline-applied:${shop}`, applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
             for(const op of queue){if(op.kind!=='http'||!op.operationId||op.status==='confirmed'||op.status==='rejected'||applied.has(op.operationId))continue;const url=new URL(op.url,location.href), body=JSON.parse(op.body||'{}');
               if(/\/rentals$/.test(url.pathname)&&op.method==='POST'){const r=body.rental||body,id=String(r.id||r.rentalId||'');if(id){const i=state.rentals.findIndex(x=>String(x.id)===id);if(i>=0)state.rentals[i]={...state.rentals[i],...r};else state.rentals.push(normalizeRentalItem(r));const item=state.inventory.find(x=>String(x.id)===String(r.itemId));if(item&&String(r.action||body.action||'create')==='create')item.available=Math.max(0,Number(item.available||0)-Number(r.quantity||r.qty||1));if(item&&String(r.action||body.action||'')==='close')item.available=Math.min(Number(item.quantity||item.qty||0),Number(item.available||0)+Number(r.quantity||r.qty||1));}}
               if(/\/maintenance$/.test(url.pathname)&&op.method==='POST'){const item=state.inventory.find(x=>String(x.id)===String(body.itemId));if(item)item.available=Math.max(0,Number(item.available||0)-Number(body.quantity||1));}
@@ -3001,7 +3012,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
           } catch(_) {}
           applyWorkerRules(); renderInventory();
         } catch (_) {}
-        const failedQueue=workerOfflineQueueCounts(String(getConfig().shopId||localStorage.getItem(STORAGE.shopId)||''));
+        const failedQueue=await workerOfflineQueueCounts(String(getConfig().shopId||localStorage.getItem(STORAGE.shopId)||''));
         if(manual&&(failedQueue.pending||failedQueue.rejected))showToast(`تعذر تأكيد التحديث: توجد ${failedQueue.pending} عملية معلقة و${failedQueue.rejected} عملية مرفوضة. لم يتم تأكيد جميع العمليات من السيرفر. ${err.message||''}`,true);
         else showToast(err.message || "تعذر جلب بيانات Bootstrap؛ تم الإبقاء على آخر إعدادات المعدات المحفوظة محلياً.", true);
         return false;
@@ -3727,7 +3738,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 })();
 </script>
 
-<script src="capacitor-app-bridge.js"></script><script src="mustajer-device-lock.js"></script>
+<script src="mustajer-device-lock.js"></script>
 
 </body>
 </html>
