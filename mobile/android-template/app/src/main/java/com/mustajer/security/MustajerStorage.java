@@ -2,7 +2,7 @@ package com.mustajer.security;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
-import androidx.activity.result.ActivityResult;
+import com.getcapacitor.ActivityResult;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -51,4 +51,12 @@ public class MustajerStorage extends Plugin {
       JSObject ret=new JSObject();ret.put("data",out.toString("UTF-8"));ret.put("uri",uri.toString());call.resolve(ret);
     }catch(Exception e){call.reject("تعذر قراءة النسخة الاحتياطية: "+e.getMessage(),e);}
   }
+
+  private android.content.SharedPreferences durablePrefs(){return getContext().getSharedPreferences("mustajer_durable_v1", android.content.Context.MODE_PRIVATE);}
+  @PluginMethod public void savePendingQueue(PluginCall call){String shopId=call.getString("shopId"),value=call.getString("value");if(shopId==null||shopId.trim().isEmpty()||value==null){call.reject("shopId و value مطلوبان");return;}boolean ok=durablePrefs().edit().putString("queue:"+shopId,value).commit();if(!ok){call.reject("فشل حفظ الطابور الدائم في SharedPreferences");return;}JSObject r=new JSObject();r.put("saved",true);r.put("durable",true);call.resolve(r);}
+  @PluginMethod public void getPendingQueue(PluginCall call){String shopId=call.getString("shopId");if(shopId==null||shopId.trim().isEmpty()){call.reject("shopId مطلوب");return;}String v=durablePrefs().getString("queue:"+shopId,null);JSObject r=new JSObject();r.put("found",v!=null);if(v!=null)r.put("value",v);r.put("durable",true);call.resolve(r);}
+  @PluginMethod public void removePendingQueue(PluginCall call){String shopId=call.getString("shopId");if(shopId==null||shopId.trim().isEmpty()){call.reject("shopId مطلوب");return;}boolean ok=durablePrefs().edit().remove("queue:"+shopId).commit();if(!ok){call.reject("فشل حذف الطابور الدائم");return;}JSObject r=new JSObject();r.put("removed",true);r.put("durable",true);call.resolve(r);}
+  @PluginMethod public void saveActivationData(PluginCall call){String key=call.getString("key"),value=call.getString("value");if(key==null||key.trim().isEmpty()||value==null){call.reject("key و value مطلوبان");return;}boolean ok=durablePrefs().edit().putString("activation:"+key,value).commit();if(!ok){call.reject("فشل حفظ بيانات التفعيل الدائمة");return;}JSObject r=new JSObject();r.put("saved",true);r.put("durable",true);call.resolve(r);}
+  @PluginMethod public void getActivationData(PluginCall call){String key=call.getString("key");if(key==null||key.trim().isEmpty()){call.reject("key مطلوب");return;}String v=durablePrefs().getString("activation:"+key,null);JSObject r=new JSObject();r.put("found",v!=null);if(v!=null)r.put("value",v);r.put("durable",true);call.resolve(r);}
+  @PluginMethod public void clearActivationData(PluginCall call){String key=call.getString("key");if(key==null||key.trim().isEmpty()){call.reject("key مطلوب");return;}boolean ok=durablePrefs().edit().remove("activation:"+key).commit();if(!ok){call.reject("فشل حذف بيانات التفعيل الدائمة");return;}JSObject r=new JSObject();r.put("removed",true);r.put("durable",true);call.resolve(r);}
 }
