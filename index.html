@@ -2,6 +2,7 @@
 <html lang="en-GB" dir="rtl">
 <head>
   <meta charset="UTF-8" />
+  <script src="/capacitor-app-bridge.js"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <script>(function(){try{var v=Math.max(85,Math.min(130,Number(localStorage.getItem('mustajer_worker_font_scale'))||100));document.documentElement.style.fontSize=(16*v/100)+'px';document.documentElement.dataset.workerFontScale=String(v);}catch(_){document.documentElement.style.fontSize='16px';}})();</script>
   <title>واجهة العامل - نظام تأجير المعدات</title>
@@ -1205,6 +1206,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     <div class="worker-local-lock-card"><div style="font-size:2.4rem;margin-bottom:10px">🔒</div><h2 style="margin-bottom:10px">الشاشة مقفلة</h2><p style="color:#aab7ca;margin-bottom:18px">أدخل الرقم السري للمتابعة.</p><input id="workerPinInput" type="password" inputmode="numeric" autocomplete="current-password" placeholder="الرقم السري" style="width:100%;padding:13px;border-radius:10px;margin-bottom:12px"><button type="button" id="workerLocalUnlockBtn" class="btn-primary">فتح القفل</button><button type="button" id="workerPinRecoveryBtn" class="btn-ghost" style="width:100%;margin-top:10px">استعادة الرقم بواسطة المدير</button><p id="workerPinFeedback" style="margin-top:12px;color:#fca5a5"></p></div>
   </div>
 
+  <div id="workerMaintenanceJobs" class="card" aria-live="polite"><b>أعمال الصيانة المسجلة</b><div id="workerMaintenanceJobsList">لا توجد أعمال صيانة مسجلة.</div></div>
   <div id="maintenanceModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل معدة خربانة</h3><form id="maintenanceForm"><div class="field"><label>المعدة</label><select id="maintenanceItemId" required></select></div><div class="field"><label>الكمية الخربانة</label><input id="maintenanceQty" type="number" min="1" step="1" required></div><div class="field"><label>سبب الخلل</label><textarea id="maintenanceReason" required></textarea></div><button class="btn-primary" type="submit">إرسال تقرير للمدير</button><button class="btn-ghost" type="button" data-close-modal="maintenanceModal">إلغاء</button></form><div id="maintenanceFeedback"></div></div></div>
   <div id="withdrawalModal" class="modal-backdrop"><div class="modal-card"><h3>تسجيل سحبية من الصندوق</h3><form id="withdrawalForm"><div class="field"><label>المبلغ</label><input id="withdrawalAmount" type="text" inputmode="decimal" data-money-input required></div><div class="field"><label>العملة</label><select id="withdrawalCurrency"><option value="YER">يمني</option><option value="SAR">سعودي</option></select></div><div class="field"><label>السبب</label><input id="withdrawalReason" required></div><div class="field"><label>المستلم</label><input id="withdrawalRecipient" required></div><button class="btn-primary" type="submit">تسجيل السحبية</button><button class="btn-ghost" type="button" data-close-modal="withdrawalModal">إلغاء</button></form><div id="withdrawalFeedback"></div></div></div>
 
@@ -1394,9 +1396,11 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       rentals: [],
       withdrawals: [],
       maintenanceReports: [],
+      maintenanceJobs: [],
       shift: null
     };
     let walletMovements = [];
+    function renderWorkerMaintenanceJobs(){const host=document.getElementById("workerMaintenanceJobsList");if(!host)return;const rows=Array.isArray(state.maintenanceJobs)?state.maintenanceJobs:[];host.innerHTML=rows.length?rows.map(x=>`<div class="invoice-row"><strong>${escapeHtml(x.item_name||x.itemName||"معدة")}</strong><span>${escapeHtml(x.status||"قيد المعالجة")}</span><p>${escapeHtml(x.fault_description||x.faultDescription||"")}</p></div>`).join(""):"لا توجد أعمال صيانة مسجلة.";}
     function saveWalletMovements(){ /* stored with the linked rental through existing rentals endpoint */ }
     function rebuildWalletMovementsFromRentals(){
       walletMovements = state.rentals.flatMap(r => Array.isArray(r.walletMovements) ? r.walletMovements : []);
@@ -1489,24 +1493,20 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     });
     document.getElementById("workerActivationCodeInput").addEventListener("change",e=>{e.target.value=e.target.value.trim();});
 
-    const nativeActivationStore = () => window.Capacitor?.Plugins?.MustajerDeviceLock || null;
     let workerNativeActivationRestored=false;
     function setWorkerActivationPrompt(visible){const field=document.getElementById('workerActivationCodeInput')?.closest('.field');const button=document.getElementById('activateWorkerBtn');if(field)field.hidden=!visible;if(button)button.hidden=!visible;}
     async function saveWorkerActivationNative(data){
       const saved={found:true,activated:true,deviceId:deviceIdInput.value.trim(),shopId:data.shopId,shopName:data.shopName||'',apiUrl:(apiUrlInput.value||DEFAULT_API_URL).trim().replace(/\/+$/,''),role:'worker',savedAt:new Date().toISOString()};
       try{localStorage.setItem('mustajer:activation:worker',JSON.stringify(saved));await saveDurableActivation('worker',saved);}catch(e){console.warn('Durable activation persistence failed',e);}
-      const plugin=nativeActivationStore();if(plugin?.saveActivation){try{await plugin.saveActivation(saved);}catch(e){console.warn('Native activation persistence failed',e);}}
       workerNativeActivationRestored=Boolean(saved.deviceId&&saved.shopId&&saved.apiUrl);setWorkerActivationPrompt(false);return workerNativeActivationRestored;
     }
     async function restoreWorkerActivationNative(){
-      let localSaved=null,nativeSaved=null;
+      let localSaved=null;
       try{localSaved=JSON.parse(localStorage.getItem('mustajer:activation:worker')||'null');}catch{}
-      const plugin=nativeActivationStore();
       if(!localSaved){try{localSaved=await readDurableActivation('worker');}catch(_){}}
-      if(plugin?.loadActivation){try{nativeSaved=await plugin.loadActivation();}catch(e){console.warn('Native activation restore failed',e);}}
       const valid=s=>Boolean(s&&s.found&&s.activated&&s.role==='worker'&&s.deviceId&&s.shopId&&s.apiUrl);
       // Prefer a complete durable record; a partial native record must never shadow localStorage.
-      let saved=valid(nativeSaved)?nativeSaved:(valid(localSaved)?localSaved:null);
+      let saved=valid(localSaved)?localSaved:null;
       // Recover a legacy successful session if older builds saved its connection fields separately.
       if(!saved){
         const deviceId=localStorage.getItem(STORAGE.deviceId)||'';
@@ -1520,7 +1520,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       apiUrlInput.value=saved.apiUrl;localStorage.setItem(STORAGE.apiUrl,saved.apiUrl);
       workerNativeActivationRestored=true;return true;
     }
-    async function clearWorkerNativeActivation(){try{await window.MustajerStorageBridge?.removeActivationData?.('worker');}catch(_){}try{await nativeActivationStore()?.clearActivation?.();}catch(e){}workerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:worker');localStorage.removeItem(STORAGE.shopId);}
+    async function clearWorkerNativeActivation(){try{await window.MustajerStorageBridge?.clearActivationData?.({key:'worker'});}catch(_){}workerNativeActivationRestored=false;localStorage.removeItem('mustajer:activation:worker');localStorage.removeItem(STORAGE.shopId);}
 
     async function activateWorker(){
       setWorkerActivationPrompt(true);
@@ -1548,7 +1548,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       const deviceId=(deviceIdInput.value||localStorage.getItem(STORAGE.deviceId)||'').trim();
       const shopId=localStorage.getItem(STORAGE.shopId)||'';
       apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
-      if(!shopId||!deviceId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return;}
+      if(!shopId||!deviceId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");window.__mustajerBootFail?.("هذا الجهاز غير مفعّل بعد. أدخل كود العامل ثم أعد المحاولة.",window.__mustajerRetryInitialization);return;}
       let verifyHttpStatus=0,verifyData=null;
       try{
         const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;
@@ -1573,7 +1573,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         }
         if(restored)setWorkerActivationPrompt(false);
         triggerLockScreen(restored?(err.message||"تعذر التحقق حالياً؛ سيبقى التفعيل المحفوظ دون طلب كود."):(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق."));
-        if(restored)window.__mustajerBootFail?.(err.message||'تعذر استرجاع بيانات العامل من السيرفر.',window.__mustajerRetryInitialization);
+        window.__mustajerBootFail?.(restored?(err.message||'تعذر استرجاع بيانات العامل من السيرفر.'):'هذا الجهاز غير مفعّل بعد. أدخل كود العامل ثم أعد المحاولة.',window.__mustajerRetryInitialization);
       }
     }
 
@@ -1605,37 +1605,30 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 
 
     const mustajerDurableStorage=()=>window.MustajerStorageBridge||null;
-    async function persistDurableQueue(shopId,queue){const bridge=mustajerDurableStorage();if(bridge?.savePendingQueue){await bridge.savePendingQueue(String(shopId),JSON.stringify(queue));}else{try{localStorage.setItem(`mustajer:offline-queue:${shopId}`,JSON.stringify(queue));}catch(e){throw new Error('تعذر حفظ العمليات المعلقة: '+e.message);}}}
-    async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.getPendingQueue){const r=await bridge.getPendingQueue(String(shopId));if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}}try{const q=JSON.parse(localStorage.getItem(`mustajer:offline-queue:${shopId}`)||'[]');return Array.isArray(q)?q:[];}catch{return [];}}
+    async function persistDurableQueue(shopId,queue){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.savePendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح؛ لم تُحفظ العملية.');await bridge.savePendingQueue({shopId:String(shopId),value:JSON.stringify(queue)});try{localStorage.setItem(`mustajer:offline-queue:${shopId}`,JSON.stringify(queue));}catch(e){console.warn('Optional localStorage mirror failed',e);}return true;}
+    async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.getPendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح.');const r=await bridge.getPendingQueue({shopId:String(shopId)});if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}return []; }
     async function removeDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.removePendingQueue)await bridge.removePendingQueue(String(shopId));localStorage.removeItem(`mustajer:offline-queue:${shopId}`);}
-    async function saveDurableActivation(key,value){const bridge=mustajerDurableStorage();if(bridge?.saveActivationData)await bridge.saveActivationData(String(key),JSON.stringify(value));}
-    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const r=await bridge.getActivationData(String(key));return r?.found&&r.value?JSON.parse(r.value):null;}
+    async function saveDurableActivation(key,value){const bridge=mustajerDurableStorage();if(bridge?.saveActivationData)await bridge.saveActivationData({key:String(key),value:JSON.stringify(value)});}
+    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const r=await bridge.getActivationData({key:String(key)});return r?.found&&r.value?JSON.parse(r.value):null;}
     async function mustajerIdempotencyHeaders(url, options={}) {
       const method=String(options.method||'GET').toUpperCase();
       if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
       const bodyText=typeof options.body==='string'?options.body:(options.body==null?'':JSON.stringify(options.body));
-      let fingerprint;
-      if(crypto.subtle?.digest){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(bodyText));fingerprint=Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');}
-      else {let hash=2166136261;for(let i=0;i<bodyText.length;i++){hash^=bodyText.charCodeAt(i);hash=Math.imul(hash,16777619);}fingerprint=`${bodyText.length}:${(hash>>>0).toString(16)}`;}
-      const storageKey=`mustajer:idempotency:${method}:${url}`;
-      let saved=null; try{saved=JSON.parse(localStorage.getItem(storageKey)||'null');}catch{}
       let bodyOperationId='';try{const parsed=JSON.parse(bodyText),inner=parsed.rental||parsed;bodyOperationId=String(inner.operationId||parsed.operationId||'');}catch{}
-      if(bodyOperationId){saved={fingerprint,key:bodyOperationId};localStorage.setItem(storageKey,JSON.stringify(saved));}
-      else if(!saved||saved.fingerprint!==fingerprint){saved={fingerprint,key:(crypto.randomUUID?crypto.randomUUID():`op_${Date.now()}_${Math.random().toString(16).slice(2)}`)};localStorage.setItem(storageKey,JSON.stringify(saved));}
-      return {headers:{'Idempotency-Key':saved.key},storageKey,storedValue:JSON.stringify(saved)};
+      const key=bodyOperationId||(crypto.randomUUID?crypto.randomUUID():`op_${Date.now()}_${Math.random().toString(16).slice(2)}`);
+      return {headers:{'Idempotency-Key':key},storageKey:null,storedValue:null};
     }
-    function clearShopIdempotency(idem){if(idem.storageKey&&localStorage.getItem(idem.storageKey)===idem.storedValue)localStorage.removeItem(idem.storageKey);}
 
     async function queueWorkerOfflineRequest(requestUrl,method,options,headers,shopId){
       const body=String(options.body||'{}');const operationId=String(headers['Idempotency-Key']||'');const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=await readDurableQueue(shopId);}catch{}
       if(!operationId)throw new Error('تعذر إنشاء مفتاح ثابت للعملية غير المتصلة.');
       if(!queue.some(x=>x.kind==='http'&&x.operationId===operationId))queue.push({kind:'http',operationId,url:requestUrl,method,headers:{...headers},body,status:'pending',attempts:0,label:String(requestUrl.split('/').pop()||'عملية عامل'),createdAt:new Date().toISOString()});
-      localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);setConnStatus('غير متصل — توجد عمليات بانتظار المزامنة','err');return {ok:true,queuedOffline:true,pending:true,syncStatus:'pending',operationId,message:'تم الحفظ على الجهاز، وسيتم التزامن تلقائياً عند عودة الاتصال'};
+      await persistDurableQueue(shopId,queue);setConnStatus('غير متصل — توجد عمليات بانتظار المزامنة','err');return {ok:true,queuedOffline:true,pending:true,syncStatus:'pending',operationId,message:'تم الحفظ على الجهاز، وسيتم التزامن تلقائياً عند عودة الاتصال'};
     }
     async function flushWorkerOfflineQueue(){
       const shopId=String(shopIdInput.value||localStorage.getItem(STORAGE.shopId)||'').trim();if(!shopId||!navigator.onLine)return;
       const key=`mustajer:offline-queue:${shopId}`;let queue=[];try{queue=await readDurableQueue(shopId);}catch{return;}
-      for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;localStorage.setItem(key,JSON.stringify(queue));await persistDurableQueue(shopId,queue);}catch(_){break;}}
+      for(let i=0;i<queue.length;i++){const op=queue[i];if(op.kind!=='http'||op.status!=='pending')continue;try{op.attempts=(op.attempts||0)+1;await persistDurableQueue(shopId,queue);const res=await fetch(op.url,{method:op.method,headers:{...op.headers,'Idempotency-Key':op.operationId},body:op.body,cache:'no-store'});const data=await res.json().catch(()=>({}));if(res.ok&&data.ok!==false){op.status='confirmed';op.confirmedAt=new Date().toISOString();op.response=data;}else if(res.status>=400&&res.status<500){op.status='rejected';op.rejectionReason=data.message||`HTTP ${res.status}`;}else continue;await persistDurableQueue(shopId,queue);}catch(_){break;}}
       const pending=queue.filter(x=>x.kind==='http'&&x.status==='pending').length,rejected=queue.filter(x=>x.kind==='http'&&x.status==='rejected').length,confirmed=queue.filter(x=>x.kind==='http'&&x.status==='confirmed').length;if(rejected)setConnStatus(`المزامنة: ${rejected} عملية مرفوضة وتحتاج مراجعة`,'err');else if(pending)setConnStatus(`المزامنة: ${pending} عملية معلقة`,'err');else if(confirmed)setConnStatus('متصل — تمت مزامنة العمليات المحفوظة','ok');return {pending,rejected,confirmed};
     }
     window.addEventListener('online',()=>setTimeout(flushWorkerOfflineQueue,500));
@@ -1656,7 +1649,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       let res;const requestController=new AbortController();const requestTimer=setTimeout(()=>requestController.abort(),10000);
       try {
         res = await fetch(url, { ...options, signal:options.signal||requestController.signal, headers });
-        if(idem.storageKey && res.status < 500) clearShopIdempotency(idem);
+        
       } catch (networkErr) {
         if(isMutation)return await queueWorkerOfflineRequest(url,method,options,headers,localStorage.getItem(STORAGE.shopId)||shopIdInput.value.trim());
         const detail=networkErr&&networkErr.message?networkErr.message:String(networkErr||"فشل طلب الشبكة");
@@ -2552,10 +2545,10 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       document.getElementById("rentalSearchInput").value=""; renderRentals();
       document.getElementById("rentalsOperationsCard").scrollIntoView({behavior:"smooth",block:"start"});
     });
-    document.getElementById("workerLocalLockBtn").addEventListener("click",()=>{closeWorkerDrawer();window.MustajerDeviceLock?.lockNow?.();});
+    document.getElementById("workerLocalLockBtn").addEventListener("click",()=>{closeWorkerDrawer();showToast('قفل الجهاز غير متاح في هذه النسخة.',true);});
     window.mustajerWorkerRecoverLock=async()=>{
       let modal=document.getElementById('workerRecoveryCodeModal');
-      if(!modal){modal=document.createElement('div');modal.id='workerRecoveryCodeModal';modal.className='modal-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:10040;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML='<div style="width:100%;max-width:360px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:10px"><b>استعادة قفل العامل</b><label for="workerRecoveryCodeInput">أدخل رمز الاستعادة الذي حدده المدير</label><input id="workerRecoveryCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code"><div id="workerRecoveryCodeFeedback" style="min-height:20px;font-size:.82rem"></div><div style="display:flex;gap:8px"><button type="button" id="workerRecoveryCodeSave" class="btn-primary" style="flex:1">تحقق</button><button type="button" id="workerRecoveryCodeCancel" class="btn-ghost" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#workerRecoveryCodeCancel').onclick=()=>modal.remove();modal.querySelector('#workerRecoveryCodeSave').onclick=async()=>{const input=modal.querySelector('#workerRecoveryCodeInput'),feedback=modal.querySelector('#workerRecoveryCodeFeedback'),btn=modal.querySelector('#workerRecoveryCodeSave'),recoveryCode=input.value.trim();if(!recoveryCode){feedback.textContent='أدخل رمز الاستعادة أولاً.';input.focus();return;}btn.disabled=true;feedback.textContent='جارٍ التحقق...';try{const shopId=String(document.getElementById('shopIdInput')?.value||'').trim();if(!shopId)throw new Error('معرّف المحل غير متوفر.');const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:'POST',body:JSON.stringify({recoveryCode})});if(!result.ok)throw new Error(result.message||'رمز الاستعادة غير صحيح.');modal.remove();window.MustajerDeviceLock?.openSettings?.();const f=document.getElementById('msError');if(f)f.textContent='تم التحقق. عيّن الآن رقماً أو نمطاً جديداً.';}catch(error){feedback.textContent=error.message||'تعذرت استعادة القفل.';btn.disabled=false;}};}
+      if(!modal){modal=document.createElement('div');modal.id='workerRecoveryCodeModal';modal.className='modal-backdrop';modal.style.cssText='position:fixed;inset:0;z-index:10040;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px';modal.innerHTML='<div style="width:100%;max-width:360px;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:16px;display:grid;gap:10px"><b>استعادة قفل العامل</b><label for="workerRecoveryCodeInput">أدخل رمز الاستعادة الذي حدده المدير</label><input id="workerRecoveryCodeInput" type="text" inputmode="numeric" autocomplete="one-time-code"><div id="workerRecoveryCodeFeedback" style="min-height:20px;font-size:.82rem"></div><div style="display:flex;gap:8px"><button type="button" id="workerRecoveryCodeSave" class="btn-primary" style="flex:1">تحقق</button><button type="button" id="workerRecoveryCodeCancel" class="btn-ghost" style="flex:1">إلغاء</button></div></div>';document.body.appendChild(modal);modal.querySelector('#workerRecoveryCodeCancel').onclick=()=>modal.remove();modal.querySelector('#workerRecoveryCodeSave').onclick=async()=>{const input=modal.querySelector('#workerRecoveryCodeInput'),feedback=modal.querySelector('#workerRecoveryCodeFeedback'),btn=modal.querySelector('#workerRecoveryCodeSave'),recoveryCode=input.value.trim();if(!recoveryCode){feedback.textContent='أدخل رمز الاستعادة أولاً.';input.focus();return;}btn.disabled=true;feedback.textContent='جارٍ التحقق...';try{const shopId=String(document.getElementById('shopIdInput')?.value||'').trim();if(!shopId)throw new Error('معرّف المحل غير متوفر.');const result=await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/pin-recovery/verify`,{method:'POST',body:JSON.stringify({recoveryCode})});if(!result.ok)throw new Error(result.message||'رمز الاستعادة غير صحيح.');modal.remove();const f=document.getElementById('msError');if(f)f.textContent='تم التحقق من رمز الاستعادة؛ إعدادات قفل الجهاز غير متاحة في هذه النسخة.';}catch(error){feedback.textContent=error.message||'تعذرت استعادة القفل.';btn.disabled=false;}};}
       modal.querySelector('#workerRecoveryCodeInput').focus();
     };
     if(localStorage.getItem("mustajer_worker_light")==="1") document.body.classList.add("light-worker-mode");
@@ -2929,6 +2922,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     async function loadBootstrap({preserveDraft=false,quiet=false,manual=false}={}) {
       const draft=preserveDraft?captureWorkerRefreshDraft():null;
       const shiftSnapshot=state.shift?{...state.shift}:null;
+      let hasValidLocalData=false;
       try {
         bootstrapBtn.disabled = true;
         if(!quiet){setConnStatus("جاري جلب المخزن والإيجارات والمحفظة والسحبيات والصيانة والإعدادات...", "neutral");window.__mustajerBootProgress?.("جاري جلب بيانات المحل...");}
@@ -2966,8 +2960,12 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         if(state.shift&&state.shift.status==="open"){
           try{await registerShiftWithServer(state.shift);}catch(shiftErr){state.shift.serverRegistered=false;saveShiftToStorage();showToast("تعذر مزامنة الوردية مع السيرفر: "+shiftErr.message,true);}
         }
+        window.__mustajerBootProgress?.("تم تطبيق المحفظة والسحبيات؛ جارٍ تطبيق الصيانة...");
         state.withdrawals=Array.isArray(data.withdrawals)?data.withdrawals:[];
         state.maintenanceReports=Array.isArray(data.maintenanceReports)?data.maintenanceReports:[];
+        window.__mustajerBootProgress?.("تم تطبيق تقارير الصيانة؛ جارٍ تطبيق أعمال الصيانة...");
+        state.maintenanceJobs=Array.isArray(data.maintenanceJobs)?data.maintenanceJobs:[];renderWorkerMaintenanceJobs();
+        window.__mustajerBootProgress?.("تم تطبيق أعمال الصيانة؛ جارٍ تطبيق الإعدادات...");
         applyWorkerRules();
 
         const rawInv = Array.isArray(data && data.inventory) ? data.inventory : [];
@@ -2977,7 +2975,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         const rawRentals = Array.isArray(data && data.rentals) ? data.rentals : [];
         state.rentals = rawRentals.map(normalizeRentalItem);
         localStorage.setItem(STORAGE.rentals, JSON.stringify(state.rentals));
-        rebuildWalletMovementsFromRentals();
+        walletMovements=Array.isArray(data.walletMovements)?data.walletMovements:state.rentals.flatMap(r=>Array.isArray(r.walletMovements)?r.walletMovements:[]);
 
         renderBrandingAndRules();
         renderInventory();
@@ -2993,12 +2991,13 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         setConnStatus("غير متصل — بيانات محفوظة", "err");
         // Keep the last received equipment policy locally so half-day eligibility remains enforced offline.
         try {
-          const cachedRules = JSON.parse(localStorage.getItem(STORAGE.rules) || '{}');
-          const cachedInventory = JSON.parse(localStorage.getItem(STORAGE.inventory) || '[]');
-          if (cachedRules && typeof cachedRules === 'object') state.rules = cachedRules;
-          if (Array.isArray(cachedInventory)) state.inventory = cachedInventory.map(normalizeInventoryItem);
-          const cachedRentals = JSON.parse(localStorage.getItem(STORAGE.rentals) || '[]');
-          if (Array.isArray(cachedRentals)) { state.rentals = cachedRentals.map(normalizeRentalItem); rebuildWalletMovementsFromRentals(); renderRentals(); }
+          const rulesRaw=localStorage.getItem(STORAGE.rules),inventoryRaw=localStorage.getItem(STORAGE.inventory),rentalsRaw=localStorage.getItem(STORAGE.rentals);
+          const cachedRules=JSON.parse(rulesRaw||'null'),cachedInventory=JSON.parse(inventoryRaw||'null'),cachedRentals=JSON.parse(rentalsRaw||'null');
+          hasValidLocalData=Boolean(rulesRaw&&inventoryRaw&&rentalsRaw&&cachedRules&&typeof cachedRules==='object'&&!Array.isArray(cachedRules)&&Array.isArray(cachedInventory)&&Array.isArray(cachedRentals));
+          if(hasValidLocalData){
+            state.rules=cachedRules;state.inventory=cachedInventory.map(normalizeInventoryItem);state.rentals=cachedRentals.map(normalizeRentalItem);
+            rebuildWalletMovementsFromRentals();applyWorkerRules();renderBrandingAndRules();renderInventory();renderRentals();renderInventorySyncPending();
+          }
           // Reapply durable queued writes once after restart so offline-created rentals remain visible.
           try {
             const shop=getConfig().shopId, queue=await readDurableQueue(shop), appliedKey=`mustajer:offline-applied:${shop}`, applied=new Set(JSON.parse(localStorage.getItem(appliedKey)||'[]'));
@@ -3012,9 +3011,10 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
           } catch(_) {}
           applyWorkerRules(); renderInventory();
         } catch (_) {}
-        const failedQueue=await workerOfflineQueueCounts(String(getConfig().shopId||localStorage.getItem(STORAGE.shopId)||''));
+        let failedQueue={pending:0,rejected:0};try{failedQueue=await workerOfflineQueueCounts(String(getConfig().shopId||localStorage.getItem(STORAGE.shopId)||''));}catch(queueCountError){console.warn('Offline queue count unavailable; durable queue remains untouched.',queueCountError);}
         if(manual&&(failedQueue.pending||failedQueue.rejected))showToast(`تعذر تأكيد التحديث: توجد ${failedQueue.pending} عملية معلقة و${failedQueue.rejected} عملية مرفوضة. لم يتم تأكيد جميع العمليات من السيرفر. ${err.message||''}`,true);
         else showToast(err.message || "تعذر جلب بيانات Bootstrap؛ تم الإبقاء على آخر إعدادات المعدات المحفوظة محلياً.", true);
+        if(hasValidLocalData){setConnStatus('غير متصل — تعمل ببيانات محفوظة محلياً','err');window.__mustajerBootProgress?.('تم فتح بيانات العامل المحلية؛ ستبقى العمليات في طابور المزامنة حتى عودة الاتصال.');return true;}
         return false;
       } finally {
         bootstrapBtn.disabled = false;
@@ -3539,9 +3539,9 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         else triggerLockScreen(bootErr.message||"تعذرت التهيئة. اضغط إعادة المحاولة.");
         window.__mustajerBootFail?.(bootErr.message||"تعذرت التهيئة.",window.__mustajerRetryInitialization);
       }finally{clearTimeout(bootTimer);}
-      window.__mustajerBootDone?.();
+      if(workerNativeActivationRestored)window.__mustajerBootDone?.();
     }
-    window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyWorkerActivation();window.__mustajerBootDone?.();};
+    window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyWorkerActivation();if(workerNativeActivationRestored)window.__mustajerBootDone?.();};
     initializeWorkerApp().catch(error=>window.__mustajerBootFail?.(error?.message||'تعذر تجهيز تطبيق العامل.',window.__mustajerRetryInitialization));
 
     function captureWorkerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id&&el.type!=='hidden').map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}
@@ -3738,7 +3738,7 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 })();
 </script>
 
-<script src="mustajer-device-lock.js"></script>
+
 
 </body>
 </html>
