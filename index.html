@@ -1540,36 +1540,40 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
     }
 
     async function verifyWorkerActivation(){
-      const restored=await Promise.race([restoreWorkerActivationNative(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("انتهت مهلة استعادة التفعيل المحلي.")),8000))]);
+      const restored=await Promise.race([restoreWorkerActivationNative(),new Promise((_,reject)=>setTimeout(()=>reject(new Error("انتهت مهلة قراءة التفعيل المحلي (8 ثوانٍ).")),8000))]);
       setWorkerActivationPrompt(!restored);
-      if(restored)triggerLockScreen("جاري استعادة تفعيل تطبيق العامل والتحقق منه...");
-      else triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");
+      if(!restored){
+        triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");
+        // First install: show the activation form without raising the startup error card.
+        return true;
+      }
+      triggerLockScreen("جاري استعادة تفعيل تطبيق العامل والتحقق منه...");
       const apiUrl=(apiUrlInput.value||localStorage.getItem(STORAGE.apiUrl)||DEFAULT_API_URL).trim().replace(/\/+$/,'');
       const deviceId=(deviceIdInput.value||localStorage.getItem(STORAGE.deviceId)||'').trim();
       const shopId=localStorage.getItem(STORAGE.shopId)||'';
       apiUrlInput.value=apiUrl;deviceIdInput.value=deviceId;shopIdInput.value=shopId;
-      if(!shopId||!deviceId){setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");window.__mustajerBootFail?.("هذا الجهاز غير مفعّل بعد. أدخل كود العامل ثم أعد المحاولة.",window.__mustajerRetryInitialization);return;}
+      if(!shopId||!deviceId){await clearWorkerNativeActivation();setWorkerActivationPrompt(true);triggerLockScreen("أدخل كود العامل الذي استلمته من الإدارة لبدء استخدام التطبيق.");return true;}
       let verifyHttpStatus=0,verifyData=null;
       try{
         const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;
         try{res=await fetch(`${apiUrl}/api/auth/verify-device`,{method:"POST",signal:verifyController.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId,shopId,role:"worker"})});}
         finally{clearTimeout(verifyTimer);}
-        verifyHttpStatus=res.status;verifyData=await res.json().catch(()=>({}));
+        verifyHttpStatus=res.status;verifyData=await Promise.race([res.json().catch(()=>({})),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة رد فحص تفعيل العامل (5 ثوانٍ).')),5000))]);
         if(!res.ok||verifyData.ok!==true||verifyData.role!=="worker"){
-          if(verifyData.code==='DEVICE_REVOKED'){await clearWorkerNativeActivation();setWorkerActivationPrompt(true);triggerLockScreen(verifyData.message||"تم إلغاء اعتماد هذا الجهاز من الإدارة.");return;}
+          if(verifyData.code==='DEVICE_REVOKED'){await clearWorkerNativeActivation();setWorkerActivationPrompt(true);triggerLockScreen(verifyData.message||"تم إلغاء اعتماد هذا الجهاز من الإدارة.");return true;}
           const e=new Error(verifyData.message||"تعذر التحقق من تفعيل العامل.");e.httpStatus=verifyHttpStatus;throw e;
         }
         shopIdInput.value=verifyData.shopId||shopId;localStorage.setItem(STORAGE.shopId,shopIdInput.value);
         // Every successful online verification refreshes the durable activation, not just code entry.
         await saveWorkerActivationNative({...verifyData,shopId:shopIdInput.value});
-        setWorkerActivationPrompt(false);clearLockScreen();await startAuthorizedWorker();return;
+        setWorkerActivationPrompt(false);clearLockScreen();await startAuthorizedWorker();return true;
       }catch(err){
         const status=Number(err?.httpStatus||verifyHttpStatus||0);
         const transient=!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||status===408||status===429||status>=500;
         if(restored&&transient){
           setWorkerActivationPrompt(false);clearLockScreen();
           await startAuthorizedWorker();
-          return;
+          return true;
         }
         if(restored)setWorkerActivationPrompt(false);
         triggerLockScreen(restored?(err.message||"تعذر التحقق حالياً؛ سيبقى التفعيل المحفوظ دون طلب كود."):(err.message||"تعذر الاتصال للتحقق من التفعيل. اضغط إعادة التحقق."));
@@ -1606,10 +1610,10 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
 
     const mustajerDurableStorage=()=>window.MustajerStorageBridge||null;
     async function persistDurableQueue(shopId,queue){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.savePendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح؛ لم تُحفظ العملية.');await bridge.savePendingQueue({shopId:String(shopId),value:JSON.stringify(queue)});try{localStorage.setItem(`mustajer:offline-queue:${shopId}`,JSON.stringify(queue));}catch(e){console.warn('Optional localStorage mirror failed',e);}return true;}
-    async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.getPendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح.');const r=await bridge.getPendingQueue({shopId:String(shopId)});if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}return []; }
+    async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.getPendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح.');const read=bridge.getPendingQueue({shopId:String(shopId)});const r=await Promise.race([read,new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة طابور المزامنة من التخزين المحلي (4 ثوانٍ).')),4000))]);if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}return []; }
     async function removeDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.removePendingQueue)await bridge.removePendingQueue(String(shopId));localStorage.removeItem(`mustajer:offline-queue:${shopId}`);}
     async function saveDurableActivation(key,value){const bridge=mustajerDurableStorage();if(bridge?.saveActivationData)await bridge.saveActivationData({key:String(key),value:JSON.stringify(value)});}
-    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const r=await bridge.getActivationData({key:String(key)});return r?.found&&r.value?JSON.parse(r.value):null;}
+    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const read=bridge.getActivationData({key:String(key)});const r=await Promise.race([read,new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة التفعيل المحفوظ من التخزين المحلي.')),4000))]);return r?.found&&r.value?JSON.parse(r.value):null;}
     async function mustajerIdempotencyHeaders(url, options={}) {
       const method=String(options.method||'GET').toUpperCase();
       if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
@@ -2929,12 +2933,12 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
         const { shopId, deviceId } = getConfig();
 
         let queueResult={pending:0,rejected:0,confirmed:0};
-        if(navigator.onLine)queueResult=(await flushWorkerOfflineQueue())||queueResult;
-        const actualQueueCounts=await workerOfflineQueueCounts(shopId);queueResult={...queueResult,...actualQueueCounts};
+        if(navigator.onLine)queueResult=(await Promise.race([flushWorkerOfflineQueue(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة مزامنة طابور العامل (12 ثانية). ستبقى العمليات محفوظة للمحاولة لاحقاً.')),12000))]))||queueResult;
+        const actualQueueCounts=await Promise.race([workerOfflineQueueCounts(shopId),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة حالة طابور المزامنة (5 ثوانٍ).')),5000))]);queueResult={...queueResult,...actualQueueCounts};
         const query = `?deviceId=${encodeURIComponent(deviceId)}`;
-        const data = await shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
+        const data = await Promise.race([shopFetch(`/api/shop/${encodeURIComponent(shopId)}/bootstrap${query}`, {
           method: "GET", headers:{"Cache-Control":"no-cache"}, cache:"no-store"
-        });
+        }),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة طلب بيانات المحل من السيرفر (15 ثانية).')),15000))]);
         if(data?.__offlineCache)throw new Error("تعذر الوصول للسيرفر؛ المعروض بيانات محفوظة محلياً وليست تحديثاً مؤكداً.");
         if (data && data.shopId && String(data.shopId) !== String(shopId)) {
           throw new Error("معرف المحل الذي أعاده السيرفر لا يطابق المحل المرتبط بهذا الجهاز؛ أعد التحقق من التفعيل.");
@@ -3532,16 +3536,16 @@ body:not(.light-worker-mode) .equipment-picker-available { color:#d1fae5!importa
       renderInventory();
       renderRentals();
       updateBillingCalculation();
-      let bootTimer;const bootTimedOut=new Promise((_,reject)=>{bootTimer=setTimeout(()=>reject(new Error("انتهت مهلة تهيئة العامل (25 ثانية). تحقق من الاتصال ثم اضغط إعادة المحاولة.")),25000);});
-      try{await Promise.race([verifyWorkerActivation(),bootTimedOut]);}catch(bootErr){
+      let bootTimer,activationReady=false;const bootTimedOut=new Promise((_,reject)=>{bootTimer=setTimeout(()=>reject(new Error("انتهت مهلة تهيئة العامل (25 ثانية). تحقق من الاتصال ثم اضغط إعادة المحاولة.")),25000);});
+      try{activationReady=await Promise.race([verifyWorkerActivation(),bootTimedOut])===true;}catch(bootErr){
         const cachedInventory=JSON.parse(localStorage.getItem(STORAGE.inventory)||"[]"),cachedRentals=JSON.parse(localStorage.getItem(STORAGE.rentals)||"[]"),cachedRules=JSON.parse(localStorage.getItem(STORAGE.rules)||"{}");
         if(Array.isArray(cachedInventory)){state.inventory=cachedInventory.map(normalizeInventoryItem);state.rentals=Array.isArray(cachedRentals)?cachedRentals.map(normalizeRentalItem):[];state.rules=cachedRules||{};renderBrandingAndRules();renderInventory();renderRentals();setConnStatus("بيانات محفوظة محلياً — تعذر التحقق أو التحديث من السيرفر", "err");showToast("تعذر إكمال التهيئة: "+bootErr.message+" البيانات المعروضة محلية.",true);}
         else triggerLockScreen(bootErr.message||"تعذرت التهيئة. اضغط إعادة المحاولة.");
         window.__mustajerBootFail?.(bootErr.message||"تعذرت التهيئة.",window.__mustajerRetryInitialization);
       }finally{clearTimeout(bootTimer);}
-      if(workerNativeActivationRestored)window.__mustajerBootDone?.();
+      if(activationReady)window.__mustajerBootDone?.();
     }
-    window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();await verifyWorkerActivation();if(workerNativeActivationRestored)window.__mustajerBootDone?.();};
+    window.__mustajerRetryInitialization=async()=>{window.__mustajerBootStart?.();const ready=await verifyWorkerActivation();if(ready===true)window.__mustajerBootDone?.();};
     initializeWorkerApp().catch(error=>window.__mustajerBootFail?.(error?.message||'تعذر تجهيز تطبيق العامل.',window.__mustajerRetryInitialization));
 
     function captureWorkerDraft(){return [...document.querySelectorAll('input,select,textarea')].filter(el=>el.id&&el.type!=='hidden').map(el=>({id:el.id,value:el.value,checked:el.type==='checkbox'||el.type==='radio'?el.checked:undefined}));}

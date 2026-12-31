@@ -1146,16 +1146,20 @@ body:not(.light-mode) .status-badge.ok { color:#d1fae5!important; font-weight:80
     async function verifyManagerActivation() {
       const restored=await restoreManagerActivationNative();
       setManagerActivationPrompt(!restored);
-      if(restored)showLockScreen('جاري استعادة تفعيل تطبيق المدير والتحقق منه...');
-      else showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
+      if(!restored){
+        showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');
+        // First install: keep the activation form usable; this is not a boot failure.
+        return true;
+      }
+      showLockScreen('جاري استعادة تفعيل تطبيق المدير والتحقق منه...');
       const srv=getServerUrl(),deviceId=getOrCreateDeviceId(),savedShop=getShopId();
-      if(!savedShop||!deviceId){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');window.__mustajerBootFail?.('هذا الجهاز غير مفعّل بعد. أدخل كود المدير ثم أعد المحاولة.',window.__mustajerRetryInitialization);return;}
+      if(!savedShop||!deviceId){setManagerActivationPrompt(true);showLockScreen('أدخل كود التفعيل الذي استلمته من الإدارة لبدء استخدام تطبيق المدير.');return true;}
       let verifyHttpStatus=0;
       try{
         const verifyController=new AbortController(),verifyTimer=setTimeout(()=>verifyController.abort(),10000);let res;
-        try{res=await fetch(`${srv}/api/auth/verify-device`,{method:'POST',signal:verifyController.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})});}
+        try{res=await Promise.race([fetch(`${srv}/api/auth/verify-device`,{method:'POST',signal:verifyController.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({deviceId,shopId:savedShop,role:'manager'})}),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة فحص تفعيل المدير من السيرفر (10 ثوانٍ).')),10000))]);}
         finally{clearTimeout(verifyTimer);}
-        verifyHttpStatus=res.status;const data=await res.json().catch(()=>({}));
+        verifyHttpStatus=res.status;const data=await Promise.race([res.json().catch(()=>({})),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة رد فحص التفعيل (5 ثوانٍ).')),5000))]);
         if(!res.ok||data.ok!==true||data.role!=='manager'){
           if(data.code==='DEVICE_REVOKED'){await clearManagerNativeActivation();setManagerActivationPrompt(true);showLockScreen(data.message||'تم إلغاء اعتماد هذا الجهاز من الإدارة.');return;}
           const e=new Error(data.message||'تعذر التحقق من تفعيل المدير.');e.httpStatus=verifyHttpStatus;throw e;
@@ -1165,13 +1169,13 @@ body:not(.light-mode) .status-badge.ok { color:#d1fae5!important; font-weight:80
         await saveManagerActivationNative({...data,shopId:verifiedShopId});
         persistConnectionPrefs(srv,verifiedShopId);
         setManagerActivationPrompt(false);hideLockScreen(data.subscription?.remainingDays||0);
-        const restoredData=await syncFromServer();if(restoredData!==true)throw new Error('تعذر استرجاع بيانات المحل كاملة. اضغط إعادة المحاولة بعد التحقق من الاتصال.');return true;
+        const restoredData=await Promise.race([syncFromServer(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة جلب بيانات المدير وتطبيقها (20 ثانية). اضغط إعادة المحاولة.')),20000))]);if(restoredData!==true)throw new Error('تعذر استرجاع بيانات المحل كاملة. اضغط إعادة المحاولة بعد التحقق من الاتصال.');return true;
       }catch(err){
         const status=Number(err?.httpStatus||verifyHttpStatus||0);
         const transient=!navigator.onLine||err?.name==='AbortError'||err instanceof TypeError||status===408||status===429||status>=500;
         if(restored&&transient){
           setManagerActivationPrompt(false);hideLockScreen(0);
-          const restoredData=await syncFromServer();if(restoredData!==true)throw new Error('تعذر استرجاع بيانات المحل كاملة. اضغط إعادة المحاولة بعد التحقق من الاتصال.');
+          const restoredData=await Promise.race([syncFromServer(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة جلب بيانات المدير وتطبيقها (20 ثانية). اضغط إعادة المحاولة.')),20000))]);if(restoredData!==true)throw new Error('تعذر استرجاع بيانات المحل كاملة. اضغط إعادة المحاولة بعد التحقق من الاتصال.');
           return true;
         }
         if(restored)setManagerActivationPrompt(false);
@@ -1189,7 +1193,7 @@ body:not(.light-mode) .status-badge.ok { color:#d1fae5!important; font-weight:80
     async function readDurableQueue(shopId){const bridge=mustajerDurableStorage();if(!bridge?.available||!bridge?.getPendingQueue)throw new Error('التخزين الدائم عبر Android غير متاح.');const r=await bridge.getPendingQueue({shopId:String(shopId)});if(r?.found&&r.value){const q=JSON.parse(r.value);if(Array.isArray(q))return q;}return []; }
     async function removeDurableQueue(shopId){const bridge=mustajerDurableStorage();if(bridge?.removePendingQueue)await bridge.removePendingQueue(String(shopId));localStorage.removeItem(`mustajer:offline-queue:${shopId}`);}
     async function saveDurableActivation(key,value){const bridge=mustajerDurableStorage();if(bridge?.saveActivationData)await bridge.saveActivationData({key:String(key),value:JSON.stringify(value)});}
-    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const r=await bridge.getActivationData({key:String(key)});return r?.found&&r.value?JSON.parse(r.value):null;}
+    async function readDurableActivation(key){const bridge=mustajerDurableStorage();if(!bridge?.getActivationData)return null;const read=bridge.getActivationData({key:String(key)});const r=await Promise.race([read,new Promise((_,reject)=>setTimeout(()=>reject(new Error('انتهت مهلة قراءة تفعيل المدير من التخزين المحلي (4 ثوانٍ).')),4000))]);return r?.found&&r.value?JSON.parse(r.value):null;}
     async function mustajerIdempotencyHeaders(url, options={}) {
       const method=String(options.method||'GET').toUpperCase();
       if(!['POST','PUT','PATCH','DELETE'].includes(method) || !(/\/api\/shop\//.test(String(url)) || /\/(?:api\/)?auth\//.test(String(url)))) return {headers:{},storageKey:null,storedValue:null};
